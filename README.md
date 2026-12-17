@@ -16,13 +16,8 @@ Tik in de app bovenaan op **Update**. De app zoekt de nieuwste release op GitHub
 downloadt ze en laat Android de update installeren; je gegevens blijven behouden.
 Staat er een nieuwe versie klaar, dan kleurt de knop roze met het versienummer.
 
-Is de repository publiek, dan werkt dit zonder meer. Is ze privé, dan is eenmalig nodig:
-1. Maak op github.com een token: Settings → Developer settings → Fine-grained tokens →
-   Generate new token → Repository access: alleen `financetool` → Permissions:
-   Contents **Read-only**.
-2. Vul het in de app in onder Instellingen → Updates.
-3. Bij de eerste update vraagt Android om toe te staan dat Mijn financiën apps mag
-   installeren.
+Bij de eerste update vraagt Android om toe te staan dat Mijn financiën apps mag
+installeren.
 
 Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
 
@@ -32,7 +27,8 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
   budget per dag, aflopende contracten, wie wie wat verschuldigd is), komende betalingen.
 - **Verrichtingen** – uitgaven, inkomsten en overboekingen tussen eigen rekeningen
   (past de saldo's aan), splitsen over categorieën, gedeelde kosten, zoeken en filteren.
-  Import van CSV of JSON uit je bankapp, met automatische categorieën via regels.
+  Import van CSV of JSON uit je bankapp, met automatische categorieën via regels en
+  controle op dubbele verrichtingen.
 - **Bonnetjes** – foto met de camera of uit de galerij. Met een Claude API-sleutel
   worden winkel, datum, totaal en artikelen automatisch ingevuld en verdeeld.
 - **Budget** – per categorie, met potjes die overschot of tekort meenemen, en een
