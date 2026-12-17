@@ -23,8 +23,8 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Secret KEYSTORE_B64 ontbreekt (Settings → Secrets and variables → Actions)"; exit 1; fi
-          echo "$KEYSTORE_B64" | base64 -d > app/release.keystore
+          # Standaard: de publieke sleutel in app/release.keystore. Een secret KEYSTORE_B64 gaat voor.
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/release.keystore; fi
       - name: APK bouwen
         env:
           KS_PASS: ${{ secrets.KS_PASS }}

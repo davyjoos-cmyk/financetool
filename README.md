@@ -88,13 +88,16 @@ Opbouw van het project:
 ```
 app/src/main/assets/index.html   de app zelf (zelfde pagina als de webversie)
 app/src/main/assets/shim.js      koppeling naar Android: opslag, downloads, bonnetjes
-app/src/main/java/.../MainActivity.java   WebView, camera, bestanden, Downloads
+app/src/main/java/.../MainActivity.java   WebView, camera, bestanden, Downloads, updates
+app/release.keystore             publieke ondertekensleutel
 .github/workflows/build.yml      bouwen en releasen
 ```
 
 Een nieuwe versie van de pagina: vervang `app/src/main/assets/index.html` en zorg dat
 de regel `<script src="shim.js"></script>` direct na `<meta charset="utf-8">` blijft staan.
-De ondertekensleutel staat niet in de repository maar in de GitHub-secrets
-`KEYSTORE_B64` (de keystore in base64) en `KS_PASS` (het wachtwoord). Zonder die twee
-faalt de build. Lokaal bouwen: zet de keystore als `app/release.keystore`, exporteer
-`KS_PASS` en voer `./gradlew assembleRelease` uit (JDK 17, Android SDK 35).
+De APK wordt ondertekend met de **publieke** sleutel `app/release.keystore`
+(wachtwoord in `app/build.gradle`), zodat bouwen zonder instellingen werkt en elke
+nieuwe versie als update installeert. Wie meer zekerheid wil, zet een eigen sleutel in
+de secrets `KEYSTORE_B64` (base64) en `KS_PASS`; die gaan dan voor. Let op: een andere
+sleutel betekent één keer de app verwijderen en opnieuw installeren (back-up vooraf).
+Lokaal bouwen: `./gradlew assembleRelease` (JDK 17, Android SDK 35).
