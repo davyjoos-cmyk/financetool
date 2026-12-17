@@ -9,6 +9,9 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.provider.Settings;
+import android.provider.OpenableColumns;
+import android.database.Cursor;
+import java.io.ByteArrayOutputStream;
 import org.json.JSONObject;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -52,6 +55,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
+    private volatile String pendingShare = "";
     private static final String ACTION_INSTALL = "be.mijnfinancien.app.INSTALL_STATUS";
 
     private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
@@ -178,8 +182,51 @@ public class MainActivity extends Activity {
             }
         });
 
+        handleShare(getIntent());
         if (state != null) web.restoreState(state);
         else web.loadUrl(START);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (handleShare(intent)) web.evaluateJavascript("window.__shared&&window.__shared()", null);
+    }
+
+    private boolean handleShare(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return false;
+        Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (u == null) { toast("Deel een bestand (pdf, foto of CSV) met Mijn financiën"); return false; }
+        try {
+            String name = "gedeeld";
+            try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
+            }
+            String type = intent.getType();
+            String cr = getContentResolver().getType(u);
+            if (cr != null) type = cr;
+            if (type == null) type = mime(name);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                if (in == null) throw new IOException("leeg");
+                byte[] buf = new byte[65536];
+                int r;
+                while ((r = in.read(buf)) > 0) {
+                    bo.write(buf, 0, r);
+                    if (bo.size() > 25_000_000) throw new IOException("te groot");
+                }
+            }
+            JSONObject o = new JSONObject();
+            o.put("name", name);
+            o.put("mime", type);
+            o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+            pendingShare = o.toString();
+            return true;
+        } catch (Exception e) {
+            toast("Dit bestand kan niet geopend worden");
+            return false;
+        }
     }
 
     private boolean startCamera() {
@@ -435,6 +482,13 @@ public class MainActivity extends Activity {
                 toast("Opslaan lukte niet");
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public String takeShare() {
+            String s = pendingShare;
+            pendingShare = "";
+            return s;
         }
 
         @JavascriptInterface

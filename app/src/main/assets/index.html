@@ -949,7 +949,7 @@ async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEnco
 let lastAct=Date.now(),locked=false,recMode=false;
 function lockNow(){if(!S.cfg.pin)return;locked=true;recMode=false;$('lock').hidden=false;$('lkMsg').textContent='Voer je pincode in';$('lkIn').value='';$('lkIn').setAttribute('inputmode','numeric');setTimeout(()=>$('lkIn').focus(),50)}
 async function tryUnlock(){const v=$('lkIn').value.trim();if(!v)return;const ok=recMode?(await hash(S.cfg.salt+'rec'+v.toUpperCase()))===S.cfg.rec:(await hash(S.cfg.salt+v))===S.cfg.pin;
- if(ok){locked=false;$('lock').hidden=true;lastAct=Date.now();if(recMode){S.cfg.pin='';S.cfg.rec='';mark('cfg');toast('Pincode uitgezet — stel eventueel een nieuwe in');location.hash='instellingen'}}else{$('lkMsg').textContent=recMode?'Onjuiste herstelcode':'Onjuiste pincode';$('lkIn').value=''}}
+ if(ok){locked=false;$('lock').hidden=true;lastAct=Date.now();if(typeof shareQ!=='undefined'&&shareQ){const f=shareQ;shareQ=null;setTimeout(()=>routeShare(f),50)}if(recMode){S.cfg.pin='';S.cfg.rec='';mark('cfg');toast('Pincode uitgezet — stel eventueel een nieuwe in');location.hash='instellingen'}}else{$('lkMsg').textContent=recMode?'Onjuiste herstelcode':'Onjuiste pincode';$('lkIn').value=''}}
 $('lkGo').onclick=tryUnlock;$('lkIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock()});
 $('lkRec').onclick=()=>{recMode=true;$('lkMsg').textContent='Voer de herstelcode in die je kreeg bij het instellen';$('lkIn').value='';$('lkIn').setAttribute('inputmode','text');$('lkIn').focus()};
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(!locked)lastAct=Date.now()},{passive:true}));
@@ -1097,7 +1097,12 @@ window.__upd=(type,msg)=>{if(type==='progress'){$('usP').style.width=Math.max(2,
 $('usBtns').addEventListener('click',e=>{const a=e.target.dataset.us;if(a==='close')closeSheet();if(a==='go')startInstall();if(a==='perm'){try{window.Android.openInstallSettings()}catch(_){}}if(a==='set'){closeSheet();location.hash='instellingen'}});
 $('upd').onclick=()=>{if(upd&&upd.n>AV().c&&upd.url)askInstall();else checkUpd(true)};
 $('ghCheck').onclick=()=>checkUpd(true);
-if(window.MF_APK&&window.Android){$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
+let shareQ=null;
+function routeShare(file){if(locked){shareQ=file;return}
+ const dt=new DataTransfer();dt.items.add(file);const img=/^image\//.test(file.type)&&!/svg/.test(file.type);
+ location.hash='verrichtingen';setTimeout(()=>{if(img){resetForm();$('rcPick').files=dt.files;$('rcPick').dispatchEvent(new Event('change'))}else{$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));$('impBox').scrollIntoView({block:'start',behavior:'smooth'})}toast(img?'Bonnetje ontvangen':'Bestand ontvangen: '+file.name)},120)}
+window.__shared=()=>{let j='';try{j=window.Android.takeShare()}catch(e){}if(!j)return;try{const o=JSON.parse(j);const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);routeShare(new File([u],o.name||'gedeeld',{type:o.mime||''}))}catch(e){toast('Gedeeld bestand kon niet gelezen worden')}};
+if(window.MF_APK&&window.Android){setTimeout(()=>window.__shared(),700);$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
 $('apiSave').onclick=()=>{const v=$('apiKey').value.trim();if(!/^sk-ant-/.test(v)){toast('Dat lijkt geen Claude API-sleutel');return}try{localStorage.setItem('mf-api-key',v)}catch(e){}$('apiKey').value='';toast('Sleutel opgeslagen op dit toestel');refreshCaps()};
 $('apiDel').onclick=()=>{try{localStorage.removeItem('mf-api-key')}catch(e){}toast('Sleutel verwijderd');refreshCaps()};
 $('bFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('io').value=await f.text();$('bLoad').click()});
