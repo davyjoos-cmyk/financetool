@@ -16,8 +16,7 @@ Android-versie van de webapp "Mijn financiën". De app draait volledig op je toe
    git push -u origin main
    ```
 3. Open het tabblad **Actions**. De workflow "APK bouwen" start vanzelf (± 3–5 minuten).
-4. Klik op de voltooide run en download onderaan **mijn-financien-apk**. Pak de zip uit:
-   daarin zit `mijn-financien.apk`.
+4. Open **Releases** (rechts op de repo-pagina) en download `mijn-financien.apk`. (Of: Actions → run → artifact **mijn-financien-apk**.)
 5. Zet de APK op je gsm en open hem. Sta "Installeren uit onbekende bronnen" toe als
    Android daarom vraagt.
 

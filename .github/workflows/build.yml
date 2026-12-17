@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,3 +25,12 @@ jobs:
         with:
           name: mijn-financien-apk
           path: mijn-financien.apk
+      - name: Release met APK
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Mijn financiën ${{ github.run_number }}
+          body: Download mijn-financien.apk hieronder en open het bestand op je gsm om te installeren of bij te werken.
+          files: mijn-financien.apk
+          make_latest: true
