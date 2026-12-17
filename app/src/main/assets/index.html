@@ -388,9 +388,8 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
   </div>
   <div class="card" id="updCard" hidden>
    <h3>Updates</h3>
-   <p class="mut" style="margin-top:0">De knop ‘Update’ bovenaan zoekt nieuwe versies op GitHub en installeert ze. Omdat de repository privé is, heeft de app een GitHub-token nodig met alleen leesrechten: github.com → Settings → Developer settings → Fine-grained tokens → Generate new token → Repository access: alleen <b>financetool</b> → Permissions: Contents <b>Read-only</b>.</p>
-   <div class="form"><label>GitHub-token<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label></div>
-   <div class="btns"><button class="btn ghost" id="ghSave">Opslaan</button><button class="btn ghost" id="ghCheck">Nu controleren</button><button class="btn warn" id="ghDel">Token verwijderen</button></div>
+   <p class="mut" style="margin-top:0">De knop ‘Update’ bovenaan zoekt nieuwe versies op GitHub en installeert ze. Je gegevens blijven behouden.</p>
+   <div class="btns"><button class="btn ghost" id="ghCheck">Nu controleren</button></div>
    <p class="mut" id="verTxt" style="font-size:13px;margin-bottom:0"></p>
   </div>
   <div class="card" id="apiCard" hidden>
@@ -1075,14 +1074,14 @@ if(window.MF_APK){$('pxFetch').hidden=false;$('apiCard').hidden=false}
 
 /* ---------- app-updates (Android) ---------- */
 const REPO='davyjoos-cmyk/financetool';
-const ghTok=()=>{try{return localStorage.getItem('mf-gh-token')||''}catch(e){return''}};
+const ghTok=()=>'';
 let upd=null;
 const AV=()=>{try{return{c:+window.Android.versionCode()||0,n:String(window.Android.versionName()||'')}}catch(e){return{c:0,n:''}}};
 function sheet(t,b,btns,bar){$('usT').textContent=t;$('usB').innerHTML=b;$('usBar').hidden=!bar;$('usBtns').innerHTML=btns.map(([id,l,c])=>`<button class="btn ${c||''}" data-us="${id}">${l}</button>`).join('');$('updSheet').hidden=false}
 const closeSheet=()=>{$('updSheet').hidden=true};
 async function checkUpd(manual){const b=$('upd');if(manual){b.textContent='Zoeken…';b.disabled=true}
  try{const tok=ghTok();const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json',...(tok?{Authorization:'Bearer '+tok}:{})}});
-  if(r.status===404||r.status===401||r.status===403){upd=null;b.classList.remove('new');b.textContent='Update';if(manual)sheet('Geen toegang tot updates',tok?'Het GitHub-token werkt niet (meer). Maak een nieuw token met leesrechten op <b>financetool</b> en vul het in onder Instellingen → Updates.':'De repository is privé. Vul eenmalig een GitHub-token in onder Instellingen → Updates.',[['set','Naar instellingen'],['close','Sluiten','ghost']]);return}
+  if(r.status===404||r.status===401||r.status===403){upd=null;b.classList.remove('new');b.textContent='Update';if(manual)sheet('Updates niet gevonden','GitHub gaf geen release terug. Probeer het later opnieuw.',[['close','Sluiten','ghost']]);return}
   const j=await r.json();const n=parseInt(String(j.tag_name||'').split('.').pop())||0;const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
   upd={n,tag:String(j.tag_name||''),url:a?.url||'',size:a?.size||0,body:String(j.body||'')};try{localStorage.setItem('mf-upd-checked',today())}catch(e){}
   const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'} · nieuwste op GitHub: ${upd.tag}`;
@@ -1097,8 +1096,6 @@ window.__upd=(type,msg)=>{if(type==='progress'){$('usP').style.width=Math.max(2,
  else if(type==='error')sheet('Update mislukt',esc(msg||'Onbekende fout'),[['go','Opnieuw proberen'],['close','Sluiten','ghost']])};
 $('usBtns').addEventListener('click',e=>{const a=e.target.dataset.us;if(a==='close')closeSheet();if(a==='go')startInstall();if(a==='perm'){try{window.Android.openInstallSettings()}catch(_){}}if(a==='set'){closeSheet();location.hash='instellingen'}});
 $('upd').onclick=()=>{if(upd&&upd.n>AV().c&&upd.url)askInstall();else checkUpd(true)};
-$('ghSave').onclick=()=>{const v=$('ghTok').value.trim();if(!/^(github_pat_|ghp_)/.test(v)){toast('Dat lijkt geen GitHub-token');return}try{localStorage.setItem('mf-gh-token',v)}catch(e){}$('ghTok').value='';toast('Token opgeslagen op dit toestel');checkUpd(true)};
-$('ghDel').onclick=()=>{try{localStorage.removeItem('mf-gh-token')}catch(e){}toast('Token verwijderd')};
 $('ghCheck').onclick=()=>checkUpd(true);
 if(window.MF_APK&&window.Android){$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
 $('apiSave').onclick=()=>{const v=$('apiKey').value.trim();if(!/^sk-ant-/.test(v)){toast('Dat lijkt geen Claude API-sleutel');return}try{localStorage.setItem('mf-api-key',v)}catch(e){}$('apiKey').value='';toast('Sleutel opgeslagen op dit toestel');refreshCaps()};
@@ -1137,11 +1134,26 @@ $('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if
  $('impMap').hidden=false;$('impMsg').textContent=`${csv.rows.length} regels gevonden. Controleer de kolommen.`;preview()});
 ['mD','mA','mN','mN2'].forEach(id=>$(id).addEventListener('change',preview));
 function mapRow(r){const g=id=>{const i=+$(id).value;return i<0?'':String(r[i]??'').trim()};const n=[g('mN'),g('mN2')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);const a=num(g('mA'));const d=pDate(g('mD'));let c=categorize(n,a);if(!c&&a>0)c='inc';return{d,a,n,c}}
-function preview(){if(!csv)return;const rs=csv.rows.slice(0,6).map(mapRow);$('impPv').innerHTML='<tr><th>Datum</th><th>Bedrag</th><th>Omschrijving</th><th>Categorie</th></tr>'+rs.map(x=>`<tr><td>${esc(x.d||'?')}</td><td>${x.a===''?'?':esc(f2(x.a))}</td><td>${esc(x.n)}</td><td>${esc(catName(x.c))}</td></tr>`).join('')}
-$('impGo').onclick=()=>{if(!csv)return;const key=t=>t.d+'|'+(+t.a).toFixed(2)+'|'+String(t.n).toLowerCase();const have=new Set(S.tx.map(key));let ok=0,dup=0,bad=0;const ms=new Set(),added=[];
- csv.rows.forEach(r=>{const x=mapRow(r);if(!x.d||x.a===''){bad++;return}if(have.has(key(x))){dup++;return}const t={id:uid(),...x};S.tx.push(t);added.push(t.id);have.add(key(t));ms.add('tx-'+x.d.slice(0,7));ok++});
- mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd, ${dup} dubbel overgeslagen${bad?`, ${bad} onleesbaar`:''}.`;
- const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
+const dKey=t=>t.d+'|'+(+t.a).toFixed(2)+'|'+String(t.n||'').toLowerCase().replace(/\s+/g,' ').trim();
+function analyse(){const rows=csv.rows.map(mapRow),have={};S.tx.forEach(t=>{const k=dKey(t);have[k]=(have[k]||0)+1});
+ const seen={},used=new Set(),manual=S.tx.filter(t=>!t.src&&t.c!=='tr'&&t.c!=='set');
+ rows.forEach((x,i)=>{x.i=i;if(!x.d||x.a===''){x.st='bad';return}const k=dKey(x);seen[k]=(seen[k]||0)+1;if(seen[k]<=(have[k]||0)){x.st='dup';return}
+  const m=manual.find(t=>!used.has(t.id)&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=3);
+  if(m){used.add(m.id);x.st='maybe';x.m=m;x.take=false}else x.st='new'});
+ return rows}
+let impRows=[];
+function preview(){if(!csv)return;impRows=analyse();const c=s=>impRows.filter(x=>x.st===s).length,mb=impRows.filter(x=>x.st==='maybe');
+ const rs=impRows.filter(x=>x.st==='new').slice(0,5);
+ $('impPv').innerHTML=`<tr><td colspan="4" style="white-space:normal"><b>${c('new')} nieuw</b> · ${c('dup')} al aanwezig, worden overgeslagen${c('bad')?` · ${c('bad')} onleesbaar`:''}${mb.length?` · <b class="neg">${mb.length} mogelijk dubbel</b>`:''}</td></tr>`
+  +'<tr><th>Datum</th><th>Bedrag</th><th>Omschrijving</th><th>Categorie</th></tr>'+rs.map(x=>`<tr><td>${esc(x.d)}</td><td>${esc(f2(x.a))}</td><td>${esc(x.n)}</td><td>${esc(catName(x.c))}</td></tr>`).join('')
+  +(mb.length?`<tr><td colspan="4" style="white-space:normal;padding-top:14px"><b>Mogelijk dubbel</b> — zelfde bedrag binnen 3 dagen als een verrichting die je zelf invoerde. Standaard overgeslagen; vink aan om toch te importeren.</td></tr>`
+  +mb.slice(0,40).map(x=>`<tr><td colspan="4" style="white-space:normal"><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink)"><input type="checkbox" data-imp="${x.i}" style="width:20px;min-height:20px;height:20px;margin-top:2px;accent-color:var(--sky)"><span>${esc(x.d)} · ${esc(x.n)} · <b>${esc(f2(x.a))}</b><br><small class="mut">Al aanwezig: ${esc(x.m.d)} · ${esc(x.m.n||catName(x.m.c))}</small></span></label></td></tr>`).join('')+(mb.length>40?`<tr><td colspan="4" class="mut">… en ${mb.length-40} meer (worden overgeslagen)</td></tr>`:''):'')}
+$('impPv').addEventListener('change',e=>{const i=e.target.dataset.imp;if(i==null)return;const x=impRows.find(r=>r.i===+i);if(x)x.take=e.target.checked});
+$('impGo').onclick=()=>{if(!csv)return;let ok=0;const ms=new Set(),added=[];
+ impRows.forEach(x=>{if(x.st==='new'||(x.st==='maybe'&&x.take)){const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp'};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
+ const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
+ mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd · ${c('dup')} al aanwezig${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
+ const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
  if(ok)toast(`${ok} verrichtingen geïmporteerd`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));mark(...ms);rVerrichtingen()})};
 $('bApply').onclick=()=>{let n=0;const ms=new Set();S.tx.forEach(t=>{if(!t.c||(!cat(t.c)&&t.c!=='inc')){const c=categorize(t.n,t.a);if(c){t.c=c;n++;ms.add('tx-'+t.d.slice(0,7))}}});mark(...ms);toast(`${n} verrichtingen ingedeeld`)};
 
