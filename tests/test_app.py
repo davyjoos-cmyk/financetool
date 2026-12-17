@@ -103,6 +103,13 @@ with sync_playwright() as p:
     sel = pg.eval_on_selector('[data-dlt="0"]', 's=>s.options[s.selectedIndex].text')
     check('Delta per portefeuille: Safepal als cold wallet', 'cold wallet' in sel and 'Safepal' in sel, sel)
 
+    # echt Delta-formaat: tabs, 'BTC (Bitcoin)', ISO-datum met Z, airdrop naar MY_WALLET
+    pg.set_input_files('#piFile', os.path.join(FX, 'delta-export-revolut.csv')); pg.wait_for_timeout(500)
+    box = pg.inner_text('#dlBox')
+    check('Delta echt formaat: symbool zonder naam', 'BTC 0,01259966' in box.replace('\xa0', ' ') and '(Bitcoin)' not in box, box[:300])
+    check('Delta echt formaat: kostprijs incl. kosten', '€ 201' in box.replace('\xa0', ' '), box[:300])
+    pg.click('#piGo'); pg.wait_for_timeout(300)
+
     # belastingoverzicht
     pg.evaluate("location.hash='belasting'"); pg.wait_for_timeout(300)
     k = pg.inner_text('#txK')
