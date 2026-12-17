@@ -195,8 +195,11 @@ public class MainActivity extends Activity {
     }
 
     private boolean handleShare(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return false;
-        Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (intent == null) return false;
+        Uri u;
+        if (Intent.ACTION_SEND.equals(intent.getAction())) u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        else if (Intent.ACTION_VIEW.equals(intent.getAction())) u = intent.getData();
+        else return false;
         if (u == null) { toast("Deel een bestand (pdf, foto of CSV) met Mijn financiën"); return false; }
         try {
             String name = "gedeeld";
