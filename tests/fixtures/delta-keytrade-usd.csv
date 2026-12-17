@@ -1,0 +1,4 @@
+Date,Way,Base amount,Base currency (name),Base type,Quote amount,Quote currency,Exchange,Sent/Received from,Sent to,Fee amount,Fee currency (name),Broker,Notes,Sync Base Holding
+2026-01-15 10:00:00+01:00,BUY,10,ASML.AS,STOCK,6500,EUR,,,,,,Keytrade Bank,,
+2026-02-15 10:00:00+01:00,BUY,5,AAPL,STOCK,1080,USD,,,,,,Keytrade Bank,,
+2026-05-15 10:00:00+01:00,DIVIDEND,10,ASML.AS,STOCK,16,EUR,,,,,,Keytrade Bank,,

@@ -1,0 +1,9 @@
+Date,Way,Base amount,Base currency (name),Base type,Quote amount,Quote currency,Exchange,Sent/Received from,Sent to,Fee amount,Fee currency (name),Broker,Notes,Sync Base Holding
+2026-01-05 10:00:00+01:00,BUY,0.01,BTC,CRYPTO,900,EUR,Revolut X,,,1,EUR,,,
+2026-02-05 10:00:00+01:00,BUY,0.01,BTC,CRYPTO,800,EUR,Revolut X,,,,,,,
+2026-03-01 10:00:00+01:00,TRANSFER,0.015,BTC,CRYPTO,,,,Revolut X,Ledger,0.0001,BTC,,,
+2026-03-10 10:00:00+01:00,BUY,2,ETH,CRYPTO,6000,EUR,KuCoin,,,,,,,
+2026-04-10 10:00:00+01:00,SELL,1,ETH,CRYPTO,3500,EUR,KuCoin,,,,,,,
+2026-01-15 10:00:00+01:00,BUY,10,VWCE,STOCK,1200,EUR,,,,,,BUX,,
+2026-05-15 10:00:00+01:00,DIVIDEND,5,VWCE,STOCK,5,EUR,,,,,,BUX,,
+2026-01-02 10:00:00+01:00,DEPOSIT,500,EUR,FIAT,,,KuCoin,,,,,,,

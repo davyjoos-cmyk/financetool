@@ -11,7 +11,27 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testomgeving
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+          mkdir -p tests/.libs && cd tests/.libs
+          npm pack pdfjs-dist@3.11.174 xlsx@0.18.5 --silent
+          mkdir pdfjs-dist xlsx
+          tar xzf pdfjs-dist-3.11.174.tgz -C pdfjs-dist --strip-components=1
+          tar xzf xlsx-0.18.5.tgz -C xlsx --strip-components=1
+      - name: Tests
+        run: python tests/test_app.py
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
