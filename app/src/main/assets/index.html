@@ -185,10 +185,10 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
  <div class="sumrow" id="txSum"></div>
  <div class="scroll"><table class="tx"><tbody id="txList"></tbody></table></div>
  <details class="imp" id="impBox">
-  <summary>Bankafschrift of eigen data importeren (CSV of JSON)</summary>
-  <p class="mut" style="margin-top:0">Exporteer je verrichtingen als CSV in je bankapp (KBC, Belfius, BNP, ING, Argenta, Revolut…) en kies het bestand. Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
+  <summary>Bankafschrift importeren (pdf, CSV of JSON)</summary>
+  <p class="mut" style="margin-top:0">Kies een rekeningafschrift als pdf (zoals je het in je bankapp downloadt) of een CSV-export. Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
   <p class="mut" style="font-size:13px">Een automatische bankkoppeling (PSD2) kan deze app niet maken: daarvoor is een erkende aggregator nodig. Een CSV-export uit je bankapp werkt wel bij elke bank.</p>
-  <input type="file" id="csvFile" accept=".csv,.txt,.json,text/csv,application/json">
+  <input type="file" id="csvFile" accept=".pdf,.csv,.txt,.json,application/pdf,text/csv,application/json">
   <div id="impMap" hidden>
    <div class="form" style="margin-top:12px">
     <label>Kolom datum<select id="mD"></select></label>
@@ -197,7 +197,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
     <label>Extra omschrijving<select id="mN2"></select></label>
    </div>
    <div class="scroll"><table class="pv" id="impPv"></table></div>
-   <div class="btns"><button class="btn" id="impGo">Importeren</button></div>
+   <div class="btns"><button class="btn" id="impGo">Importeren</button><button class="btn ghost" id="impAi" hidden>Laat Claude het afschrift lezen</button></div>
   </div>
   <p id="impMsg" class="mut"></p>
  </details>
@@ -1113,7 +1113,61 @@ function pDate(s){s=String(s).trim();let m;
  if(m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))return`${m[1]}-${p2(m[2])}-${p2(m[3])}`;
  if(m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/)){const y=m[3].length===2?'20'+m[3]:m[3];return`${y}-${p2(m[2])}-${p2(m[1])}`}return''}
 function guess(h,re){return h.findIndex(x=>re.test(String(x).toLowerCase()))}
+
+/* ---------- pdf-afschriften ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+async function pdfLib(){if(window.pdfjsLib)return window.pdfjsLib;await loadJs(PDFJS+'pdf.worker.min.js');await loadJs(PDFJS+'pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return window.pdfjsLib}
+async function pdfLines(buf){const L=await pdfLib();const doc=await L.getDocument({data:buf,isEvalSupported:false}).promise;const out=[];
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();const rows=[];
+  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,it:[]};rows.push(r)}r.it.push({x,s:it.str,w:it.width||0})});
+  rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);let line='',end=null;r.it.forEach(i=>{if(end!=null&&i.x-end>12)line+='   ';else if(end!=null&&i.x-end>1.5)line+=' ';line+=i.s;end=i.x+i.w});if(line.trim())out.push(line.trim())});
+  out.push('<<pagina>>')}
+ return out}
+const P_AMT=/([+-]?\s?\d{1,3}(?:[.\s]\d{3})*,\d{2})(\s?[+-])?(?:\s*(?:EUR|€))?\s*$/;
+const P_DT=/(?:^|\s)(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?(?=\s|$)/;
+const P_IN=/storting|overschrijving van|ontvangen|terugbetaling|loon|wedde|groeipakket|kinderbijslag|rente|intrest|creditering|in uw voordeel/i;
+function parsePdf(lines){const all=lines.join(' ');const ys={};(all.match(/\b20\d\d\b/g)||[]).forEach(y=>ys[y]=(ys[y]||0)+1);const yr=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(new Date().getFullYear());
+ const skip=/saldo|pagina|blz\.|uittreksel|rekeningnummer|totaal|overzicht|^iban|^bic|vorige|nieuwe stand/i;const tx=[];let cur=null,amb=0;
+ for(const l of lines){if(l==='<<pagina>>'){cur=null;continue}
+  const am=l.match(P_AMT),dm=l.match(P_DT);
+  if(am&&dm&&dm.index<am.index&&!/saldo|totaal/i.test(l)){
+   const raw=am[1].replace(/\s/g,''),sg=(am[2]||'').trim();let v=+num(raw.replace(/^[+-]/,''));if(!v)continue;
+   let neg=raw.startsWith('-')||sg==='-',pos=raw.startsWith('+')||sg==='+';
+   let y=dm[3]||yr;if(y.length===2)y='20'+y;const d=`${y}-${p2(dm[2])}-${p2(dm[1])}`;if(isNaN(pd(d)))continue;
+   let n=l.slice(0,am.index).replace(P_DT,' ').replace(/\b\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?\b/g,' ').replace(/^\s*\d{1,5}\s+/,'').replace(/\s+/g,' ').trim();
+   if(!neg&&!pos){amb++;neg=!P_IN.test(n)}
+   cur={d,a:neg?-v:v,n,x:0};tx.push(cur);continue}
+  if(cur&&cur.x<3&&!skip.test(l)&&!P_DT.test(l.slice(0,12))){cur.n=(cur.n+' '+l.replace(/\s+/g,' ')).trim();cur.x++}}
+ tx.forEach(t=>{t.n=t.n.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/(betaling|aankoop) met (debet|bancontact|maestro|krediet)?kaart( nummer)?[\s\dX*]*/i,'').replace(/\bom \d{1,2}[.:h]\d{2}( uur)?/i,'').replace(/\bkaart(nummer)? [\dX* ]{6,}/i,'').replace(/\s+/g,' ').trim().slice(0,140)||'Verrichting';if(P_IN.test(t.n)&&t.a<0&&amb)t.a=-t.a});
+ return{tx,amb}}
+const canAsk=()=>!!sampleFn&&(!window.MF_APK||sampleImg);
+async function pdfViaClaude(lines){const pages=lines.join('\n').split('<<pagina>>');const chunks=[];let c='';pages.forEach(p=>{if((c+p).length>14000&&c){chunks.push(c);c=''}c+=p+'\n--- volgende pagina ---\n'});if(c.trim())chunks.push(c);
+ const out=[];for(let i=0;i<chunks.length;i++){$('impMsg').textContent=`Claude leest het afschrift… deel ${i+1} van ${chunks.length}`;
+  const j=await sampleFn.json(`Hieronder staat de tekst van een Belgisch rekeningafschrift. Geef alle verrichtingen terug als JSON-array, en niets anders:
+[{"datum":"YYYY-MM-DD","bedrag":-12.34,"omschrijving":"tegenpartij en korte mededeling"}]
+- bedrag: negatief voor uitgaven/debet, positief voor inkomsten/credit, in euro.
+- datum: uitvoeringsdatum van de verrichting.
+- Laat beginsaldo, eindsaldo, totalen, kopteksten en voetteksten weg.
+Tekst:
+${chunks[i]}`,{cache:false});
+  (Array.isArray(j)?j:[]).forEach(t=>{const d=String(t.datum||'');const a=+t.bedrag;if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&a)out.push({d,a:Math.round(a*100)/100,n:String(t.omschrijving||'').slice(0,140)})})}
+ return out}
+function pdfToCsv(tx,lines){csv={h:['Datum','Bedrag','Omschrijving'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n]),src:'pdf',lines};
+ const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['mD','mA','mN','mN2'].forEach(id=>$(id).innerHTML=o);
+ $('mD').value=0;$('mA').value=1;$('mN').value=2;$('mN2').value=-1;$('impMap').hidden=!tx.length;$('impAi').hidden=!canAsk();if(tx.length)preview()}
+async function onPdf(file){$('impMap').hidden=true;$('impAi').hidden=true;$('impMsg').textContent='PDF lezen…';
+ let lines;try{lines=await pdfLines(await file.arrayBuffer())}catch(e){$('impMsg').textContent='Deze pdf kan niet gelezen worden'+(navigator.onLine?'.':' — de pdf-lezer heeft eenmalig internet nodig.');return}
+ if(lines.filter(l=>l!=='<<pagina>>').length<3){$('impMsg').textContent='Deze pdf bevat geen tekst (waarschijnlijk een scan). Neem een foto van elke pagina en voeg uitgaven toe als bonnetje, of vraag het afschrift digitaal aan.';return}
+ const r=parsePdf(lines);
+ if(!r.tx.length){if(canAsk())return aiPdf(lines);$('impMsg').textContent='Geen verrichtingen herkend in deze pdf.'+(window.MF_APK?' Met een Claude API-sleutel (Instellingen) kan Claude het afschrift lezen.':'');return}
+ pdfToCsv(r.tx,lines);$('impMsg').textContent=`${r.tx.length} verrichtingen gevonden in de pdf${r.amb?` (bij ${r.amb} stond geen + of −; die zijn geschat)`:''}. Controleer het voorbeeld${canAsk()?' — klopt het niet, laat Claude het afschrift lezen':''}.`}
+async function aiPdf(lines){$('impAi').disabled=true;try{const tx=await pdfViaClaude(lines);pdfToCsv(tx,lines);$('impMsg').textContent=tx.length?`Claude vond ${tx.length} verrichting${tx.length===1?"":"en"}. Controleer het voorbeeld en importeer.`:'Claude vond geen verrichtingen in deze pdf.'}
+ catch(e){$('impMsg').textContent=e?.code==='not_granted'?'Claude mag het afschrift niet lezen.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':'Claude kon het afschrift niet lezen; probeer opnieuw.'}finally{$('impAi').disabled=false}}
+$('impAi').onclick=()=>{if(csv?.lines)aiPdf(csv.lines)};
 $('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
+ if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){onPdf(file);return}
+ $('impAi').hidden=true;
  let t=await file.text();if(t.includes('\uFFFD')){try{t=new TextDecoder('windows-1252').decode(await file.arrayBuffer())}catch(_){}}
  let rows;const tt=t.trim();
  if(/\.json$/i.test(file.name)||tt.startsWith('[')||tt.startsWith('{')){let j;try{j=JSON.parse(tt)}catch(_){$('impMsg').textContent='Dit JSON-bestand kan niet gelezen worden.';return}
