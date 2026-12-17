@@ -485,6 +485,43 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void httpGet(String id, String url) {
+            new Thread(() -> {
+                int code = 0;
+                String body = "";
+                HttpURLConnection c = null;
+                try {
+                    URL u = new URL(url);
+                    String host = u.getHost();
+                    if (!"https".equals(u.getProtocol()) || !(host.equals("query1.finance.yahoo.com") || host.equals("query2.finance.yahoo.com"))) {
+                        throw new IOException("host niet toegestaan");
+                    }
+                    c = (HttpURLConnection) u.openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(15000);
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) MijnFinancien");
+                    c.setRequestProperty("Accept", "application/json");
+                    code = c.getResponseCode();
+                    InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+                    if (in != null) {
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                        byte[] buf = new byte[16384];
+                        int r;
+                        while ((r = in.read(buf)) > 0 && bo.size() < 2_000_000) bo.write(buf, 0, r);
+                        in.close();
+                        body = bo.toString("UTF-8");
+                    }
+                } catch (Exception e) {
+                    body = "";
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+                final String js = "window.__http&&window.__http(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(body) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            }).start();
+        }
+
+        @JavascriptInterface
         public String takeShare() {
             String s = pendingShare;
             pendingShare = "";

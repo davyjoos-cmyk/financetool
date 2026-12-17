@@ -80,6 +80,16 @@ window.MF_APK = true;
     };
     return f;
   }
+  var httpQ = {}, httpN = 0;
+  window.__http = function (id, code, body) { var p = httpQ[id]; if (!p) return; delete httpQ[id]; if (code >= 200 && code < 300) p.res(body); else p.rej({ code: code }); };
+  window.MF_HTTP = function (url) {
+    return new Promise(function (res, rej) {
+      if (!A || !A.httpGet) return rej({ code: 0 });
+      var id = 'h' + (++httpN); httpQ[id] = { res: res, rej: rej };
+      setTimeout(function () { if (httpQ[id]) { delete httpQ[id]; rej({ code: 0 }); } }, 20000);
+      A.httpGet(id, url);
+    });
+  };
   window.claude = {
     use: async function (n) {
       if (n === 'downloads') return downloads;
