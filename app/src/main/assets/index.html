@@ -1154,7 +1154,7 @@ const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 async function pdfLib(){if(window.pdfjsLib)return window.pdfjsLib;await loadJs(PDFJS+'pdf.worker.min.js');await loadJs(PDFJS+'pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return window.pdfjsLib}
 async function pdfLines(buf){const L=await pdfLib();const doc=await L.getDocument({data:buf,isEvalSupported:false}).promise;const out=[];
- for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();const rows=[];
+ for(let p=1;p<=doc.numPages;p++){if(doc.numPages>5&&p%5===1)$('impMsg').textContent=`PDF lezen… pagina ${p} van ${doc.numPages}`;const pg=await doc.getPage(p);const tc=await pg.getTextContent();const rows=[];
   tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,it:[]};rows.push(r)}r.it.push({x,s:it.str,w:it.width||0})});
   rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);let line='',end=null;r.it.forEach(i=>{if(end!=null&&i.x-end>12)line+='   ';else if(end!=null&&i.x-end>1.5)line+=' ';line+=i.s;end=i.x+i.w});if(line.trim())out.push(line.trim())});
   out.push('<<pagina>>')}
@@ -1185,6 +1185,37 @@ function parsePdf(lines){const all=lines.join(' ');const ys={};(all.match(/\b20\
   if(cur&&cur.x<3&&!skip.test(l)&&!findDate(l.slice(0,14))){cur.n=(cur.n+' '+l.replace(/\s+/g,' ')).trim();cur.x++}}
  tx.forEach(t=>{t.n=t.n.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/(betaling|aankoop) met (debet|bancontact|maestro|krediet)?kaart( nummer)?[\s\dX*]*/i,'').replace(/\bom \d{1,2}[.:h]\d{2}( uur)?/i,'').replace(/\bkaart(nummer)? [\dX* ]{6,}/i,'').replace(/\s+/g,' ').trim().slice(0,140)||'Verrichting';if(!t.s&&P_IN.test(t.n)&&t.a<0)t.a=-t.a;delete t.s});
  return{tx,amb}}
+
+/* ---------- Revolut-afschrift (pdf) ---------- */
+const RV_MON={jan:1,feb:2,mrt:3,maa:3,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,aug:8,sep:9,okt:10,oct:10,nov:11,dec:12};
+const isRevolutPdf=L=>{const t=L.slice(0,400).join(' ');return /revolut/i.test(L.join(' ').slice(0,200000))&&/(Gepersonaliseerd afschrift|Rekeningafschrift|Account statement|Transactieoverzicht)/i.test(t+L.join(' ').slice(0,60000))};
+function parseRevolutPdf(L){const accs=[];let acc=null,on=false,cur=null;
+ const gi=L.findIndex(l=>/Gegenereerd op|Generated on/i.test(l));let owner=[];for(let i=Math.max(0,gi);i<Math.min(L.length,gi+12);i++){const l=L[i].replace(/\s{3,}.*/,'').trim();if(/^[A-ZÀ-Ý'][A-ZÀ-Ý' -]+$/.test(l)&&l.split(/\s+/).length>=2){const w=l.split(/\s+/);owner=[w[0],w[w.length-1]];break}}
+ const AM=/(-?\s?\d{1,3}(?:[.\u202f\u00a0 ]\d{3})*,\d{2})\s?€/g,DT=/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})\b/i,CAT=/\s+(Overige|Waardeer op|Handelaar|Wisselen|Algemeen|Top-up|Merchant|Exchange|Transfers?|Other)\s*$/i;
+ const noise=/Gepersonaliseerd afschrift|Gegenereerd op|Generated on|^\d{1,2} [a-z]{3} \d{4} - |Transactieoverzicht|Inkomend|uitgaand|Ingehouden|belasting|^bedrag$|^Datum|^Totaal|Revolut|Pagina|^\d+\s*\/\s*\d+$/i;
+ for(const raw of L){const l=raw.trim();if(l==='<<pagina>>'){cur=null;continue}
+  if(/Betaalrekeningen Transactieoverzichten|Current accounts? transactions/i.test(l)){on=true;continue}
+  if(!on)continue;
+  if(/^(Robo-Advisor|Crypto Transactieoverzichten|Crypto transactions|Beleggingen|Investments)/i.test(l)){on=false;acc=null;continue}
+  const ah=l.match(/^(.{1,60}?)\s*\(([A-Z]{3})\)$/);if(ah){acc={name:ah[1].trim(),cur:ah[2],tx:[],skip:false};accs.push(acc);cur=null;continue}
+  if(/Transactieafschrift \(alleen|Transaction statement \(/i.test(l)){if(acc)acc.skip=true;cur=null;continue}
+  if(!acc||acc.skip)continue;
+  const dm=l.match(DT);
+  if(dm&&RV_MON[dm[2].toLowerCase()]){const am=[...l.matchAll(AM)];if(!am.length){cur=null;continue}
+   const a=+num(am[0][1].replace(/[\s\u202f\u00a0]/g,''));
+   let desc=l.slice(dm[0].length,am[0].index).replace(/\s+/g,' ').trim(),cat='';const cm=desc.match(CAT);if(cm){cat=cm[1];desc=desc.slice(0,cm.index).trim()}
+   const d=`${dm[3]}-${p2(RV_MON[dm[2].toLowerCase()])}-${p2(dm[1])}`;
+   cur={d,a:Math.round(a*100)/100,n:desc,cat,x:0};if(cur.a)acc.tx.push(cur);continue}
+  if(cur&&cur.x<2&&!noise.test(l)&&!/\d,\d{2}/.test(l)&&l.length<45){cur.n=(cur.n+' '+l).replace(/\s+/g,' ').trim();cur.x++}}
+ accs.forEach(a=>a.tx.forEach(t=>{const U=t.n.toUpperCase();const own=/wisselen|exchange/i.test(t.cat)||P_OWN.test(t.n)||/beleggingsrekening|robo portfolio|spaarrekening|pocket|kluis/i.test(t.n)||(owner.length===2&&U.includes(owner[0].toUpperCase())&&U.includes(owner[1].toUpperCase()));
+  t.h=own?'tr':'';if(a!==accs.find(x=>x.tx.length))t.n=t.n+' ('+a.name+')';delete t.x}));
+ return accs.filter(a=>a.tx.length)}
+function showRvAccounts(accs,lines){const main=accs.find(a=>/persoonlijke rekening|personal|hoofd|main/i.test(a.name)&&a.cur==='EUR')||accs[0];
+ const box=document.createElement('div');box.id='rvAcc';box.className='card';box.style.margin='12px 0';
+ box.innerHTML=`<b>Revolut-afschrift herkend</b><p class="mut" style="margin:4px 0 8px;font-size:14px">Kies welke rekeningen je wilt importeren. Overboekingen naar je eigen rekeningen, spaarrekening en beleggingen worden als overboeking gemarkeerd; de dagelijkse spaarrente wordt overgeslagen.</p>`+accs.map((a,i)=>`<label style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" data-rva="${i}" ${a===main?'checked':''} ${a.cur!=='EUR'?'disabled':''} style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> ${esc(a.name)} <span class="mut">(${a.cur}) · ${a.tx.length} verrichtingen</span></label>`).join('');
+ $('rvAcc')?.remove();$('impMap').before(box);
+ const upd=()=>{const sel=accs.filter((a,i)=>box.querySelector(`[data-rva="${i}"]`).checked);const tx=sel.flatMap(a=>a.tx);pdfToCsv(tx,lines);$('impMsg').textContent=`${tx.length} verrichtingen uit ${sel.length} rekening${sel.length===1?'':'en'}. Controleer het voorbeeld en importeer.`};
+ box.addEventListener('change',upd);upd()}
 const canAsk=()=>!!sampleFn&&(!window.MF_APK||sampleImg);
 async function pdfViaClaude(lines){const pages=lines.join('\n').split('<<pagina>>');const chunks=[];let c='';pages.forEach(p=>{if((c+p).length>14000&&c){chunks.push(c);c=''}c+=p+'\n--- volgende pagina ---\n'});if(c.trim())chunks.push(c);
  const out=[];for(let i=0;i<chunks.length;i++){$('impMsg').textContent=`Claude leest het afschrift… deel ${i+1} van ${chunks.length}`;
@@ -1197,12 +1228,13 @@ Tekst:
 ${chunks[i]}`,{cache:false});
   (Array.isArray(j)?j:[]).forEach(t=>{const d=String(t.datum||'');const a=+t.bedrag;if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&a)out.push({d,a:Math.round(a*100)/100,n:String(t.omschrijving||'').slice(0,140)})})}
  return out}
-function pdfToCsv(tx,lines){csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n,P_OWN.test(t.n)?'tr':'']),src:'pdf',lines,hint:3};
+function pdfToCsv(tx,lines){csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n,t.h!=null?t.h:(P_OWN.test(t.n)?'tr':'')]),src:'pdf',lines,hint:3};
  const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['mD','mA','mN','mN2'].forEach(id=>$(id).innerHTML=o);
  $('mD').value=0;$('mA').value=1;$('mN').value=2;$('mN2').value=-1;$('impMap').hidden=!tx.length;$('impAi').hidden=!canAsk();if(tx.length)preview()}
-async function onPdf(file){$('impMap').hidden=true;$('impAi').hidden=true;$('impMsg').textContent='PDF lezen…';
+async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;$('impMsg').textContent='PDF lezen…';
  let lines;try{lines=await pdfLines(await file.arrayBuffer())}catch(e){$('impMsg').textContent='Deze pdf kan niet gelezen worden'+(navigator.onLine?'.':' — de pdf-lezer heeft eenmalig internet nodig.');return}
  if(lines.filter(l=>l!=='<<pagina>>').length<3){$('impMsg').textContent='Deze pdf bevat geen tekst (waarschijnlijk een scan). Neem een foto van elke pagina en voeg uitgaven toe als bonnetje, of vraag het afschrift digitaal aan.';return}
+ if(isRevolutPdf(lines)){const accs=parseRevolutPdf(lines);if(accs.length){showRvAccounts(accs,lines);return}}
  const r=parsePdf(lines);
  if(!r.tx.length){if(canAsk())return aiPdf(lines);$('impMsg').textContent='Geen verrichtingen herkend in deze pdf.'+(window.MF_APK?' Met een Claude API-sleutel (Instellingen) kan Claude het afschrift lezen.':'');return}
  pdfToCsv(r.tx,lines);$('impMsg').textContent=`${r.tx.length} verrichtingen gevonden in de pdf${r.amb?` (bij ${r.amb} stond geen + of −; die zijn geschat)`:''}. Controleer het voorbeeld${canAsk()?' — klopt het niet, laat Claude het afschrift lezen':''}.`}
@@ -1242,7 +1274,7 @@ $('impGo').onclick=()=>{if(!csv)return;let ok=0;const ms=new Set(),added=[];
  impRows.forEach(x=>{if(x.st==='new'||(x.st==='maybe'&&x.take)){const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp'};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
  const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
  mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd · ${c('dup')} al aanwezig${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
- const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
+ const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('rvAcc')?.remove();$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
  if(ok)toast(`${ok} verrichtingen geïmporteerd`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));mark(...ms);rVerrichtingen()})};
 $('bApply').onclick=()=>{let n=0;const ms=new Set();S.tx.forEach(t=>{if(!t.c||(!cat(t.c)&&t.c!=='inc')){const c=categorize(t.n,t.a);if(c){t.c=c;n++;ms.add('tx-'+t.d.slice(0,7))}}});mark(...ms);toast(`${n} verrichtingen ingedeeld`)};
 
