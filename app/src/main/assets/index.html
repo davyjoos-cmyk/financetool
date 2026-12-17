@@ -149,7 +149,14 @@ svg text{fill:var(--mut);font:12px "Hanken Grotesk",sans-serif}
 .chk input{width:22px;min-height:22px;height:22px;accent-color:var(--sky)}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--bg3);color:var(--sky);margin-left:6px;vertical-align:1px}
 .hold{grid-column:1/-1;background:var(--bg2);border-radius:10px;padding:8px 12px;margin-top:2px}
-.r-h{display:grid;grid-template-columns:90px minmax(0,1fr) 110px 44px;gap:8px;align-items:center;padding:4px 0}
+.r-h{display:grid;grid-template-columns:100px minmax(0,1fr) minmax(0,1fr) 120px 44px;gap:8px;align-items:center;padding:4px 0}
+.r-h.hd{color:var(--mut);font-size:12px;padding:0}
+@media(max-width:600px){.r-h{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}.r-h>:nth-child(4){grid-column:1/-2;justify-content:flex-start;font-size:13px}.r-h.hd{display:none}}
+.grp{display:flex;justify-content:space-between;gap:10px;margin:22px 0 2px;padding-top:8px;border-top:2px solid var(--line);font-size:16px}
+.grp span{font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
+.pos{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:4px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
+.pos b{font-weight:600}.pos .num{white-space:nowrap}
+@media(max-width:600px){.pos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 details.imp{margin-top:26px;background:var(--bg2);border-radius:14px;padding:4px 18px}
 details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44px}
 .pv{font-size:13px;width:100%;border-collapse:collapse;margin-top:10px}
@@ -195,6 +202,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
     <label>Kolom bedrag<select id="mA"></select></label>
     <label>Kolom omschrijving<select id="mN"></select></label>
     <label>Extra omschrijving<select id="mN2"></select></label>
+    <label>Naar rekening<select id="mAcc"></select></label>
    </div>
    <div class="scroll"><table class="pv" id="impPv"></table></div>
    <div class="btns"><button class="btn" id="impGo">Importeren</button><button class="btn ghost" id="impAi" hidden>Laat Claude het afschrift lezen</button></div>
@@ -285,12 +293,8 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
  <div class="bar" id="aBar"></div><div class="leg" id="aLeg"></div>
  <div class="row head r-acc" style="margin-top:22px"><span>Rekening</span><span>Soort</span><span class="num">Saldo</span><span></span></div>
  <div id="L-acc"></div><button class="add" data-add="acc">+ Rekening</button>
- <p class="mut" style="font-size:13px">Kies soort ‘Crypto-exchange’ om per exchange je munten en EUR-saldo bij te houden. De waarde volgt uit de koersen hieronder.</p>
- <div class="grid">
-  <div class="card"><h3>Crypto per exchange</h3><div id="cxBars"></div></div>
-  <div class="card"><h3>Koersen in EUR</h3><div id="pxList"></div>
-   <div class="btns"><button class="btn ghost" id="pxFetch" hidden>Actuele koersen opzoeken</button></div><p class="mut" id="pxMsg" style="font-size:13px;margin-bottom:0"></p></div>
- </div>
+ <p class="mut" style="font-size:13px">Geef elke rekening een instelling (Keytrade, BNP Paribas Fortis, Revolut, BUX, Finst, KuCoin, cold wallet…). Bij een effectenrekening, crypto-exchange of cold wallet vul je posities in; de waarde volgt uit de koersen onder Beleggingen. ‘Apart houden’ (zoals een kindrekening) telt niet mee in je vermogen en budget.</p>
+ <div class="card" style="margin-top:22px"><h3>Per instelling</h3><div id="aInst"></div></div>
  <div class="card" style="margin-top:26px">
   <h3>Verloop</h3>
   <svg id="aChart" width="100%" height="220" role="img" aria-label="Verloop nettovermogen per maand"></svg>
@@ -313,6 +317,37 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
    <div class="row head r-sc"><span>Omschrijving</span><span class="num">Bedrag</span><span>Datum</span><span></span></div>
    <div id="L-scen"></div><button class="add" data-add="scen">+ Scenario</button></div>
   <div class="card"><h3>Komende bewegingen</h3><ul class="list" id="cfL"></ul></div>
+ </div>
+</section>
+
+<section class="view" id="v-beleggingen" hidden>
+ <div class="sh"><div><h2>Beleggingen</h2><p>Aandelen, ETF's, fondsen en crypto over al je platformen en wallets heen. Kostprijs vul je per positie in, of komt mee bij een import.</p></div>
+  <div class="tot"><span id="bvTot">–</span><small id="bvSub">waarde</small></div></div>
+ <div class="kpis" id="bvK"></div>
+ <div class="grid">
+  <div class="card"><h3>Per soort</h3><div id="bvSoort"></div></div>
+  <div class="card"><h3>Per platform</h3><div id="bvPlat"></div></div>
+ </div>
+ <div class="card" style="margin-top:26px"><h3>Posities</h3><div id="bvPos"></div></div>
+ <div class="grid">
+  <div class="card"><h3>Koersen in EUR</h3>
+   <p class="mut" style="margin-top:0;font-size:13px">Effecten: gebruik het symbool van de beurs (bv. VWCE.DE, IWDA.AS, AAPL) of de ISIN.</p>
+   <b style="font-size:14px">Effecten</b><div id="spList"></div>
+   <b style="font-size:14px;display:block;margin-top:10px">Crypto</b><div id="pxList"></div>
+   <div class="btns"><button class="btn" id="pxFetch" hidden>Koersen bijwerken</button><button class="btn ghost" id="rxSync" hidden>Ophalen uit Revolut X</button></div>
+   <p class="mut" id="pxMsg" style="font-size:13px;margin-bottom:0"></p></div>
+  <div class="card"><h3>Crypto per exchange en wallet</h3><div id="cxBars"></div></div>
+ </div>
+ <div class="card" style="margin-top:26px"><h3>Posities importeren</h3>
+  <p class="mut" style="margin-top:0;font-size:14px">Een export van BUX, Revolut X, KuCoin, Finst, Keytrade of een ander platform (CSV, Excel, JSON of pdf). Een lijst met posities wordt overgenomen; een lijst met aankopen en verkopen wordt opgeteld tot posities.</p>
+  <div class="form"><label>Naar rekening<select id="piAcc"></select></label><label>Bestand<input type="file" id="piFile" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label></div>
+  <div id="piMap" hidden>
+   <div class="form" style="margin-top:10px"><label>Kolom symbool<select id="piS"></select></label><label>Kolom aantal<select id="piQ"></select></label><label>Kolom kostprijs<select id="piK"></select></label><label>Kolom koop/verkoop<select id="piT"></select></label></div>
+   <div class="scroll"><table class="pv" id="piPv"></table></div>
+   <div class="form" style="margin-top:8px"><label>Bestaande posities<select id="piMode"><option value="r">Vervangen door deze</option><option value="a">Aanvullen</option></select></label></div>
+  </div>
+  <div class="btns"><button class="btn" id="piGo" hidden>Posities overnemen</button><button class="btn ghost" id="piAi" hidden>Laat Claude het bestand lezen</button></div>
+  <p class="mut" id="piMsg" style="font-size:13px;margin-bottom:0"></p>
  </div>
 </section>
 
@@ -431,16 +466,19 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
 <script>
 {
 const LKEY='mijn-financien-v2',OLD='mijn-financien-v1';
-const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Cashflow'],['abonnementen','Abonnementen'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['analyse','Analyse'],['gedeeld','Gedeeld'],['archief','Archief'],['prognose','Prognose'],['instellingen','Instellingen']];
+const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Cashflow'],['abonnementen','Abonnementen'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['beleggingen','Beleggingen'],['analyse','Analyse'],['gedeeld','Gedeeld'],['archief','Archief'],['prognose','Prognose'],['instellingen','Instellingen']];
 const PAL=['#8fd3ff','#ff5c8a','#4f8fc0','#ffb3c8','#c9e9ff','#2f6aa0','#ffd27a','#7fe0c2','#b49cff','#ff8f6b','#6fb7e8','#e07fb0','#9db8d3'];
 const TYPES=['Zichtrekening','Spaarrekening','ETF / aandelen','Crypto','Pensioensparen','Ander bezit'];
-const TCOL={'Zichtrekening':'#c9e9ff','Spaarrekening':'#8fd3ff','ETF / aandelen':'#4f8fc0','Crypto-exchange':'#ff5c8a','Crypto':'#ff5c8a','Pensioensparen':'#ffb3c8','Ander bezit':'#2f6aa0'};
+const TCOL={'Zichtrekening':'#c9e9ff','Spaarrekening':'#8fd3ff','ETF / aandelen':'#4f8fc0','Effectenrekening':'#4f8fc0','Cold wallet':'#b49cff','Kindrekening':'#7fe0c2','Crypto-exchange':'#ff5c8a','Crypto':'#ff5c8a','Pensioensparen':'#ffb3c8','Ander bezit':'#2f6aa0'};
 const FR={m:['per maand',1,1],k:['per kwartaal',1/3,3],j:['per jaar',1/12,12],w:['per week',52/12,0]};
 const GRP={vast:'Vaste kosten',var:'Variabel',spaar:'Sparen en beleggen'};
-const SECS=['inc','cats','sub','goal','debt','acc','hist','rules','proj','px','cfg','docs','scen'];
+const SECS=['inc','cats','sub','goal','debt','acc','hist','rules','proj','px','cfg','docs','scen','sp'];
+const HOLD_T=['ETF / aandelen','Crypto','Cold wallet'];const isCx=t=>t==='Crypto'||t==='Cold wallet';
+const INSTS=['Keytrade Bank','BNP Paribas Fortis','Revolut','Revolut X','BUX','Finst','KuCoin','Bitvavo','Crypto.com','Bitpanda','Kraken','Binance','Coinbase','Ledger','Trezor','Cold wallet'];
+const SOORT=['Aandeel','ETF','Fonds','Obligatie','Crypto','Cash'];
 const CFG0={sd:1,pn:'',sp:50,ign:[],dx:'',cs:'',cp:'',cn:90,lm:5,pin:'',rec:'',salt:''};
 const DOCT=['Garantie','Verzekeringspolis','Contract','Factuur','Overig'];
-const TLBL=t=>t==='Crypto'?'Crypto-exchange':t;
+const TLBL=t=>t==='Crypto'?'Crypto-exchange':t==='ETF / aandelen'?'Effectenrekening':t;
 const EXCH=['Revolut X','Bitvavo','KuCoin','Crypto.com','Bitpanda','Finst','Bitonic','Robinhood','Kraken','Binance','Coinbase'];
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -489,14 +527,20 @@ function demo(){
   sub:[{id:uid(),n:'Telenet internet en tv',a:85,f:'m',nx:nx(6)},{id:uid(),n:'Proximus mobiel',a:35,f:'m',nx:nx(8)},{id:uid(),n:'Streaming',a:14,f:'m',nx:nx(15)},{id:uid(),n:'Cloud-opslag',a:30,f:'j',nx:nx(3,4)},{id:uid(),n:'Domeinnaam en hosting',a:60,f:'j',nx:nx(20,7)},{id:uid(),n:'Autoverzekering',a:142,f:'k',nx:nx(1,2)}],
   goal:[{id:uid(),n:'Noodfonds (6 maanden)',d:12000,h:7400,m:150,by:''},{id:uid(),n:'ETF-DCA',d:25000,h:6200,m:200,by:''},{id:uid(),n:'BTC-spaarplan (€2/dag)',d:5000,h:1300,m:61,by:''},{id:uid(),n:'Vakantie',d:2000,h:650,m:80,by:ym(new Date(t0.getFullYear(),t0.getMonth()+8,1))}],
   debt:[{id:uid(),n:'Autolening',s:9200,r:4.9,m:310,dag:5},{id:uid(),n:'Lening woninginrichting',s:2400,r:7.5,m:120,dag:15}],
-  acc:[{id:uid(),n:'Zichtrekening',t:'Zichtrekening',s:1850},{id:uid(),n:'Spaarrekening',t:'Spaarrekening',s:7400},{id:uid(),n:'Revolut',t:'ETF / aandelen',s:3900},{id:uid(),n:'BUX',t:'ETF / aandelen',s:2300},{id:uid(),n:'Revolut X',t:'Crypto',s:0,h:[{id:uid(),c:'BTC',q:0.0142},{id:uid(),c:'EUR',q:18}]},{id:uid(),n:'Bitvavo',t:'Crypto',s:0,h:[{id:uid(),c:'ETH',q:0.21},{id:uid(),c:'SOL',q:1.8},{id:uid(),c:'EUR',q:45}]},{id:uid(),n:'Pensioensparen',t:'Pensioensparen',s:5600},{id:uid(),n:'Auto',t:'Ander bezit',s:14000}],
+  acc:[{id:uid(),n:'Zichtrekening',inst:'BNP Paribas Fortis',t:'Zichtrekening',s:1850},{id:uid(),n:'Spaarrekening',inst:'Keytrade Bank',t:'Spaarrekening',s:7400},{id:uid(),n:'Persoonlijke rekening',inst:'Revolut',t:'Zichtrekening',s:310},
+   {id:uid(),n:'Kindrekening',inst:'Revolut',t:'Kindrekening',s:420,ap:true},
+   {id:uid(),n:'BUX-portefeuille',inst:'BUX',t:'ETF / aandelen',s:0,h:[{id:uid(),c:'VWCE.DE',q:18,k:2100},{id:uid(),c:'IWDA.AS',q:10,k:880},{id:uid(),c:'EUR',q:35}]},
+   {id:uid(),n:'Effectenrekening',inst:'Keytrade Bank',t:'ETF / aandelen',s:0,h:[{id:uid(),c:'ASML.AS',q:2,k:1250}]},
+   {id:uid(),n:'Revolut X',inst:'Revolut X',t:'Crypto',s:0,h:[{id:uid(),c:'BTC',q:0.0142,k:950},{id:uid(),c:'EUR',q:18}]},{id:uid(),n:'Finst',inst:'Finst',t:'Crypto',s:0,h:[{id:uid(),c:'ETH',q:0.21,k:520},{id:uid(),c:'SOL',q:1.8,k:260},{id:uid(),c:'EUR',q:45}]},
+   {id:uid(),n:'Hardware wallet',inst:'Ledger',t:'Cold wallet',s:0,h:[{id:uid(),c:'BTC',q:0.02,k:1100}]},
+   {id:uid(),n:'Pensioensparen',inst:'BNP Paribas Fortis',t:'Pensioensparen',s:5600},{id:uid(),n:'Auto',inst:'',t:'Ander bezit',s:14000}],
   hist,
   rules:[['colruyt','bood'],['delhaize','bood'],['aldi','bood'],['lidl','bood'],['q8','auto'],['shell','auto'],['totalenergies','auto'],['telenet','sub'],['proximus','sub'],['netflix','sub'],['spotify','sub'],['zooplus','dier'],['tom&co','dier'],['revolut x','sav'],['bux','sav'],['bitvavo','tr'],['kucoin','tr'],['eigen rekening','tr'],['apotheek','gez'],['vinted','kled'],['aliexpress','hob'],['temu','hob']].map(([k,c])=>({id:uid(),k,c})),
-  proj:{s:'',m:'',r:6,i:2,y:20},px:{BTC:{p:88000,d:''},ETH:{p:3100,d:''},SOL:{p:190,d:''}},cfg:{...CFG0,pn:'Partner'},
+  proj:{s:'',m:'',r:6,i:2,y:20},px:{BTC:{p:88000,d:''},ETH:{p:3100,d:''},SOL:{p:190,d:''}},sp:{'VWCE.DE':{p:142,d:'',s:'ETF'},'IWDA.AS':{p:104,d:'',s:'ETF'},'ASML.AS':{p:690,d:'',s:'Aandeel'}},cfg:{...CFG0,pn:'Partner'},
   docs:[{id:uid(),n:'Wasmachine',t:'Garantie',p:'Krefel',e:ymd(new Date(t0.getFullYear(),t0.getMonth()+1,t0.getDate()+10)),a:649,r:''},{id:uid(),n:'Brandverzekering woning',t:'Verzekeringspolis',p:'Verzekeraar',e:ymd(new Date(t0.getFullYear()+1,2,1)),a:420,r:''},{id:uid(),n:'Energiecontract',t:'Contract',p:'Energieleverancier',e:ymd(new Date(t0.getFullYear(),t0.getMonth()+4,1)),a:'',r:''}],
   scen:[{id:uid(),n:'Autokeuring en onderhoud',a:-380,d:ymd(new Date(t0.getFullYear(),t0.getMonth()+1,18))},{id:uid(),n:'Eindejaarspremie',a:900,d:ymd(new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+6))}]};
 }
-const blank=()=>({inc:[],cats:[{id:'sub',n:'Abonnementen',g:'vast',auto:1},{id:'ov',n:'Overig',g:'var',b:0},{id:'sav',n:'Sparen en beleggen',g:'spaar',auto:1}],tx:[],sub:[],goal:[],debt:[],acc:[],hist:[],rules:[],proj:{s:'',m:'',r:6,i:2,y:20},px:{},cfg:{...CFG0},docs:[],scen:[]});
+const blank=()=>({inc:[],cats:[{id:'sub',n:'Abonnementen',g:'vast',auto:1},{id:'ov',n:'Overig',g:'var',b:0},{id:'sav',n:'Sparen en beleggen',g:'spaar',auto:1}],tx:[],sub:[],goal:[],debt:[],acc:[],hist:[],rules:[],proj:{s:'',m:'',r:6,i:2,y:20},px:{},sp:{},cfg:{...CFG0},docs:[],scen:[]});
 
 /* ---------- laden / migreren ---------- */
 let S=null;
@@ -511,7 +555,7 @@ if(!S||!S.cats){
   (o.acc||[]).forEach(x=>+x.s<0?S.debt.push({id:uid(),n:x.n,s:-x.s,r:0,m:0}):S.acc.push({id:uid(),n:x.n,t:TYPES.includes(x.t)?x.t:'Ander bezit',s:x.s}));
  }else S=demo();
 }
-function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['docs','scen','rules','hist','sub','goal','debt','acc','inc','tx'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
+function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['docs','scen','rules','hist','sub','goal','debt','acc','inc','tx'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
 norm();
 const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}};
 
@@ -582,7 +626,7 @@ const debtTot=()=>sum(S.debt,x=>x.s);
 const debtPay=()=>sum(S.debt,x=>x.m);
 const budOf=c=>c.auto?(c.id==='sub'?subTot():c.id==='sav'?goalTot():0):(+c.b||0);
 const mtx=m=>{const[s,e]=per(m);return S.tx.filter(t=>t.d>=s&&t.d<e)};
-function parts(t){if(t.c==='tr'||t.c==='set')return[];const sg=Math.sign(+t.a)||-1;let ps=t.sp&&t.sp.length?t.sp.map(s=>({c:s.c,a:sg*Math.abs(+s.a||0)})):[{c:t.c,a:+t.a||0}];if(t.sh){const k=1-(+t.sh.p||0)/100;ps=ps.map(x=>({c:x.c,a:x.a*k}))}return ps}
+function parts(t){if(t.c==='tr'||t.c==='set')return[];if(t.ac){const a=S.acc.find(x=>x.id===t.ac);if(a&&!own(a))return[]}const sg=Math.sign(+t.a)||-1;let ps=t.sp&&t.sp.length?t.sp.map(s=>({c:s.c,a:sg*Math.abs(+s.a||0)})):[{c:t.c,a:+t.a||0}];if(t.sh){const k=1-(+t.sh.p||0)/100;ps=ps.map(x=>({c:x.c,a:x.a*k}))}return ps}
 function monthStats(m){
  if(SC.has(m))return SC.get(m);
  const tx=mtx(m),by={};let inc=0;
@@ -592,9 +636,15 @@ function monthStats(m){
 }
 function avail(c,m){const b=budOf(c);if(!c.ro)return b;const first=S.tx.reduce((a,t)=>t.d<a?t.d:a,'9999');if(first==='9999')return b;let mm=perOf(first),carry=0,g=0;if(mm<addM(m,-12))mm=addM(m,-12);while(mm<m&&g++<13){carry+=b-(monthStats(mm).by[c.id]||0);mm=addM(mm,1)}return b+carry}
 const px=c=>c==='EUR'?1:(+S.px?.[c]?.p||0);
-const accVal=a=>a.t==='Crypto'&&a.h&&a.h.length?sum(a.h,x=>(+x.q||0)*px(String(x.c||'').toUpperCase())):(+a.s||0);
+const up=c=>String(c||'').toUpperCase().trim();
+const spx=c=>+S.sp?.[c]?.p||0;
+const hPrice=(a,x)=>{const c=up(x.c);return c==='EUR'?1:isCx(a.t)?px(c):spx(c)};
+const hVal=(a,x)=>(+x.q||0)*hPrice(a,x);
+const accVal=a=>HOLD_T.includes(a.t)&&a.h&&a.h.length?sum(a.h,x=>hVal(a,x)):(+a.s||0);
+const own=a=>!a.ap&&a.t!=='Kindrekening';
 const accName=id=>S.acc.find(a=>a.id===id)?.n||'Andere rekening';
-const assets=()=>sum(S.acc,accVal);
+const assets=()=>sum(S.acc.filter(own),accVal);
+const apartTot=()=>sum(S.acc.filter(a=>!own(a)),accVal);
 const netW=()=>assets()-debtTot();
 const plan=()=>{const inc=sum(S.inc,x=>x.a);const g={vast:0,var:0,spaar:0};S.cats.forEach(c=>g[c.g]=(g[c.g]||0)+budOf(c));return{inc,...g,free:inc-g.vast-g.var-g.spaar}};
 function nextPay(s){if(!s.nx)return null;let d=pd(s.nx);const t=pd(today());let g=0;while(d<t&&g++<600){const fr=FR[s.f]||FR.m;if(fr[2])d.setMonth(d.getMonth()+fr[2]);else d.setDate(d.getDate()+7)}return d}
@@ -641,7 +691,7 @@ function rOverzicht(){
  else if(left>=0)h.innerHTML=`Je houdt in ${esc(mLbl(cur,{month:'long'}))} <em>${f(left)}</em> over`;
  else h.innerHTML=`Je gaf in ${esc(mLbl(cur,{month:'long'}))} <em class="neg">${f(-left)}</em> meer uit dan er binnenkwam`;
  $('demoNote').hidden=!S.demo;
- const liquid=sum(S.acc.filter(a=>a.t==='Zichtrekening'||a.t==='Spaarrekening'),accVal);
+ const liquid=sum(S.acc.filter(a=>own(a)&&(a.t==='Zichtrekening'||a.t==='Spaarrekening')),accVal);
  const monthly=budExp+debtPay();const nf=monthly?liquid/monthly:0;
  const last=[...S.hist].sort((a,b)=>a.m<b.m?-1:1).filter(x=>x.m<ym(new Date())).pop();
  const dNet=last?netW()-last.net:null;
@@ -680,7 +730,7 @@ function setType(t){txT=t;$('txType').querySelectorAll('button').forEach(b=>b.se
  const tr=t==='tr';$('lC').hidden=tr;$('fx').hidden=tr;$('lF').hidden=$('lT').hidden=$('lAdj').hidden=!tr;
  if(t==='in')$('fC').value='inc';else if(!tr&&($('fC').value==='inc'||$('fC').value==='tr'))$('fC').value=S.cats.find(c=>c.id==='bood')?.id||S.cats[0]?.id||''}
 function fillCatSel(){const v=$('fC').value;$('fC').innerHTML=catOpts(true).filter(([a])=>a!=='tr').map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('');if(v)$('fC').value=v;
- const q=$('qC').value;$('qC').innerHTML='<option value="*">Alle categorieën</option><option value="#bon">Met bonnetje</option>'+catOpts(true).map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('');$('qC').value=q||'*';
+ const q=$('qC').value;$('qC').innerHTML='<option value="*">Alle categorieën</option><option value="#bon">Met bonnetje</option>'+catOpts(true).map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('')+S.acc.filter(a=>S.tx.some(t=>t.ac===a.id)).map(a=>`<option value="@${esc(a.id)}">Rekening: ${esc(a.n)}</option>`).join('');$('qC').value=q||'*';
  const ao=['<option value="">Andere rekening</option>',...S.acc.map(a=>`<option value="${esc(a.id)}">${esc(a.n||TLBL(a.t))}</option>`)].join('');
  ['fF','fT'].forEach(id=>{const o=$(id).value;$(id).innerHTML=ao;$(id).value=o})}
 function resetForm(){editId=null;$('txForm').reset();$('fD').value=cur===curPer()?today():per(cur)[0];spRows=[];$('fShP').value=S.cfg.sp||50;$('fSave').textContent='Toevoegen';$('fCancel').hidden=$('fDel').hidden=true;setType('out');$('fC').value=S.cats.find(c=>c.id==='bood')?.id||S.cats[0]?.id||'';$('fAdj').checked=true;clearRc()}
@@ -691,10 +741,10 @@ function applyAdj(t,sign){if(!t||t.c!=='tr'||!t.adj)return;addBal(t.fr,-t.a*sign
 function rVerrichtingen(){
  fillCatSel();if(!editId&&!$('fD').value)resetForm();
  const q=$('qS').value.trim().toLowerCase(),qc=$('qC').value;
- let tx=mtx(cur).filter(t=>(qc==='*'||(qc==='#bon'?!!t.r:t.c===qc))&&(!q||String(t.n).toLowerCase().includes(q)||(t.it||[]).some(i=>String(i.n).toLowerCase().includes(q)))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+ let tx=mtx(cur).filter(t=>(qc==='*'||(qc==='#bon'?!!t.r:qc[0]==='@'?t.ac===qc.slice(1):t.c===qc))&&(!q||String(t.n).toLowerCase().includes(q)||(t.it||[]).some(i=>String(i.n).toLowerCase().includes(q)))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
  const nt=tx.filter(t=>t.c!=='tr'),ins=sum(nt.filter(t=>t.a>0),t=>t.a),outs=-sum(nt.filter(t=>t.a<0),t=>t.a),trs=sum(tx.filter(t=>t.c==='tr'),t=>t.a);
  $('txSum').innerHTML=`<span>${tx.length} verrichtingen</span><span>In <b>${f2(ins)}</b></span><span>Uit <b>${f2(outs)}</b></span><span>Saldo <b>${f2(ins-outs)}</b></span>${trs?`<span>Overgeboekt <b>${f2(trs)}</b></span>`:''}`;
- $('txList').innerHTML=tx.map(t=>{const tr=t.c==='tr';const sub=tr?`${esc(accName(t.fr))} → ${esc(accName(t.to))}`:t.c==='set'?'Verrekening met '+esc(pn()):(t.sp&&t.sp.length?'Gesplitst: '+t.sp.map(s=>esc(catName(s.c))).join(', '):esc(catName(t.c)))+(t.sh?` · gedeeld, betaald door ${t.sh.by==='p'?esc(pn()):'jou'}`:'');
+ $('txList').innerHTML=tx.map(t=>{const tr=t.c==='tr';const sub=tr?`${esc(accName(t.fr))} → ${esc(accName(t.to))}`:t.c==='set'?'Verrekening met '+esc(pn()):(t.sp&&t.sp.length?'Gesplitst: '+t.sp.map(s=>esc(catName(s.c))).join(', '):esc(catName(t.c)))+(t.ac?' · '+esc(accName(t.ac)):'')+(t.sh?` · gedeeld, betaald door ${t.sh.by==='p'?esc(pn()):'jou'}`:'');
   return`<tr data-tx="${t.id}" tabindex="0"><td class="d">${esc(dLbl(t.d))}</td><td>${esc(t.n)||`<span class="mut">${tr?'Overboeking':'Zonder omschrijving'}</span>`}${t.r?'<span class="tag">BON</span>':''}<div class="c"><span class="chip" style="--c:${catCol(t.c)}"></span>${sub}</div></td><td class="a ${tr?'mut':t.a>0?'pos':''}">${tr?'⇄ ':t.a>0?'+':''}${f2(tr?Math.abs(t.a):t.a)}</td></tr>`}).join('')||`<tr><td class="mut" style="cursor:default">Geen verrichtingen in ${esc(mLbl(cur))}${q||qc!=='*'?' met deze filter':''}.</td></tr>`;
  $('dlN').innerHTML=[...new Set(S.tx.map(t=>t.n).filter(Boolean))].slice(-200).map(n=>`<option value="${esc(n)}">`).join('');
 }
@@ -816,35 +866,62 @@ function uStrat(){const x=+num($('dX').value)||0;if(document.activeElement!==$('
  $('dStrat').innerHTML=(base?row('Zonder extra',base):'')+row('Lawine (hoogste rente)',av)+row('Sneeuwbal (kleinste saldo)',sn)+(base&&x?`<p class="mut" style="font-size:13px;margin-bottom:0">Met ${f(x)} extra per maand bespaar je ${f(base.int-Math.min(av.int,sn.int))} aan rente en ben je ${base.n-Math.min(av.n,sn.n)} maanden sneller klaar.</p>`:'')}
 
 /* ---------- vermogen ---------- */
-const TOPTS=['Zichtrekening','Spaarrekening','ETF / aandelen','Crypto','Pensioensparen','Ander bezit'].map(t=>[t,TLBL(t)]);
-function holdRows(x){return(x.h||[]).map(c=>`<div class="r-h"><input aria-label="Munt" placeholder="BTC" data-acc="${x.id}" data-hid="${c.id}" data-f="c" value="${esc(c.c)}" style="text-transform:uppercase"><input class="num" inputmode="decimal" aria-label="Aantal" placeholder="Aantal" data-acc="${x.id}" data-hid="${c.id}" data-f="q" data-n="1" value="${c.q===''||c.q==null?'':esc(String(c.q).replace('.',','))}"><span class="ro" id="hv-${c.id}"></span><button class="del" data-hdel="${x.id}" data-id="${c.id}" aria-label="Verwijder munt">×</button></div>`).join('')}
+const TOPTS=['Zichtrekening','Spaarrekening','Kindrekening','ETF / aandelen','Crypto','Cold wallet','Pensioensparen','Ander bezit'].map(t=>[t,TLBL(t)]);
+const nv=(v)=>v===''||v==null?'':esc(String(v).replace('.',','));
+function holdRows(x){const cx=isCx(x.t);return`<div class="r-h hd"><span>${cx?'Munt':'Symbool/ISIN'}</span><span class="num">Aantal</span><span class="num">Kostprijs €</span><span class="num">Waarde</span><span></span></div>`+(x.h||[]).map(c=>`<div class="r-h"><input aria-label="${cx?'Munt':'Symbool'}" placeholder="${cx?'BTC':'VWCE.DE'}" data-acc="${x.id}" data-hid="${c.id}" data-f="c" value="${esc(c.c)}" style="text-transform:uppercase"><input class="num" inputmode="decimal" aria-label="Aantal" placeholder="Aantal" data-acc="${x.id}" data-hid="${c.id}" data-f="q" data-n="1" value="${nv(c.q)}"><input class="num" inputmode="decimal" aria-label="Kostprijs" placeholder="${up(c.c)==='EUR'?'—':'0'}" data-acc="${x.id}" data-hid="${c.id}" data-f="k" data-n="1" value="${nv(c.k)}"><span class="ro" id="hv-${c.id}"></span><button class="del" data-hdel="${x.id}" data-id="${c.id}" aria-label="Verwijder positie">×</button></div>`).join('')}
+function accRow(x){const hh=HOLD_T.includes(x.t),hv=hh&&x.h&&x.h.length;
+ return`<div class="row r-acc">${txt('acc',x,'n',isCx(x.t)?'Exchange of wallet':'Rekening')}${sel('acc',x,'t',TOPTS,'Soort')}${hv?`<span class="ro" id="av-${x.id}"></span>`:nr('acc',x,'s','Saldo')}${del('acc',x)}
+  <div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:0"><span>Instelling</span><input list="dlI" style="width:170px;min-height:36px" aria-label="Instelling" data-k="acc" data-id="${x.id}" data-f="inst" value="${esc(x.inst||'')}" placeholder="bv. Keytrade Bank">
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px;height:18px;min-height:18px;accent-color:var(--sky)" data-k="acc" data-id="${x.id}" data-f="ap" data-b="1"${x.ap||x.t==='Kindrekening'?' checked':''}${x.t==='Kindrekening'?' disabled':''}> Apart houden</label>
+  ${!hv&&(hh||x.t==='Pensioensparen')?`<span>Ingelegd</span><input class="num" inputmode="decimal" style="width:110px;min-height:36px" aria-label="Ingelegd bedrag" data-k="acc" data-id="${x.id}" data-f="in" data-n="1" value="${nv(x.in)}" placeholder="0">`:''}<span id="ar-${x.id}"></span></div>
+  ${hh?`<div class="hold"><div id="H-${x.id}">${holdRows(x)}</div><button class="add" data-hadd="${x.id}" style="margin-top:4px">+ ${isCx(x.t)?'Munt of EUR-saldo':'Positie of cash (EUR)'}</button></div>`:''}</div>`}
+function instGroups(){const g={};S.acc.forEach(a=>{const k=!own(a)?'~apart':(String(a.inst||'').trim()||'~geen');(g[k]=g[k]||[]).push(a)});
+ return Object.entries(g).sort((a,b)=>a[0].startsWith('~')-b[0].startsWith('~')||(a[0]==='~apart')-(b[0]==='~apart')||sum(b[1],accVal)-sum(a[1],accVal))}
+const gName=k=>k==='~apart'?'Apart gehouden (niet meegeteld)':k==='~geen'?'Zonder instelling':k;
 function rVermogen(){
- $('L-acc').innerHTML=S.acc.map(x=>{const cx=x.t==='Crypto',hh=cx&&x.h&&x.h.length;
-  return`<div class="row r-acc">${cx?`<input aria-label="Exchange" placeholder="Exchange" list="dlX" data-k="acc" data-id="${x.id}" data-f="n" value="${esc(x.n)}">`:txt('acc',x,'n','Rekening')}${sel('acc',x,'t',TOPTS,'Soort')}${hh?`<span class="ro" id="av-${x.id}"></span>`:nr('acc',x,'s',cx?'Saldo of waarde':'Saldo')}${del('acc',x)}
-  ${['ETF / aandelen','Crypto','Pensioensparen'].includes(x.t)?`<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:0"><span>Ingelegd</span><input class="num" inputmode="decimal" style="width:120px" aria-label="Ingelegd bedrag" data-k="acc" data-id="${x.id}" data-f="in" data-n="1" value="${x.in===''||x.in==null?'':esc(String(x.in).replace('.',','))}" placeholder="0"><span id="ar-${x.id}"></span></div>`:''}
-  ${cx?`<div class="hold"><div id="H-${x.id}">${holdRows(x)}</div><button class="add" data-hadd="${x.id}" style="margin-top:4px">+ Munt of EUR-saldo</button></div>`:''}</div>`}).join('')+`<datalist id="dlX">${EXCH.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>`;
+ $('L-acc').innerHTML=instGroups().map(([k,L])=>`<h3 class="grp">${esc(gName(k))}<span id="gt-${esc(k.replace(/[^a-z0-9]/gi,'_'))}"></span></h3>`+L.map(accRow).join('')).join('')+`<datalist id="dlI">${INSTS.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>`;
  uVermogen();
 }
-function coinsUsed(){return[...new Set(S.acc.filter(a=>a.t==='Crypto').flatMap(a=>(a.h||[]).map(x=>String(x.c||'').toUpperCase().trim())).filter(c=>c&&c!=='EUR'))].sort()}
-function rPx(){const cs=coinsUsed();$('pxList').innerHTML=cs.map(c=>`<div class="r-h" style="grid-template-columns:70px minmax(0,1fr) minmax(0,1fr)"><b>${esc(c)}</b><input class="num" inputmode="decimal" aria-label="Koers ${esc(c)}" data-px="${esc(c)}" value="${S.px[c]?.p?esc(String(S.px[c].p).replace('.',',')):''}" placeholder="koers"><span class="mut" style="font-size:13px">${S.px[c]?.d?'bijgewerkt '+esc(dLbl(S.px[c].d)):'zelf ingevuld'}</span></div>`).join('')||'<p class="mut">Voeg munten toe aan een exchange om hier hun koers in te vullen.</p>'}
+function coinsUsed(){return[...new Set(S.acc.filter(a=>isCx(a.t)).flatMap(a=>(a.h||[]).map(x=>up(x.c))).filter(c=>c&&c!=='EUR'))].sort()}
+function symsUsed(){return[...new Set(S.acc.filter(a=>a.t==='ETF / aandelen').flatMap(a=>(a.h||[]).map(x=>up(x.c))).filter(c=>c&&c!=='EUR'))].sort()}
+function rPx(){const row=(c,o,attr)=>`<div class="r-h" style="grid-template-columns:90px minmax(0,1fr) minmax(0,1fr)"><b>${esc(c)}</b><input class="num" inputmode="decimal" aria-label="Koers ${esc(c)}" ${attr}="${esc(c)}" value="${o?.p?nv(o.p):''}" placeholder="koers"><span class="mut" style="font-size:12px">${o?.d?'bijgewerkt '+esc(dLbl(o.d)):'zelf ingevuld'}</span></div>`;
+ $('pxList').innerHTML=coinsUsed().map(c=>row(c,S.px[c],'data-px')).join('')||'<p class="mut" style="font-size:13px">Nog geen munten.</p>';
+ $('spList').innerHTML=symsUsed().map(c=>row(c,S.sp[c],'data-spx')).join('')||'<p class="mut" style="font-size:13px">Nog geen effecten.</p>'}
+function rendTxt(v,k){return k?`${v-k>=0?'+':''}${f(v-k)} (${((v-k)/k*100).toFixed(1).replace('.',',')}%)`:''}
 function uVermogen(){
- $('aNet').textContent=f(netW());$('aSub').textContent=`netto · ${f(assets())} bezit − ${f(debtTot())} schuld`;
- const by={};S.acc.filter(a=>accVal(a)>0).forEach(a=>by[TLBL(a.t)]=(by[TLBL(a.t)]||0)+accVal(a));const tot=sum(Object.values(by),v=>v)||1;
+ $('aNet').textContent=f(netW());$('aSub').textContent=`netto · ${f(assets())} bezit − ${f(debtTot())} schuld${apartTot()?` · ${f(apartTot())} apart`:''}`;
+ const by={};S.acc.filter(a=>own(a)&&accVal(a)>0).forEach(a=>by[TLBL(a.t)]=(by[TLBL(a.t)]||0)+accVal(a));const tot=sum(Object.values(by),v=>v)||1;
  $('aBar').innerHTML=Object.entries(by).map(([t,v])=>`<i style="width:${v/tot*100}%;background:${TCOL[t]||'#888'}" title="${esc(t)}"></i>`).join('');
  $('aLeg').innerHTML=Object.entries(by).map(([t,v])=>`<span style="--c:${TCOL[t]||'#888'}">${esc(t)} ${f(v)} · ${Math.round(v/tot*100)}%</span>`).join('');
- S.acc.forEach(a=>{const r=$('ar-'+a.id);if(r){const i=+a.in||0,v=accVal(a);r.textContent=i?`Rendement ${v-i>=0?'+':''}${f(v-i)} (${((v-i)/i*100).toFixed(1).replace('.',',')}%)`:'';r.style.color=i&&v<i?'var(--pink)':'var(--sky)'}});
- S.acc.forEach(a=>{const e=$('av-'+a.id);if(e)e.textContent=f(accVal(a));(a.h||[]).forEach(c=>{const v=$('hv-'+c.id);if(v){const p=px(String(c.c||'').toUpperCase());v.textContent=p?f2((+c.q||0)*p):'geen koers'}})});
- const cx=S.acc.filter(a=>a.t==='Crypto').map(a=>[a.n||'Exchange',accVal(a)]).sort((a,b)=>b[1]-a[1]);const cm=Math.max(1,...cx.map(x=>x[1]));const ct=sum(cx,x=>x[1]);
- $('cxBars').innerHTML=cx.length?cx.map(([n,v])=>`<div class="hb"><span>${esc(n)}</span><div class="tr"><i style="width:${v/cm*100}%;background:var(--pink)"></i></div><span class="num">${f(v)}</span></div>`).join('')+`<p class="mut" style="font-size:13px;margin-bottom:0">Samen ${f(ct)} · ${assets()?Math.round(ct/assets()*100):0}% van je bezit</p>`:'<p class="mut">Nog geen crypto-exchanges.</p>';
- if(document.activeElement?.dataset?.px==null)rPx();
+ S.acc.forEach(a=>{const r=$('ar-'+a.id);if(r){const v=accVal(a),k=a.h&&a.h.length?sum(a.h,x=>up(x.c)==='EUR'?x.q:x.k):+a.in||0;r.textContent=k&&HOLD_T.concat('Pensioensparen').includes(a.t)?'Rendement '+rendTxt(v,k):'';r.style.color=k&&v<k?'var(--pink)':'var(--sky)'}
+  const e=$('av-'+a.id);if(e)e.textContent=f(accVal(a));
+  (a.h||[]).forEach(c=>{const v=$('hv-'+c.id);if(v){const p=hPrice(a,c);v.textContent=p?f2(hVal(a,c)):'geen koers';v.style.color=p&&+c.k&&hVal(a,c)<+c.k?'var(--pink)':''}})});
+ const gs=instGroups(),gm=Math.max(1,...gs.map(([,L])=>Math.abs(sum(L,accVal))));
+ gs.forEach(([k,L])=>{const e=$('gt-'+k.replace(/[^a-z0-9]/gi,'_'));if(e)e.textContent=f(sum(L,accVal))});
+ $('aInst').innerHTML=gs.map(([k,L])=>{const v=sum(L,accVal);return`<div class="hb"><span>${esc(gName(k).replace(' (niet meegeteld)',''))}</span><div class="tr"><i style="width:${Math.max(0,v)/gm*100}%;background:${k==='~apart'?'#7fe0c2':'var(--sky)'}"></i></div><span class="num">${f(v)}</span></div>`}).join('')||'<p class="mut">Nog geen rekeningen.</p>';
  drawNet($('aChart'));
  const h=[...S.hist].sort((a,b)=>a.m<b.m?1:-1);
  $('aHist').innerHTML=h.map((x,i)=>{const p=h[i+1];const d=p?x.net-p.net:null;return`<li><span>${esc(mLbl(x.m))}</span><span class="num">${f(x.net)} ${d==null?'':`<small class="${d<0?'neg':'mut'}">${d>=0?'+':''}${f(d)}</small>`} <button class="del" data-delh="${esc(x.m)}" aria-label="Verwijder momentopname">×</button></span></li>`}).join('')||'<li class="mut">Nog geen momentopnames.</li>';
+ if(view==='beleggingen')uBel();
 }
 
+/* ---------- beleggingen ---------- */
+function positions(){const P={};S.acc.filter(a=>own(a)&&HOLD_T.includes(a.t)).forEach(a=>(a.h||[]).forEach(x=>{const c=up(x.c);if(!c)return;const cx=isCx(a.t),key=(cx?'c:':'s:')+c;
+ const s=c==='EUR'?'Cash':cx?'Crypto':(S.sp[c]?.s||'ETF');const p=P[key]=P[key]||{c,cx,s,q:0,k:0,v:0,pl:{}};const v=hVal(a,x);p.q+=+x.q||0;p.k+=c==='EUR'?(+x.q||0):(+x.k||0);p.v+=v;const pn=a.inst||a.n||'?';p.pl[pn]=(p.pl[pn]||0)+v}));return Object.values(P).sort((a,b)=>b.v-a.v)}
+function rBel(){rPx();uBel();fillPiAcc()}
+function uBel(){const P=positions(),tv=sum(P,p=>p.v),tk=sum(P.filter(p=>p.k&&p.v&&p.c!=='EUR'),p=>p.k),tvk=sum(P.filter(p=>p.k&&p.v&&p.c!=='EUR'),p=>p.v);
+ $('bvTot').textContent=f(tv);$('bvSub').textContent=`waarde over ${new Set(S.acc.filter(a=>own(a)&&HOLD_T.includes(a.t)).map(a=>a.inst||a.n)).size} platformen`;
+ $('bvK').innerHTML=[['Kostprijs',f(tk),tk?'van posities met kostprijs en koers':'vul kostprijs in per positie'],['Rendement',tk?(tvk-tk>=0?'+':'')+f(tvk-tk):'–',tk?((tvk-tk)/tk*100).toFixed(1).replace('.',',')+'%':''],['Zonder koers',String(P.filter(p=>p.c!=='EUR'&&!p.v&&p.q).length),'posities']].map(([a,b,c],i)=>`<div><span>${a}</span><b class="${i===1&&tvk<tk?'neg':''}">${b}</b><small>${esc(c)}</small></div>`).join('');
+ const bar=(o,col)=>{const E=Object.entries(o).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),m=Math.max(1,...E.map(x=>x[1]));return E.map(([n,v])=>`<div class="hb"><span>${esc(n)}</span><div class="tr"><i style="width:${v/m*100}%;background:${col}"></i></div><span class="num">${f(v)} · ${tv?Math.round(v/tv*100):0}%</span></div>`).join('')||'<p class="mut">Nog geen beleggingen.</p>'};
+ const bs={},bp={};P.forEach(p=>{bs[p.s]=(bs[p.s]||0)+p.v;for(const k in p.pl)bp[k]=(bp[k]||0)+p.pl[k]});
+ $('bvSoort').innerHTML=bar(bs,'var(--sky)');$('bvPlat').innerHTML=bar(bp,'var(--pink)');
+ $('bvPos').innerHTML=P.filter(p=>p.q||p.v).map(p=>{const r=p.k&&p.v&&p.c!=='EUR'?p.v-p.k:null;return`<div class="pos"><span><b>${esc(p.c)}</b> <span class="mut">${esc(Object.keys(p.pl).join(', '))}</span><br>${p.cx||p.c==='EUR'?`<small class="mut">${esc(p.s)}</small>`:`<select data-sps="${esc(p.c)}" aria-label="Soort ${esc(p.c)}" style="min-height:32px;padding:2px 6px;width:auto;font-size:13px">${SOORT.filter(s=>s!=='Crypto'&&s!=='Cash').map(s=>`<option${s===p.s?' selected':''}>${s}</option>`).join('')}</select>`}</span><span class="num">${p.c==='EUR'?'':(+p.q.toFixed(8)).toLocaleString('nl-BE',{maximumFractionDigits:8})}</span><span class="num">${p.v?f2(p.v):'<span class="mut">geen koers</span>'}</span><span class="num ${r<0?'neg':''}">${r==null?'':rendTxt(p.v,p.k)}</span></div>`}).join('')||'<p class="mut">Voeg onder Vermogen een effectenrekening, crypto-exchange of cold wallet toe, of importeer posities hieronder.</p>';
+ const cx=S.acc.filter(a=>own(a)&&isCx(a.t)).map(a=>[(a.n||'Exchange')+(a.t==='Cold wallet'?' (wallet)':''),accVal(a)]).sort((a,b)=>b[1]-a[1]);const cm=Math.max(1,...cx.map(x=>x[1]));const ct=sum(cx,x=>x[1]);
+ $('cxBars').innerHTML=cx.length?cx.map(([n,v])=>`<div class="hb"><span>${esc(n)}</span><div class="tr"><i style="width:${v/cm*100}%;background:var(--pink)"></i></div><span class="num">${f(v)}</span></div>`).join('')+`<p class="mut" style="font-size:13px;margin-bottom:0">Samen ${f(ct)} · ${assets()?Math.round(ct/assets()*100):0}% van je bezit</p>`:'<p class="mut">Nog geen crypto.</p>';
+ if(document.activeElement?.dataset?.px==null&&document.activeElement?.dataset?.spx==null)rPx()}
 /* ---------- prognose ---------- */
 function rPrognose(){const P=S.proj;[['pS','s'],['pM','m'],['pR','r'],['pI','i'],['pY','y']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=P[k]===''||P[k]==null?'':String(P[k]).replace('.',',')});uPrognose()}
-const invested=()=>sum(S.acc.filter(a=>a.t==='ETF / aandelen'||a.t==='Crypto'||a.t==='Pensioensparen'),accVal);
+const invested=()=>sum(S.acc.filter(a=>own(a)&&(HOLD_T.includes(a.t)||a.t==='Pensioensparen')),accVal);
 function sim(s,m,r,y){const out=[[0,s,s]];let v=s,inl=s;for(let k=1;k<=y*12;k++){v=v*(1+r/1200)+m;inl+=m;if(k%12===0)out.push([k/12,v,inl])}return out}
 function uPrognose(){
  const P=S.proj,s=P.s===''?invested():+P.s,m=P.m===''?goalTot():+P.m,r=+P.r||0,inf=+P.i||0,y=Math.min(60,Math.max(1,+P.y||20));
@@ -895,7 +972,7 @@ function cashEvents(days){
 function rCash(){$('L-scen').innerHTML=S.scen.map(x=>`<div class="row r-sc">${txt('scen',x,'n','Omschrijving')}${nr('scen',x,'a','Bedrag')}${dt('scen',x,'d','Datum')}${del('scen',x)}</div>`).join('');
  [['cfS','cs'],['cfP','cp']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=S.cfg[k]===''?'':String(S.cfg[k]).replace('.',',')});$('cfN').value=String(S.cfg.cn||90);uCash()}
 function uCash(){
- const auto=sum(S.acc.filter(a=>a.t==='Zichtrekening'),accVal);$('cfS').placeholder=String(Math.round(auto));
+ const auto=sum(S.acc.filter(a=>own(a)&&a.t==='Zichtrekening'),accVal);$('cfS').placeholder=String(Math.round(auto));
  const start=S.cfg.cs===''?auto:+S.cfg.cs,days=+S.cfg.cn||90,ev=cashEvents(days);
  const varDay=sum(S.cats.filter(c=>c.g==='var'),budOf)*12/365;
  const t0=pd(today()),pts=[],lab=[];let bal=start,lo={v:start,d:t0},ei=0;
@@ -978,8 +1055,8 @@ $('bXlsx').onclick=async()=>{toast('Excel-bestand maken…');try{const X=await l
  const out=X.write(wb,{type:'array',bookType:'xlsx'});await dl(`financien-${today()}.xlsx`,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Excel kan hier niet gedownload worden; gebruik de CSV- of back-upknop.')}catch(e){toast('Excel maken lukte niet')}};
 
 /* ---------- render ---------- */
-const R={overzicht:rOverzicht,verrichtingen:rVerrichtingen,budget:rBudget,cashflow:rCash,analyse:rAnalyse,gedeeld:rShared,archief:rDocs,abonnementen:rAbon,doelen:rDoelen,schulden:rSchulden,vermogen:rVermogen,prognose:rPrognose,instellingen:rInst};
-const U={cashflow:uCash,archief:()=>{},gedeeld:rShared,budget:uBudget,abonnementen:uAbon,doelen:uDoelen,schulden:uSchulden,vermogen:uVermogen,prognose:uPrognose,overzicht:rOverzicht};
+const R={beleggingen:rBel,overzicht:rOverzicht,verrichtingen:rVerrichtingen,budget:rBudget,cashflow:rCash,analyse:rAnalyse,gedeeld:rShared,archief:rDocs,abonnementen:rAbon,doelen:rDoelen,schulden:rSchulden,vermogen:rVermogen,prognose:rPrognose,instellingen:rInst};
+const U={beleggingen:uBel,cashflow:uCash,archief:()=>{},gedeeld:rShared,budget:uBudget,abonnementen:uAbon,doelen:uDoelen,schulden:uSchulden,vermogen:uVermogen,prognose:uPrognose,overzicht:rOverzicht};
 let view='overzicht';
 $('tabs').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join('');
 function show(){const h=location.hash.slice(1);view=R[h]?h:'overzicht';VIEWS.forEach(([k])=>{$('v-'+k).hidden=k!==view;const a=document.querySelector(`[data-v="${k}"]`);k===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});document.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});R[view]();$('fab').hidden=view==='verrichtingen'}
@@ -988,19 +1065,20 @@ window.addEventListener('hashchange',()=>{show();window.scrollTo({top:0})});
 new ResizeObserver(()=>{if(view==='overzicht')drawNet($('oNet'));if(view==='vermogen')drawNet($('aChart'));if(view==='prognose')uPrognose();if(view==='cashflow')uCash()}).observe(document.body);
 
 /* ---------- events ---------- */
-const NEW={inc:()=>({id:uid(),n:'',a:''}),cats:()=>({id:uid(),n:'',g:'var',b:''}),sub:()=>({id:uid(),n:'',a:'',f:'m',nx:''}),goal:()=>({id:uid(),n:'',d:'',h:'',m:'',by:''}),debt:()=>({id:uid(),n:'',s:'',r:'',m:''}),acc:()=>({id:uid(),n:'',t:'Zichtrekening',s:''}),rules:()=>({id:uid(),k:'',min:'',max:'',c:''}),scen:()=>({id:uid(),n:'',a:'',d:today()}),docs:()=>({id:uid(),n:'',t:'Garantie',p:'',e:'',a:'',r:''})};
+const NEW={inc:()=>({id:uid(),n:'',a:''}),cats:()=>({id:uid(),n:'',g:'var',b:''}),sub:()=>({id:uid(),n:'',a:'',f:'m',nx:''}),goal:()=>({id:uid(),n:'',d:'',h:'',m:'',by:''}),debt:()=>({id:uid(),n:'',s:'',r:'',m:''}),acc:()=>({id:uid(),n:'',inst:'',t:'Zichtrekening',s:''}),rules:()=>({id:uid(),k:'',min:'',max:'',c:''}),scen:()=>({id:uid(),n:'',a:'',d:today()}),docs:()=>({id:uid(),n:'',t:'Garantie',p:'',e:'',a:'',r:''})};
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.p){const v=num(t.value);S.proj[t.dataset.p]=v;mark('proj');uPrognose();return}
  const CF={dX:['dx',uStrat],cfS:['cs',uCash],cfP:['cp',uCash],shDef:['sp',rShared],pinMin:['lm',null],cSd:['sd',null]};
  if(CF[t.id]){const[k,fn]=CF[t.id];S.cfg[k]=num(t.value);if(k==='sd'&&S.cfg.sd!==''){S.cfg.sd=Math.min(28,Math.max(1,Math.round(S.cfg.sd)))}mark('cfg');if(k==='sd'){cur=curPer();$('monLbl').textContent=perLbl(cur)}fn&&fn();return}
  if(t.id==='shName'){S.cfg.pn=t.value;mark('cfg');applyPn();rShared();return}
- if(t.dataset.px!=null){const v=num(t.value);S.px[t.dataset.px]={p:v,d:''};mark('px');uVermogen();return}
+ if(t.dataset.px!=null){const v=num(t.value);S.px[t.dataset.px]={p:v,d:''};mark('px');uVermogen();uBel();return}
+ if(t.dataset.spx!=null){const v=num(t.value);S.sp[t.dataset.spx]={...(S.sp[t.dataset.spx]||{}),p:v,d:''};mark('sp');uVermogen();uBel();return}
  if(t.dataset.hid){const a=S.acc.find(x=>x.id===t.dataset.acc),c=a?.h?.find(x=>x.id===t.dataset.hid);if(!c)return;c[t.dataset.f]=t.dataset.n?num(t.value):t.value.toUpperCase().trim();mark('acc');uVermogen();return}
  const k=t.dataset.k;if(!k)return;const row=S[k].find(x=>x.id===t.dataset.id);if(!row)return;
  row[t.dataset.f]=t.dataset.b?t.checked:t.dataset.n?num(t.value):t.value;mark(k);U[view]&&U[view]();
 });
-document.addEventListener('change',e=>{if(e.target.id==='cfN'){S.cfg.cn=+e.target.value;mark('cfg');uCash();return}if(e.target.dataset.k==='cats'&&view==='budget')uBudget();if(e.target.dataset.k==='acc'&&e.target.dataset.f==='t'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a&&a.t==='Crypto'&&!a.h)a.h=[];rVermogen()}if(e.target.dataset.hid&&e.target.dataset.f==='c')rPx()});
+document.addEventListener('change',e=>{if(e.target.dataset.sps){const c=e.target.dataset.sps;S.sp[c]={...(S.sp[c]||{}),s:e.target.value};mark('sp');uBel();return}if(e.target.dataset.k==='acc'&&(e.target.dataset.f==='inst'||e.target.dataset.f==='ap')){rVermogen();return}if(e.target.id==='cfN'){S.cfg.cn=+e.target.value;mark('cfg');uCash();return}if(e.target.dataset.k==='cats'&&view==='budget')uBudget();if(e.target.dataset.k==='acc'&&e.target.dataset.f==='t'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a&&HOLD_T.includes(a.t)&&!a.h)a.h=[];if(a&&a.t==='Kindrekening')a.ap=true;mark('acc');rVermogen()}if(e.target.dataset.hid&&e.target.dataset.f==='c')rPx()});
 let undo=null;
 function toast(msg,fn){$('toastT').textContent=msg;$('toastU').hidden=!fn;undo=fn;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').hidden=true;undo=null},6000)}
 $('toastU').onclick=()=>{undo&&undo();undo=null;$('toast').hidden=true};
@@ -1055,21 +1133,90 @@ $('snap').onclick=()=>{const m=ym(new Date());S.hist=S.hist.filter(x=>x.m!==m);S
 $('shSettle').onclick=e=>twice(e.currentTarget,'Verrekenen',()=>{const b=shareBal();if(Math.abs(b)<0.01)return;const t={id:uid(),d:today(),a:b,c:'set',n:b>0?`${pn()} betaalde terug`:`Terugbetaald aan ${pn()}`};S.tx.push(t);mark('tx-'+t.d.slice(0,7));rShared();toast('Verrekend',()=>{S.tx=S.tx.filter(x=>x.id!==t.id);mark('tx-'+t.d.slice(0,7));rShared()})});
 $('pFill').onclick=()=>{S.proj.s='';S.proj.m='';mark('proj');rPrognose()};
 
-$('pxFetch').onclick=async()=>{const cs=coinsUsed();if(window.MF_APK)return geckoPx(cs);if(!cs.length||!sampleFn){$('pxMsg').textContent='Voeg eerst munten toe.';return}
+$('pxFetch').onclick=async()=>{const cs=coinsUsed(),ss=symsUsed();if(!cs.length&&!ss.length){$('pxMsg').textContent='Voeg eerst posities toe.';return}
+ if(window.MF_APK){let m=[];if(cs.length)m.push(await geckoPx(cs));if(ss.length)m.push(await yahooPx(ss));$('pxMsg').textContent=m.filter(Boolean).join(' ');return}
+ if(!sampleFn){$('pxMsg').textContent='Opzoeken kan hier niet; vul de koersen zelf in.';return}
  const b=$('pxFetch');b.disabled=true;$('pxMsg').textContent='Koersen opzoeken…';
- try{const j=await sampleFn.json(`Zoek de actuele koers in euro (EUR) van deze cryptomunten: ${cs.join(', ')}. Antwoord met alleen JSON: een object met het symbool als sleutel en de koers als getal, bv. {"BTC": 88000.5}, plus een sleutel "_bronnen" met een lijst van URL's die je gebruikte.`,{webSearch:true,cache:false});
-  let n=0;cs.forEach(c=>{const v=+(j&&j[c]);if(v>0){S.px[c]={p:Math.round(v*100)/100,d:today()};n++}});mark('px');rVermogen();
+ try{const j=await sampleFn.json(`Zoek de actuele koers in euro (EUR) van deze beleggingen. Cryptomunten: ${cs.join(', ')||'geen'}. Effecten (beurssymbool of ISIN): ${ss.join(', ')||'geen'}. Reken koersen in andere munten om naar euro. Antwoord met alleen JSON: {"crypto":{"BTC":88000.5},"effecten":{"VWCE.DE":142.3},"_bronnen":["https://…"]}`,{webSearch:true,cache:false});
+  let n=0;cs.forEach(c=>{const v=+(j?.crypto?.[c]);if(v>0){S.px[c]={p:Math.round(v*1e6)/1e6,d:today()};n++}});ss.forEach(c=>{const v=+(j?.effecten?.[c]);if(v>0){S.sp[c]={...(S.sp[c]||{}),p:Math.round(v*100)/100,d:today()};n++}});mark('px','sp');rVermogen();uBel();
   const src=(Array.isArray(j?._bronnen)?j._bronnen:[]).filter(u=>/^https:\/\//.test(u)).slice(0,3);
-  $('pxMsg').innerHTML=`${n} koersen bijgewerkt via het web. Controleer ze even.${src.length?' Bronnen: '+src.map(u=>`<a href="${esc(u)}" style="color:var(--sky)">${esc(new URL(u).hostname)}</a>`).join(', '):''}`;
+  $('pxMsg').innerHTML=`${n} van ${cs.length+ss.length} koersen bijgewerkt via het web. Controleer ze even.${src.length?' Bronnen: '+src.map(u=>`<a href="${esc(u)}" style="color:var(--sky)">${esc(new URL(u).hostname)}</a>`).join(', '):''}`;
  }catch(e){$('pxMsg').textContent=e?.code==='not_granted'?'Opzoeken is niet toegestaan; vul de koersen zelf in.':'Opzoeken lukte niet; vul de koersen zelf in of probeer later opnieuw.'}
  b.disabled=false};
+async function yahooPx(ss){if(!window.MF_HTTP)return'';const get=async u=>JSON.parse(await window.MF_HTTP(u));const fx={EUR:1};let n=0;
+ const rate=async cur=>{if(fx[cur]!=null)return fx[cur];try{const j=await get('https://query1.finance.yahoo.com/v8/finance/chart/EUR'+cur+'=X?range=1d&interval=1d');fx[cur]=+j.chart.result[0].meta.regularMarketPrice||0}catch(e){fx[cur]=0}return fx[cur]};
+ for(const c of ss){try{let sym=c;if(/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(c)){const s=await get('https://query2.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(c)+'&quotesCount=1&newsCount=0');sym=s.quotes?.[0]?.symbol;if(!sym)continue}
+  const j=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=1d&interval=1d');const m=j.chart.result[0].meta;let p=+m.regularMarketPrice,cur=String(m.currency||'EUR');
+  if(cur==='GBp'||cur==='GBX'){p/=100;cur='GBP'}if(cur!=='EUR'){const r=await rate(cur);if(!r)continue;p=p/r}
+  if(p>0){S.sp[c]={...(S.sp[c]||{}),p:Math.round(p*100)/100,d:today(),n:m.longName||m.shortName||S.sp[c]?.n||''};n++}}catch(e){}}
+ mark('sp');rVermogen();uBel();return`${n} van ${ss.length} effectenkoersen bijgewerkt via Yahoo Finance.`}
 
-async function geckoPx(cs){if(!cs.length){$('pxMsg').textContent='Voeg eerst munten toe.';return}const b=$('pxFetch');b.disabled=true;$('pxMsg').textContent='Koersen ophalen bij CoinGecko…';
+/* ---------- Revolut X ---------- */
+let mcpNs=null;(async()=>{try{mcpNs=await claude.use('mcp');if(mcpNs)$('rxSync').hidden=false}catch(e){}})();
+$('rxSync').onclick=async()=>{const b=$('rxSync');b.disabled=true;$('pxMsg').textContent='Saldo’s ophalen uit Revolut X…';
+ try{let res;try{res=await mcpNs.callTool('Revolut X','revx_get_balances',{convert_to:'EUR'})}catch(e){if(e?.code&&e.code!=='invalid_request')throw e;const srv=await mcpNs.server('Revolut X');res={payload:await srv.revx_get_balances({convert_to:'EUR'})}}
+  let d=res?.payload??res;if(typeof d==='string')d=JSON.parse(d);if(!d?.data&&Array.isArray(res?.content)){const t=res.content.find(c=>c.type==='text');if(t)d=JSON.parse(t.text)}
+  const rows=Array.isArray(d?.data)?d.data:[];if(!rows.length)throw{code:'empty'};
+  let a=S.acc.find(x=>isCx(x.t)&&/revolut\s*x/i.test((x.inst||'')+' '+(x.n||'')));if(!a){a={id:uid(),n:'Revolut X',inst:'Revolut X',t:'Crypto',s:0,h:[]};S.acc.push(a)}
+  const old={};(a.h||[]).forEach(x=>old[up(x.c)]=x);
+  a.h=rows.map(r=>{const c=up(r.currency),q=+r.total||0,v=+r.total_target_curr||0;if(c!=='EUR'&&q>0&&v>0)S.px[c]={p:v/q,d:today()};return{id:old[c]?.id||uid(),c,q,k:old[c]?.k??''}}).filter(x=>x.q);
+  mark('acc','px');rVermogen();uBel();$('pxMsg').textContent=`${a.h.length} posities en koersen bijgewerkt uit Revolut X (waarde ${f(accVal(a))}).`}
+ catch(e){$('pxMsg').textContent=e?.code==='not_granted'||e?.code==='server_not_connected'?'Geen toegang tot je Revolut X-connector.':'Ophalen uit Revolut X lukte niet; probeer later opnieuw.'}finally{b.disabled=false}};
+
+/* ---------- posities importeren ---------- */
+let pi=null;
+function fillPiAcc(){const L=S.acc.filter(a=>HOLD_T.includes(a.t));const v=$('piAcc').value;$('piAcc').innerHTML=L.map(a=>`<option value="${esc(a.id)}">${esc((a.n||TLBL(a.t))+(a.inst&&a.inst!==a.n?' · '+a.inst:''))}</option>`).join('')+'<option value="+s">+ Nieuwe effectenrekening</option><option value="+c">+ Nieuwe crypto-exchange</option><option value="+w">+ Nieuwe cold wallet</option>';if(v)$('piAcc').value=v}
+const piGuess=(H,re)=>Math.max(-1,H.findIndex(x=>re.test(String(x).toLowerCase())));
+function piSetup(rows,name){let hi=rows.findIndex(r=>r.filter(c=>/[a-z]/i.test(String(c))).length>=2);if(hi<0)hi=0;
+ const H=rows[hi].map((x,i)=>String(x).trim()||'Kolom '+(i+1));pi={H,rows:rows.slice(hi+1).filter(r=>r.some(c=>String(c).trim())),name};
+ const o=['<option value="-1">—</option>',...H.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['piS','piQ','piK','piT'].forEach(id=>$(id).innerHTML=o);
+ $('piS').value=piGuess(H,/^(symbol|ticker|asset id|asset|munt|coin|currency|valuta|instrument|isin|pair|markt|product|name|naam|fonds)/);
+ $('piQ').value=piGuess(H,/^(quantity|aantal|amount|balance|total|hoeveelheid|holding|units|stuks|filled amount|filled|trade quantity|qty)/);
+ $('piK').value=piGuess(H,/(cost|kost|invested|ingelegd|aankoopwaarde|purchase value|book value|filled volume|trade amount|total value|totaal bedrag|transaction amount)/);
+ $('piT').value=piGuess(H,/^(side|type|richting|soort|transaction type|order type|operation|actie)/);
+ const pf=/bux/i.test(name)?'BUX':/kucoin/i.test(name)?'KuCoin':/finst/i.test(name)?'Finst':/revolut/i.test(name)?'Revolut X':/keytrade/i.test(name)?'Keytrade Bank':'';
+ if(pf){const m=S.acc.find(a=>HOLD_T.includes(a.t)&&((a.inst||'')+(a.n||'')).toLowerCase().includes(pf.toLowerCase()));if(m)$('piAcc').value=m.id}
+ $('piMap').hidden=false;$('piGo').hidden=false;$('piAi').hidden=!canAsk();piPreview()}
+function piAgg(){if(!pi)return[];if(pi.pos)return pi.pos;const g=id=>{const i=+$(id).value;return i};const iS=g('piS'),iQ=g('piQ'),iK=g('piK'),iT=g('piT');if(iS<0||iQ<0)return[];const P={};
+ pi.rows.forEach(r=>{let c=up(r[iS]);if(!c)return;if(/[-\/]/.test(c)&&!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(c))c=c.split(/[-\/]/)[0];let q=Math.abs(+num(String(r[iQ]))||0),k=iK>=0?Math.abs(+num(String(r[iK]))||0):0;if(!q)return;
+  const t=iT>=0?String(r[iT]||'').toLowerCase():'';let sg=1,kc=1;
+  if(t){if(/sell|verkoop|verkocht|sold|withdraw|opname|send|verzonden|uitgaand|out/.test(t)){sg=-1;kc=/sell|verkoop|verkocht|sold/.test(t)?-1:0}else if(/buy|koop|aankoop|bought|purchase/.test(t)){sg=1;kc=1}else if(/deposit|storting|receive|ontvangen|reward|staking|airdrop|dividend|interest|rente|bonus|in/.test(t)){sg=1;kc=0}else if(/fee|kosten/.test(t)){sg=-1;kc=0}}
+  else{const raw=+num(String(r[iQ]))||0;if(raw<0)sg=-1}
+  const p=P[c]=P[c]||{c,q:0,k:0};p.q+=sg*q;p.k+=kc*k});
+ return Object.values(P).map(p=>({c:p.c,q:Math.round(p.q*1e8)/1e8,k:p.k>0?Math.round(p.k*100)/100:''})).filter(p=>Math.abs(p.q)>1e-9)}
+function piPreview(){const P=piAgg();$('piPv').innerHTML='<tr><th>Symbool</th><th class="num">Aantal</th><th class="num">Kostprijs</th></tr>'+P.slice(0,40).map(p=>`<tr><td>${esc(p.c)}</td><td class="num">${esc(String(p.q).replace('.',','))}</td><td class="num">${p.k===''?'—':esc(f2(p.k))}</td></tr>`).join('')+(P.length>40?`<tr><td colspan="3" class="mut">… en ${P.length-40} meer</td></tr>`:'');$('piMsg').textContent=P.length?`${P.length} posities gevonden${pi.pos?' door Claude':''}. Controleer en neem over.`:'Kies de kolommen voor symbool en aantal.'}
+['piS','piQ','piK','piT'].forEach(id=>$(id).addEventListener('change',()=>{if(pi)pi.pos=null;piPreview()}));
+$('piFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;$('piMap').hidden=true;$('piGo').hidden=true;$('piAi').hidden=true;$('piMsg').textContent='Bestand lezen…';
+ try{let rows;if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const L=await pdfLines(await file.arrayBuffer());pi={H:[],rows:[],name:file.name,text:L.filter(l=>l!=='<<pagina>>').join('\n')};$('piMap').hidden=true;$('piAi').hidden=!canAsk();$('piMsg').textContent=canAsk()?'Een pdf met posities laat je best door Claude lezen.':'Een pdf met posities kan alleen Claude lezen'+(window.MF_APK?' (API-sleutel onder Instellingen).':'.');if(canAsk())piAi();return}
+  if(/\.xlsx?$/i.test(file.name)||/spreadsheet|ms-excel/.test(file.type))rows=await xlsxRows(file);
+  else{const t=(await file.text()).replace(/^\uFEFF/,'');const tt=t.trim();if(tt.startsWith('[')||tt.startsWith('{')){const j=JSON.parse(tt);const arr=Array.isArray(j)?j:(j.data||j.items||j.balances||j.positions||[]);const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];rows=[keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))]}else rows=parseCSV(t)}
+  if(!rows||rows.length<2){$('piMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
+  pi=null;piSetup(rows,file.name);pi.text=rows.slice(0,400).map(r=>r.join(' ; ')).join('\n')}
+ catch(err){$('piMsg').textContent='Dit bestand kan niet gelezen worden.'}});
+async function piAi(){if(!pi?.text)return;$('piAi').disabled=true;$('piMsg').textContent='Claude leest het bestand…';
+ try{const j=await sampleFn.json(`Hieronder staat een export van een beleggingsplatform, bank of cryptobeurs (bestand: ${pi.name}). Bepaal de huidige posities. Is het een lijst met transacties (aankopen, verkopen, stortingen, opnames), tel ze dan op tot het huidige aantal per symbool en de netto kostprijs in euro. Antwoord met alleen JSON:
+[{"symbool":"VWCE.DE of BTC","aantal":1.5,"kostprijs":1234.56}]
+Gebruik voor effecten het beurssymbool (of de ISIN als er geen symbool is), voor crypto het muntsymbool. Laat kostprijs leeg ("") als die onbekend is. Cash in euro als symbool "EUR".
+Inhoud:
+${pi.text.slice(0,60000)}`,{cache:false});
+  pi.pos=(Array.isArray(j)?j:[]).map(x=>({c:up(x.symbool),q:+x.aantal||0,k:x.kostprijs===''||x.kostprijs==null?'':Math.round((+x.kostprijs||0)*100)/100})).filter(x=>x.c&&x.q);$('piMap').hidden=false;$('piGo').hidden=!pi.pos.length;piPreview()}
+ catch(e){$('piMsg').textContent=e?.code==='not_granted'?'Claude mag dit bestand niet lezen.':'Claude kon het bestand niet lezen; probeer opnieuw.'}finally{$('piAi').disabled=false}}
+$('piAi').onclick=piAi;
+$('piGo').onclick=()=>{const P=piAgg();if(!P.length)return;let id=$('piAcc').value,a=S.acc.find(x=>x.id===id);
+ if(!a){const t=id==='+c'?'Crypto':id==='+w'?'Cold wallet':'ETF / aandelen';const nm=/bux/i.test(pi.name)?'BUX':/kucoin/i.test(pi.name)?'KuCoin':/finst/i.test(pi.name)?'Finst':/revolut/i.test(pi.name)?'Revolut X':t==='Cold wallet'?'Cold wallet':'Nieuwe rekening';a={id:uid(),n:nm,inst:nm==='Nieuwe rekening'?'':nm,t,s:0,h:[]};S.acc.push(a)}
+ const before=JSON.parse(JSON.stringify(a.h||[]));const old={};(a.h||[]).forEach(x=>old[up(x.c)]=x);
+ if($('piMode').value==='r')a.h=P.map(p=>({id:old[p.c]?.id||uid(),c:p.c,q:p.q,k:p.k!==''?p.k:(old[p.c]?.k??'')}));
+ else{a.h=a.h||[];P.forEach(p=>{const o=a.h.find(x=>up(x.c)===p.c);if(o){o.q=Math.round(((+o.q||0)+p.q)*1e8)/1e8;if(p.k!=='')o.k=Math.round(((+o.k||0)+p.k)*100)/100}else a.h.push({id:uid(),c:p.c,q:p.q,k:p.k})})}
+ mark('acc');fillPiAcc();$('piAcc').value=a.id;rPx();uBel();$('piMsg').textContent=`${P.length} posities overgenomen in ${a.n}. Werk de koersen bij om de waarde te zien.`;$('piMap').hidden=true;$('piGo').hidden=true;pi=null;
+ toast('Posities overgenomen',()=>{a.h=before;mark('acc');uBel()})};
+
+
+async function geckoPx(cs){if(!cs.length)return'';const b=$('pxFetch');b.disabled=true;$('pxMsg').textContent='Koersen ophalen bij CoinGecko…';
  try{const api='https://api.coingecko.com/api/v3/';let j=await (await fetch(api+'simple/price?vs_currencies=eur&symbols='+encodeURIComponent(cs.join(',').toLowerCase()))).json();let n=0;const miss=[];
   cs.forEach(c=>{const v=+j?.[c.toLowerCase()]?.eur;if(v>0){S.px[c]={p:v,d:today()};n++}else miss.push(c)});
   for(const c of miss.slice(0,6)){try{const s=await (await fetch(api+'search?query='+encodeURIComponent(c))).json();const coin=(s.coins||[]).find(x=>String(x.symbol).toUpperCase()===c);if(!coin)continue;const q=await (await fetch(api+'simple/price?vs_currencies=eur&ids='+encodeURIComponent(coin.id))).json();const v=+q?.[coin.id]?.eur;if(v>0){S.px[c]={p:v,d:today()};n++}}catch(_){}}
-  mark('px');rVermogen();$('pxMsg').textContent=`${n} van ${cs.length} koersen bijgewerkt via CoinGecko.`}
- catch(e){$('pxMsg').textContent='Ophalen lukte niet — controleer je internetverbinding.'}b.disabled=false}
+  mark('px');rVermogen();uBel();b.disabled=false;return`${n} van ${cs.length} cryptokoersen bijgewerkt via CoinGecko.`}
+ catch(e){b.disabled=false;return'Cryptokoersen ophalen lukte niet — controleer je internetverbinding.'}}
 if(window.MF_APK){$('pxFetch').hidden=false;$('apiCard').hidden=false}
 
 /* ---------- app-updates (Android) ---------- */
@@ -1133,7 +1280,8 @@ function revolut(rows,hi){const H=rows[hi].map(x=>String(x).trim().toLowerCase()
  return{rows:[['Datum','Bedrag','Omschrijving','Categorie'],...out],skipC,skipS}}
 async function xlsxRows(file){const X=await loadXlsx();const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:true});const sh=wb.Sheets[wb.SheetNames[0]];
  return X.utils.sheet_to_json(sh,{header:1,raw:true,defval:''}).map(r=>r.map(v=>v instanceof Date?ymd(v):typeof v==='number'?String(v):String(v??'')))}
-function afterRows(rows){
+function fillMAcc(){const v=$('mAcc').value;$('mAcc').innerHTML='<option value="">— niet koppelen —</option>'+S.acc.filter(a=>!HOLD_T.includes(a.t)).map(a=>`<option value="${esc(a.id)}">${esc((a.n||TLBL(a.t))+(a.inst&&a.inst!==a.n?' · '+a.inst:''))}${own(a)?'':' (apart)'}</option>`).join('');if(v)$('mAcc').value=v}
+function afterRows(rows){fillMAcc();
  if(rows.length<2){$('impMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
  let hi=rows.findIndex(r=>r.some(c=>/datum|date|bedrag|amount/i.test(String(c))));if(hi<0)hi=0;
  let note='';const rv=revolut(rows,hi);
@@ -1230,7 +1378,7 @@ ${chunks[i]}`,{cache:false});
  return out}
 function pdfToCsv(tx,lines){csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n,t.h!=null?t.h:(P_OWN.test(t.n)?'tr':'')]),src:'pdf',lines,hint:3};
  const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['mD','mA','mN','mN2'].forEach(id=>$(id).innerHTML=o);
- $('mD').value=0;$('mA').value=1;$('mN').value=2;$('mN2').value=-1;$('impMap').hidden=!tx.length;$('impAi').hidden=!canAsk();if(tx.length)preview()}
+ $('mD').value=0;$('mA').value=1;$('mN').value=2;$('mN2').value=-1;fillMAcc();$('impMap').hidden=!tx.length;$('impAi').hidden=!canAsk();if(tx.length)preview()}
 async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;$('impMsg').textContent='PDF lezen…';
  let lines;try{lines=await pdfLines(await file.arrayBuffer())}catch(e){$('impMsg').textContent='Deze pdf kan niet gelezen worden'+(navigator.onLine?'.':' — de pdf-lezer heeft eenmalig internet nodig.');return}
  if(lines.filter(l=>l!=='<<pagina>>').length<3){$('impMsg').textContent='Deze pdf bevat geen tekst (waarschijnlijk een scan). Neem een foto van elke pagina en voeg uitgaven toe als bonnetje, of vraag het afschrift digitaal aan.';return}
@@ -1271,7 +1419,7 @@ function preview(){if(!csv)return;impRows=analyse();const c=s=>impRows.filter(x=
   +mb.slice(0,40).map(x=>`<tr><td colspan="4" style="white-space:normal"><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink)"><input type="checkbox" data-imp="${x.i}" style="width:20px;min-height:20px;height:20px;margin-top:2px;accent-color:var(--sky)"><span>${esc(x.d)} · ${esc(x.n)} · <b>${esc(f2(x.a))}</b><br><small class="mut">Al aanwezig: ${esc(x.m.d)} · ${esc(x.m.n||catName(x.m.c))}</small></span></label></td></tr>`).join('')+(mb.length>40?`<tr><td colspan="4" class="mut">… en ${mb.length-40} meer (worden overgeslagen)</td></tr>`:''):'')}
 $('impPv').addEventListener('change',e=>{const i=e.target.dataset.imp;if(i==null)return;const x=impRows.find(r=>r.i===+i);if(x)x.take=e.target.checked});
 $('impGo').onclick=()=>{if(!csv)return;let ok=0;const ms=new Set(),added=[];
- impRows.forEach(x=>{if(x.st==='new'||(x.st==='maybe'&&x.take)){const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp'};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
+ impRows.forEach(x=>{if(x.st==='new'||(x.st==='maybe'&&x.take)){const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...($('mAcc').value?{ac:$('mAcc').value}:{})};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
  const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
  mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd · ${c('dup')} al aanwezig${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
  const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('rvAcc')?.remove();$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();

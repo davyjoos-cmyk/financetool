@@ -41,8 +41,12 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
   export naar je agenda (.ics) met herinnering.
 - **Doelen** – streefbedrag en -datum, benodigde inleg per maand, storten.
 - **Schulden** – einddatum en rente per lening, lawine- en sneeuwbalmethode vergelijken.
-- **Vermogen** – rekeningen, beleggingen met rendement, crypto per exchange met
-  koersen via CoinGecko, maandelijkse momentopnames.
+- **Vermogen** – rekeningen gegroepeerd per instelling (Keytrade, BNP Paribas Fortis, Revolut,
+  BUX, Finst, KuCoin, cold wallet…), kindrekening apart, maandelijkse momentopnames.
+- **Beleggingen** – aandelen, ETF's, fondsen en crypto over alle platformen en wallets:
+  waarde, kostprijs, rendement, verdeling per soort en per platform. Koersen via Yahoo
+  Finance (effecten) en CoinGecko (crypto); import van posities of transacties uit
+  BUX, KuCoin, Finst, Revolut X enz.
 - **Analyse** – uitgaven per categorie, verloop, grootste posten, overzicht per maand.
 - **Gedeeld** – kosten delen met partner of huisgenoot en verrekenen.
 - **Archief** – garanties, polissen en contracten met einddatum en bestand.
