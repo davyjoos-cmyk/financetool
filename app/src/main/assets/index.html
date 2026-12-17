@@ -193,9 +193,9 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
  <div class="scroll"><table class="tx"><tbody id="txList"></tbody></table></div>
  <details class="imp" id="impBox">
   <summary>Bankafschrift importeren (pdf, CSV of JSON)</summary>
-  <p class="mut" style="margin-top:0">Kies een rekeningafschrift als pdf (zoals je het in je bankapp downloadt), een Excel- of CSV-export (bv. Revolut: Rekening → Afschrift → Excel). Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
+  <p class="mut" style="margin-top:0">Kies één of meerdere rekeningafschriften als pdf (zoals je ze in je bankapp downloadt), Excel- of CSV-exports (bv. Revolut: Rekening → Afschrift → Excel). Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
   <p class="mut" style="font-size:13px">Een automatische bankkoppeling (PSD2) kan deze app niet maken: daarvoor is een erkende aggregator nodig. Een CSV-export uit je bankapp werkt wel bij elke bank.</p>
-  <input type="file" id="csvFile" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+  <input type="file" id="csvFile" multiple accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
   <div id="impMap" hidden>
    <div class="form" style="margin-top:12px">
     <label>Kolom datum<select id="mD"></select></label>
@@ -1379,9 +1379,10 @@ $('upd').onclick=()=>{if(upd&&upd.n>AV().c&&upd.url)askInstall();else checkUpd(t
 $('ghCheck').onclick=()=>checkUpd(true);
 let shareQ=null;
 function routeShare(file){if(locked){shareQ=file;return}
- const dt=new DataTransfer();dt.items.add(file);const img=/^image\//.test(file.type)&&!/svg/.test(file.type);
- location.hash='verrichtingen';setTimeout(()=>{if(img){resetForm();$('rcPick').files=dt.files;$('rcPick').dispatchEvent(new Event('change'))}else{$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));$('impBox').scrollIntoView({block:'start',behavior:'smooth'})}toast(img?'Bonnetje ontvangen':'Bestand ontvangen: '+file.name)},120)}
-window.__shared=()=>{let j='';try{j=window.Android.takeShare()}catch(e){}if(!j)return;try{const o=JSON.parse(j);const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);routeShare(new File([u],o.name||'gedeeld',{type:o.mime||''}))}catch(e){toast('Gedeeld bestand kon niet gelezen worden')}};
+ const files=Array.isArray(file)?file:[file];const isImg=f=>/^image\//.test(f.type)&&!/svg/.test(f.type);const docs=files.filter(f=>!isImg(f)),imgs=files.filter(isImg);
+ location.hash='verrichtingen';setTimeout(()=>{if(docs.length){const dt=new DataTransfer();docs.forEach(f=>dt.items.add(f));$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));$('impBox').scrollIntoView({block:'start',behavior:'smooth'});toast(docs.length>1?`${docs.length} bestanden ontvangen`:'Bestand ontvangen: '+docs[0].name)}
+  else if(imgs.length){const dt=new DataTransfer();dt.items.add(imgs[0]);resetForm();$('rcPick').files=dt.files;$('rcPick').dispatchEvent(new Event('change'));toast(imgs.length>1?'Eerste bonnetje ontvangen; deel bonnetjes één per keer':'Bonnetje ontvangen')}},120)}
+window.__shared=()=>{let j='';try{j=window.Android.takeShare()}catch(e){}if(!j)return;try{const o=JSON.parse(j);const mk=o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name||'gedeeld',{type:o.mime||''})};routeShare(Array.isArray(o)?o.map(mk):mk(o))}catch(e){toast('Gedeeld bestand kon niet gelezen worden')}};
 if(window.MF_APK&&window.Android){setTimeout(()=>window.__shared(),700);$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
 $('apiSave').onclick=()=>{const v=$('apiKey').value.trim();if(!/^sk-ant-/.test(v)){toast('Dat lijkt geen Claude API-sleutel');return}try{localStorage.setItem('mf-api-key',v)}catch(e){}$('apiKey').value='';toast('Sleutel opgeslagen op dit toestel');refreshCaps()};
 $('apiDel').onclick=()=>{try{localStorage.removeItem('mf-api-key')}catch(e){}toast('Sleutel verwijderd');refreshCaps()};
@@ -1462,6 +1463,29 @@ function afterRows(rows){fillMAcc();
  if($('mN2').value===$('mN').value)$('mN2').value=-1;
  $('impMap').hidden=false;$('impMsg').textContent=`${note}${csv.rows.length} regels gevonden. Controleer de kolommen.`;preview()
 }
+
+
+/* ---------- meerdere bestanden tegelijk ---------- */
+function rowsToTx(rows){let hi=rows.findIndex(r=>r.some(c=>/datum|date|bedrag|amount/i.test(String(c))));if(hi<0)hi=0;const rv=revolut(rows,hi);
+ if(rv)return{tx:rv.rows.slice(1).map(r=>({d:pDate(r[0])||r[0],a:+num(r[1]),n:r[2],h:r[3]})).filter(t=>t.d&&t.a),note:'Revolut'};
+ const H=rows[hi].map(x=>String(x).trim());const gi=re=>H.findIndex(x=>re.test(x.toLowerCase()));
+ const iD=gi(/boekingsdatum|uitvoeringsdatum|datum|date|started/),iA=gi(/^bedrag|amount|bedrag/),iN=gi(/tegenpartij|naam|counterparty|description|omschrijving/);let iN2=gi(/mededeling|communicatie|details|omschrijving/);if(iN2===iN)iN2=-1;
+ if(iD<0||iA<0)return{tx:[],note:'kolommen niet herkend'};
+ return{tx:rows.slice(hi+1).map(r=>({d:pDate(String(r[iD]||'').trim()),a:+num(String(r[iA]||'')),n:[iN>=0?r[iN]:'',iN2>=0?r[iN2]:''].map(x=>String(x||'').trim()).filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140)})).filter(t=>t.d&&t.a)}}
+async function fileToTx(file){const nm=file.name||'';
+ if(/\.pdf$/i.test(nm)||file.type==='application/pdf'){const L=await pdfLines(await file.arrayBuffer());if(isRevolutPdf(L)){const accs=parseRevolutPdf(L);const main=accs.find(a=>/persoonlijke rekening|personal|hoofd|main/i.test(a.name)&&a.cur==='EUR')||accs[0];return{tx:main?main.tx:[],note:main?'Revolut, '+main.name:'Revolut'}}const r=parsePdf(L);return{tx:r.tx,note:r.amb?`${r.amb} zonder +/−`:''}}
+ if(/\.xlsx?$/i.test(nm)||/spreadsheet|ms-excel/.test(file.type))return rowsToTx(await xlsxRows(file));
+ let t=(await file.text()).replace(/^\uFEFF/,'');const tt=t.trim();
+ if(tt.startsWith('[')||tt.startsWith('{')){const j=JSON.parse(tt);const arr=Array.isArray(j)?j:(j.transactions||j.transacties||j.tx||j.items||j.data||[]);const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];return rowsToTx([keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))])}
+ return rowsToTx(parseCSV(t))}
+async function onMulti(files){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;const all=[],max={},per=[];
+ for(let i=0;i<files.length;i++){const f=files[i];$('impMsg').textContent=`Bestand ${i+1} van ${files.length} lezen: ${f.name}…`;
+  try{const r=await fileToTx(f);const cnt={};r.tx.forEach(t=>{const k=dKey(t);cnt[k]=(cnt[k]||0)+1});
+   const seen={};all.forEach(t=>{const k=dKey(t);seen[k]=(seen[k]||0)+1});
+   r.tx.forEach(t=>{const k=dKey(t);if((seen[k]||0)<cnt[k]){all.push(t);seen[k]=(seen[k]||0)+1}});
+   per.push(`${f.name}: ${r.tx.length}${r.note?' ('+r.note+')':''}`)}catch(e){per.push(`${f.name}: niet gelezen`)}}
+ all.sort((a,b)=>a.d<b.d?-1:1);pdfToCsv(all,null);$('impAi').hidden=true;
+ $('impMsg').textContent=`${files.length} bestanden, ${all.length} verschillende verrichtingen. ${per.join(' · ')}`}
 
 /* ---------- pdf-afschriften ---------- */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -1555,7 +1579,7 @@ async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi
 async function aiPdf(lines){$('impAi').disabled=true;try{const tx=await pdfViaClaude(lines);pdfToCsv(tx,lines);$('impMsg').textContent=tx.length?`Claude vond ${tx.length} verrichting${tx.length===1?"":"en"}. Controleer het voorbeeld en importeer.`:'Claude vond geen verrichtingen in deze pdf.'}
  catch(e){$('impMsg').textContent=e?.code==='not_granted'?'Claude mag het afschrift niet lezen.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':'Claude kon het afschrift niet lezen; probeer opnieuw.'}finally{$('impAi').disabled=false}}
 $('impAi').onclick=()=>{if(csv?.lines)aiPdf(csv.lines)};
-$('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
+$('csvFile').addEventListener('change',async e=>{if(e.target.files.length>1){onMulti([...e.target.files]);return}const file=e.target.files[0];if(!file)return;
  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){onPdf(file);return}
  $('impAi').hidden=true;
  if(/\.xlsx?$/i.test(file.name)||/spreadsheet|ms-excel/.test(file.type)){$('impMsg').textContent='Excel-bestand lezen…';let rows;try{rows=await xlsxRows(file)}catch(e){$('impMsg').textContent='Dit Excel-bestand kan niet gelezen worden'+(navigator.onLine?'.':' — de lezer heeft eenmalig internet nodig.');return}return afterRows(rows)}

@@ -72,6 +72,16 @@ with sync_playwright() as p:
     msg, pv = tx_import(pg, 'revolut.xlsx')
     check('Revolut-Excel herkend', 'Revolut-export herkend' in msg, msg)
 
+    # meerdere bestanden tegelijk (BNP-pdf + Revolut-CSV + nog eens dezelfde CSV)
+    pg2, errs2 = fresh(b)
+    pg2.evaluate("location.hash='verrichtingen'"); pg2.wait_for_timeout(150); pg2.evaluate("document.getElementById('impBox').open=true")
+    pg2.set_input_files('#csvFile', [os.path.join(FX, 'bnp-afschrift.pdf'), os.path.join(FX, 'revolut.csv'), os.path.join(FX, 'revolut.csv')])
+    pg2.wait_for_function("/verschillende verrichtingen/.test(document.getElementById('impMsg').textContent)", timeout=30000)
+    m2 = pg2.inner_text('#impMsg')
+    check('meerdere bestanden: 9 verschillende (5 BNP + 4 Revolut, dubbel bestand genegeerd)', '9 verschillende' in m2, m2)
+    check('meerdere bestanden zonder fouten', not errs2, '; '.join(errs2))
+    pg2.close()
+
     # posities: KuCoin-transacties
     pg.evaluate("location.hash='beleggingen'"); pg.wait_for_timeout(200)
     pg.select_option('#piAcc', '+c'); pg.set_input_files('#piFile', os.path.join(FX, 'kucoin.csv')); pg.wait_for_timeout(500)
