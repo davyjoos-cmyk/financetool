@@ -13,6 +13,8 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_rules"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
@@ -49,6 +51,12 @@
             </intent-filter>
         </activity>
         <receiver android:name=".NotifReceiver" android:exported="false" />
+        <service android:name=".BankNotifListener" android:label="Mijn financiën (bankmeldingen)" android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <receiver android:name=".WidgetProvider" android:exported="false" android:label="Mijn financiën">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
