@@ -1,0 +1,114 @@
+"""Automatische tests voor Mijn financiën: laadt de app in Chromium en leest de voorbeeldbestanden in."""
+import json, os, sys, tempfile, re
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FX = os.path.join(ROOT, 'tests', 'fixtures')
+html = open(os.path.join(ROOT, 'app/src/main/assets/index.html'), encoding='utf-8').read()
+html = html.replace('<script src="shim.js"></script>', '')  # webversie testen, zonder Android-koppeling
+page_file = os.path.join(tempfile.mkdtemp(), 'index.html')
+open(page_file, 'w', encoding='utf-8').write(html)
+
+LIB = os.environ.get('LIBDIR', os.path.join(ROOT, 'tests', '.libs'))
+LIBS = {'pdf.js/3.11.174/pdf.min.js': os.path.join(LIB, 'pdfjs-dist/build/pdf.min.js'),
+        'pdf.js/3.11.174/pdf.worker.min.js': os.path.join(LIB, 'pdfjs-dist/build/pdf.worker.min.js'),
+        'xlsx/0.18.5/xlsx.full.min.js': os.path.join(LIB, 'xlsx/dist/xlsx.full.min.js')}
+fails = []
+def check(name, cond, info=''):
+    print(('OK   ' if cond else 'FOUT ') + name + (f'  [{info}]' if info and not cond else ''))
+    if not cond: fails.append(name)
+
+def state(pg):
+    return json.loads(pg.evaluate("localStorage.getItem('mijn-financien-v2')") or '{}')
+
+def fresh(b):
+    pg = b.new_page(viewport={'width': 390, 'height': 844})
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script("window.claude={use:async()=>null}")
+    for name, path in LIBS.items():
+        pg.route('https://cdnjs.cloudflare.com/ajax/libs/' + name, lambda r, q=None, path=path: r.fulfill(path=path, content_type='application/javascript'))
+    pg.goto('file://' + page_file)
+    pg.wait_for_timeout(700)
+    # demo bewaren zodat localStorage gevuld is
+    pg.evaluate("location.hash='verrichtingen'"); pg.wait_for_timeout(150)
+    pg.fill('#fA', '1'); pg.fill('#fN', 'test'); pg.click('#fSave'); pg.wait_for_timeout(150)
+    return pg, errs
+
+def tx_import(pg, f, wait=3000):
+    pg.evaluate("location.hash='verrichtingen'"); pg.wait_for_timeout(150)
+    pg.evaluate("document.getElementById('impBox').open=true")
+    pg.set_input_files('#csvFile', os.path.join(FX, f))
+    pg.wait_for_function("/gevonden|herkend|kan niet|regels/.test(document.getElementById('impMsg').textContent)", timeout=wait * 10)
+    pg.wait_for_timeout(300)
+    return pg.inner_text('#impMsg'), pg.inner_text('#impPv')
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+
+    pg, errs = fresh(b)
+    for v in ['overzicht','verrichtingen','budget','cashflow','abonnementen','doelen','schulden','vermogen','beleggingen','analyse','belasting','gedeeld','archief','prognose','instellingen']:
+        pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(150)
+    check('alle tabbladen zonder fouten', not errs, '; '.join(errs))
+
+    msg, pv = tx_import(pg, 'bnp-afschrift.pdf')
+    check('BNP-pdf: 5 verrichtingen', '5 verrichtingen gevonden' in msg, msg)
+    check('BNP-pdf: loon +2.780', '2.780,00' in pv and 'Inkomen' in pv, pv[:300])
+    check('BNP-pdf: kaartruis weg', 'COLRUYT AALST' in pv and 'DEBETKAART' not in pv, pv[:300])
+
+    msg, pv = tx_import(pg, 'revolut.pdf')
+    check('Revolut-pdf: 3 verrichtingen', '3 verrichtingen' in msg, msg)
+    check('Revolut-pdf: teken uit saldo', '-64,27' in pv and '-44,40' in pv, pv[:300])
+    check('Revolut-pdf: opwaardering = overboeking', re.search(r'Opwaardering.*Overboeking', pv) is not None, pv[:300])
+
+    msg, pv = tx_import(pg, 'revolut.csv')
+    check('Revolut-CSV herkend', 'Revolut-export herkend' in msg and '4 regels' in msg, msg)
+    check('Revolut-CSV: kosten verrekend', '-44,40' in pv, pv[:300])
+    check('Revolut-CSV: opwaardering = overboeking', 'Overboeking' in pv, pv[:300])
+    pg.click('#impGo'); pg.wait_for_timeout(300)
+    msg, pv = tx_import(pg, 'revolut.csv')
+    check('dubbels: tweede keer 0 nieuw', pv.startswith('0 nieuw'), pv[:120])
+
+    msg, pv = tx_import(pg, 'revolut.xlsx')
+    check('Revolut-Excel herkend', 'Revolut-export herkend' in msg, msg)
+
+    # posities: KuCoin-transacties
+    pg.evaluate("location.hash='beleggingen'"); pg.wait_for_timeout(200)
+    pg.select_option('#piAcc', '+c'); pg.set_input_files('#piFile', os.path.join(FX, 'kucoin.csv')); pg.wait_for_timeout(500)
+    pv = pg.inner_text('#piPv')
+    check('KuCoin: BTC 0,011 en kostprijs 920', 'BTC\t0,011\t€ 920,00' in pv.replace('\xa0', ' '), pv)
+
+    # Delta met overboeking naar wallet
+    pg.set_input_files('#piFile', os.path.join(FX, 'delta-multi.csv')); pg.wait_for_timeout(500)
+    box = pg.inner_text('#dlBox')
+    check('Delta: 4 groepen', '4 portefeuilles' in box, box[:200])
+    pg.click('#piGo'); pg.wait_for_timeout(300)
+    S = state(pg)
+    led = [a for a in S['acc'] if a.get('inst') == 'Ledger'][0]
+    btc = [h for h in led['h'] if h['c'] == 'BTC'][0]
+    check('Delta: wallet krijgt BTC met kostprijs', abs(btc['q'] - 0.0149) < 1e-9 and abs(btc['k'] - 1275.75) < 0.01, str(btc))
+
+    # Delta met USD en dividend
+    pg.fill('[data-fx="USD"]', '1,08'); pg.wait_for_timeout(100)
+    pg.set_input_files('#piFile', os.path.join(FX, 'delta-keytrade-usd.csv')); pg.wait_for_timeout(500)
+    pg.click('#piGo'); pg.wait_for_timeout(300)
+    S = state(pg)
+    kt = [a for a in S['acc'] if a.get('inst') == 'Keytrade Bank' and a['t'] == 'ETF / aandelen'][0]
+    aapl = [h for h in kt['h'] if h['c'] == 'AAPL'][0]
+    check('USD omgerekend naar euro', abs(aapl['k'] - 1000) < 0.01, str(aapl))
+    check('dividend bewaard', sum(x['a'] for x in kt.get('dv', [])) == 16, str(kt.get('dv')))
+
+    # Delta zonder beursnaam: naam uit bestand, cold wallet
+    pg.set_input_files('#piFile', os.path.join(FX, 'delta-export-Safepal.csv')); pg.wait_for_timeout(500)
+    sel = pg.eval_on_selector('[data-dlt="0"]', 's=>s.options[s.selectedIndex].text')
+    check('Delta per portefeuille: Safepal als cold wallet', 'cold wallet' in sel and 'Safepal' in sel, sel)
+
+    # belastingoverzicht
+    pg.evaluate("location.hash='belasting'"); pg.wait_for_timeout(300)
+    k = pg.inner_text('#txK')
+    check('belasting: dividend 21 (16 Keytrade + 5 BUX)', '€ 21' in k.replace('\xa0', ' '), k)
+    check('geen fouten tijdens tests', not errs, '; '.join(errs))
+    b.close()
+
+print(f"\n{len(fails)} fout(en)" if fails else "\nAlle tests geslaagd")
+sys.exit(1 if fails else 0)

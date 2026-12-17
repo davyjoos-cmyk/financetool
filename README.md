@@ -47,12 +47,17 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
   waarde, kostprijs, rendement, verdeling per soort en per platform. Koersen via Yahoo
   Finance (effecten) en CoinGecko (crypto); import van posities of transacties uit
   Delta (eToro, verdeeld per platform en wallet), BUX, KuCoin, Finst, Revolut X enz.
+- **Spaarplannen (DCA)** – vaste aankopen per dag, week of maand, die je met één tik verwerkt.
+- **Belasting** – per jaar pensioensparen, rente, dividend, schatting van de beurstaks en je
+  buitenlandse rekeningen, als voorbereiding op je aangifte (geen fiscaal advies).
 - **Analyse** – uitgaven per categorie, verloop, grootste posten, overzicht per maand.
 - **Gedeeld** – kosten delen met partner of huisgenoot en verrekenen.
 - **Archief** – garanties, polissen en contracten met einddatum en bestand.
 - **Prognose** – groei van je inleg en de 4%-vuistregel.
-- **Instellingen** – back-up (JSON), export naar CSV en Excel, pincode met herstelcode,
-  regels voor categorieën.
+- **Instellingen** – back-up (JSON, samenvoegen of vervangen), wekelijkse automatische back-up,
+  export naar CSV en Excel, pincode met herstelcode en vingerafdruk, meldingen,
+  wisselkoersen, regels voor categorieën (die de app ook zelf voorstelt).
+- **Widget** – op je startscherm: wat je vandaag nog kunt uitgeven en je nettovermogen.
 
 ## Gegevens en privacy
 
@@ -79,6 +84,12 @@ Instellingen → **Back-up uit bestand**.
 | Bonnetjes lezen | Inbegrepen | Met eigen API-sleutel |
 | Bestanden | In Claude | In de app, ‘openen’ zet een kopie in Downloads |
 | Koersen | Claude zoekt op het web | CoinGecko |
+
+## Tests
+
+Bij elke push draait eerst `tests/test_app.py`: de app wordt in Chromium geladen en
+leest de voorbeeldbestanden in `tests/fixtures` in (BNP- en Revolut-afschriften, Revolut-CSV
+en -Excel, KuCoin, Delta). Pas als alle tests slagen, wordt de APK gebouwd.
 
 ## Bouwen
 
