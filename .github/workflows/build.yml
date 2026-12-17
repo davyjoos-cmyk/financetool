@@ -1,4 +1,5 @@
 name: APK bouwen
+# Bouwt bij elke push naar main een ondertekende APK en zet die als release online.
 
 on:
   push:
