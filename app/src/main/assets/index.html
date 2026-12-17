@@ -346,6 +346,10 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
   <div class="card"><h3>Wisselkoersen</h3><p class="mut" style="margin-top:0;font-size:13px">Om kostprijzen en dividenden in andere munten naar euro om te rekenen bij een import. 1 euro = … ; USDT en USDC volgen de dollar.</p>
    <div id="fxList"></div><div class="btns"><button class="btn ghost" id="fxFetch">Wisselkoersen bijwerken</button></div><p class="mut" id="fxMsg" style="font-size:13px;margin-bottom:0"></p></div>
  </div>
+ <div class="card" id="exCard" style="margin-top:26px" hidden><h3>Beurzen koppelen</h3>
+  <p class="mut" style="margin-top:0;font-size:13px">Maak bij de beurs een API-sleutel met <b>alleen leesrechten</b> (geen handelen, geen opnames). De sleutels blijven op deze gsm, buiten je back-ups. Saldo's worden bij het openen van de app bijgewerkt (hoogstens om de 6 uur) of met ‘Ophalen’.</p>
+  <div id="exList"></div>
+  <div class="btns"><button class="btn" id="exAll">Alles ophalen</button></div><p class="mut" id="exMsg" style="font-size:13px;margin-bottom:0"></p></div>
  <div class="card" style="margin-top:26px"><h3>Posities importeren</h3>
   <p class="mut" style="margin-top:0;font-size:14px">Een export van Delta (eToro), BUX, Revolut X, KuCoin, Finst, Keytrade of een ander platform (CSV, Excel, JSON of pdf). Een lijst met posities wordt overgenomen; een lijst met aankopen en verkopen wordt opgeteld tot posities.</p>
   <div class="form"><label>Naar rekening<select id="piAcc"></select></label><label>Bestand<input type="file" id="piFile" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label></div>
@@ -447,6 +451,19 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
    <div class="form" style="margin-top:10px"><label>Bij laden<select id="bMode"><option value="m">Samenvoegen met wat er al staat</option><option value="r">Alles vervangen</option></select></label></div>
    <label class="chk" id="abRow" hidden style="display:flex;gap:10px;align-items:center;margin-top:10px"><input type="checkbox" id="abOn" style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> Wekelijks automatisch een back-up in Downloads/Mijn financien <span class="mut" id="abTxt" style="font-size:13px"></span></label>
    <div class="btns"><button class="btn ghost" id="bLoad">Back-up laden</button><label class="btn ghost" for="bFile" style="display:inline-flex;align-items:center">Back-up uit bestand</label><input type="file" id="bFile" accept=".json,application/json" hidden></div>
+  </div>
+  <div class="card" id="aiCard" hidden>
+   <h3>Automatisch importeren</h3>
+   <b style="font-size:15px">Meldingen van bankapps</b>
+   <p class="mut" style="font-size:13px;margin:4px 0 8px">Betalingsmeldingen van bv. Easy Banking en Revolut worden meteen verrichtingen. Alleen de apps die je hieronder aanvinkt worden gelezen; alles blijft op je gsm. Komt de betaling later in een afschrift, dan vervangt die de melding.</p>
+   <p id="nlState" style="font-size:14px;margin:0 0 6px"></p>
+   <div class="btns" style="margin-top:0"><button class="btn ghost" id="nlAccess">Toegang tot meldingen geven</button></div>
+   <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="nlOn" style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> Verrichtingen aanmaken uit meldingen</label>
+   <div id="nlApps" style="margin-top:6px"></div>
+   <b style="font-size:15px;display:block;margin-top:16px">Map volgen</b>
+   <p class="mut" style="font-size:13px;margin:4px 0 8px">Nieuwe afschriften (pdf, CSV, Excel) in deze map worden bij het openen van de app vanzelf ingelezen, met controle op dubbels.</p>
+   <p id="fdState" style="font-size:14px;margin:0 0 6px"></p>
+   <div class="btns" style="margin-top:0"><button class="btn ghost" id="fdPick">Map kiezen</button><button class="btn ghost" id="fdScan" hidden>Nu controleren</button><button class="btn warn" id="fdStop" hidden>Stoppen</button></div>
   </div>
   <div class="card" id="ntCard" hidden>
    <h3>Meldingen en ontgrendelen</h3>
@@ -948,7 +965,7 @@ function uVermogen(){autoSnap();
 /* ---------- beleggingen ---------- */
 function positions(){const P={};S.acc.filter(a=>own(a)&&HOLD_T.includes(a.t)).forEach(a=>(a.h||[]).forEach(x=>{const c=up(x.c);if(!c)return;const cx=isCx(a.t),key=(cx?'c:':'s:')+c;
  const s=c==='EUR'?'Cash':cx?'Crypto':(S.sp[c]?.s||'ETF');const p=P[key]=P[key]||{c,cx,s,q:0,k:0,v:0,pl:{}};const v=hVal(a,x);p.q+=+x.q||0;p.k+=c==='EUR'?(+x.q||0):(+x.k||0);p.v+=v;const pn=a.inst||a.n||'?';p.pl[pn]=(p.pl[pn]||0)+v}));return Object.values(P).sort((a,b)=>b.v-a.v)}
-function rBel(){rPx();uBel();fillPiAcc();rDca();rFx()}
+function rBel(){rPx();uBel();fillPiAcc();rDca();rFx();if(typeof rEx==='function')rEx()}
 function uBel(){const P=positions(),tv=sum(P,p=>p.v),tk=sum(P.filter(p=>p.k&&p.v&&p.c!=='EUR'),p=>p.k),tvk=sum(P.filter(p=>p.k&&p.v&&p.c!=='EUR'),p=>p.v);
  $('bvTot').textContent=f(tv);$('bvSub').textContent=`waarde over ${new Set(S.acc.filter(a=>own(a)&&HOLD_T.includes(a.t)).map(a=>a.inst||a.n)).size} platformen`;
  $('bvK').innerHTML=[['Kostprijs',f(tk),tk?'van posities met kostprijs en koers':'vul kostprijs in per positie'],['Rendement',tk?(tvk-tk>=0?'+':'')+f(tvk-tk):'–',tk?((tvk-tk)/tk*100).toFixed(1).replace('.',',')+'%':''],['Dividend dit jaar',f(sum(S.acc.flatMap(a=>(a.dv||[]).filter(x=>String(x.d).startsWith(String(new Date().getFullYear())))),x=>x.a)+sum(S.tx.filter(t=>t.c==='div'&&t.a>0&&t.d.startsWith(String(new Date().getFullYear()))&&/dividend/i.test(t.n||'')),t=>t.a)),''],['Zonder koers',String(P.filter(p=>p.c!=='EUR'&&!p.v&&p.q).length),'posities']].map(([a,b,c],i)=>`<div><span>${a}</span><b class="${i===1&&tvk<tk?'neg':''}">${b}</b><small>${esc(c)}</small></div>`).join('');
@@ -976,7 +993,7 @@ function uPrognose(){
 
 /* ---------- instellingen ---------- */
 function rInst(){$('L-rules').innerHTML=S.rules.map(x=>`<div class="row r-rule">${txt('rules',x,'k','Woord')}${nr('rules',x,'min','Vanaf')}${nr('rules',x,'max','Tot')}${sel('rules',x,'c',catOpts(true),'Categorie')}${del('rules',x)}</div>`).join('');
- if(typeof rNt==='function')rNt();$('cSd').value=sd();$('pinMin').value=S.cfg.lm||5;const on=!!S.cfg.pin;$('pinTxt').textContent=on?'Pincode staat aan. De app vergrendelt bij openen en na een tijd zonder gebruik.':'Een pincode houdt meekijkers buiten op je gsm of tablet. Je gegevens zelf zijn al beschermd door je Claude-login.';$('pinOff').hidden=!on;$('pinSet').textContent=on?'Pincode wijzigen':'Pincode instellen'}
+ if(typeof rNt==='function')rNt();if(typeof rAuto==='function')rAuto();$('cSd').value=sd();$('pinMin').value=S.cfg.lm||5;const on=!!S.cfg.pin;$('pinTxt').textContent=on?'Pincode staat aan. De app vergrendelt bij openen en na een tijd zonder gebruik.':'Een pincode houdt meekijkers buiten op je gsm of tablet. Je gegevens zelf zijn al beschermd door je Claude-login.';$('pinOff').hidden=!on;$('pinSet').textContent=on?'Pincode wijzigen':'Pincode instellen'}
 
 /* ---------- gedeeld ---------- */
 const pn=()=>S.cfg.pn||'Partner';
@@ -1421,6 +1438,66 @@ $('lkBio').onclick=()=>{try{window.Android.authBio()}catch(e){}};
  prev&&prev(type,msg)}}
 if(APKB){rNt();setTimeout(()=>{scheduleNotifs();widgetPush()},2500)}
 
+
+/* ---------- automatisch importeren (Android) ---------- */
+const AND=window.MF_APK&&window.Android&&window.Android.takeNotifs;
+const N_AMT=/([+-])?\s?€\s?(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2}|\.\d{2}))|([+-])?(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2}|\.\d{2}))\s?(?:€|EUR)/i;
+function notifToTx(o){const t=(String(o.t||'')+' '+String(o.x||'')).replace(/\s+/g,' ').trim();
+ if(/saldo|balance|limiet|aanbieding|promo|cashback|verificatie|bevestig|aanmeld|login|code|wachtwoord|rente|interest/i.test(t)&&!/betaald|paid|spent|uitgegeven|ontvangen|received|afgeschreven/i.test(t))return null;
+ const m=t.match(N_AMT);if(!m)return null;const v=+num((m[2]||m[4]||'').replace(/\s/g,''));if(!v)return null;const sg=m[1]||m[3]||'';
+ const inc=sg==='+'||(sg!=='-'&&/ontvangen|received|gestort|storting|terugbetaling|refund|teruggestort|bijgeschreven|credited|added|money in|payment from|betaling van/i.test(t)&&!/betaald|paid|spent|uitgegeven|afgeschreven|debited|aankoop|purchase/i.test(t));
+ let n='';const mm=t.replace(m[0],' ').match(/\b(?:bij|at|aan|to|naar|van|from|in)\s+([A-Za-zÀ-ÿ0-9&'*][^.,!?\n€]{1,50})/i);n=(mm?mm[1]:String(o.t||'')).replace(/\s+(op|on|om|at)\s+\d.*$/i,'').trim().slice(0,60)||String(o.l||'Melding');
+ const a=inc?v:-v,d=ymd(new Date(+o.w||Date.now()));const lab=String(o.l||'')+' '+String(o.p||'');
+ const acc=S.acc.find(x=>own(x)&&x.t==='Zichtrekening'&&(/revolut/i.test(lab)?/revolut/i.test((x.inst||'')+x.n):/easy|bnp|fortis/i.test(lab)?/bnp|fortis/i.test((x.inst||'')+x.n):/keytrade/i.test(lab)&&/keytrade/i.test((x.inst||'')+x.n)));
+ let c=P_OWN.test(n)?'tr':categorize(n,a);if(!c&&a>0)c='inc';return{id:uid(),d,a,n,c,src:'notif',...(acc?{ac:acc.id}:{})}}
+function pullNotifs(){if(!AND||!S.cfg.nl||S.demo)return;let q=[];try{q=JSON.parse(window.Android.takeNotifs()||'[]')}catch(e){}if(!q.length)return;
+ const have=new Set(S.tx.map(dKey)),added=[],ms=new Set();q.forEach(o=>{const t=notifToTx(o);if(!t)return;const k=dKey(t);if(have.has(k))return;have.add(k);S.tx.push(t);added.push(t.id);ms.add('tx-'+t.d.slice(0,7))});
+ if(!added.length)return;mark(...ms);if(view==='verrichtingen')rVerrichtingen();else R[view]&&R[view]();
+ toast(`${added.length} verrichting${added.length===1?'':'en'} uit meldingen`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));mark(...ms);R[view]&&R[view]()})}
+function rAuto(){if(!AND)return;$('aiCard').hidden=false;let acc=false;try{acc=window.Android.notifAccess()}catch(e){}
+ $('nlState').textContent=acc?'Toegang tot meldingen staat aan.':'Toegang tot meldingen staat nog uit.';$('nlAccess').hidden=acc;$('nlOn').checked=!!S.cfg.nl;
+ let apps={};try{apps=JSON.parse(window.Android.notifApps()||'{}')}catch(e){}const E=Object.entries(apps).sort((a,b)=>b[1].n-a[1].n);
+ $('nlApps').innerHTML=E.length?E.map(([p,a])=>`<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" data-nla="${esc(p)}"${a.on?' checked':''} style="width:18px;height:18px;min-height:18px;accent-color:var(--sky)"> ${esc(a.l||p)} <span class="mut" style="font-size:12px">${a.n} meldingen met een bedrag</span></label>`).join(''):`<p class="mut" style="font-size:13px">${acc?'Nog geen meldingen met een bedrag gezien. Zodra je bankapp er een stuurt, verschijnt die hier.':''}</p>`;
+ let fn='';try{fn=window.Android.folderName()}catch(e){}$('fdState').textContent=fn?`Gevolgde map: ${fn}`:'Nog geen map gekozen.';$('fdScan').hidden=$('fdStop').hidden=!fn;$('fdPick').textContent=fn?'Andere map kiezen':'Map kiezen'}
+$('nlAccess').onclick=()=>{try{window.Android.openNotifAccess()}catch(e){}};
+$('nlOn').onchange=()=>{S.cfg.nl=$('nlOn').checked;mark('cfg');if(S.cfg.nl)pullNotifs()};
+document.addEventListener('change',e=>{const p=e.target.dataset.nla;if(p!=null){try{window.Android.setNotifApp(p,e.target.checked)}catch(_){}}});
+$('fdPick').onclick=()=>{try{window.Android.pickFolder()}catch(e){}};
+$('fdScan').onclick=()=>{$('fdState').textContent='Map controleren…';try{window.Android.scanFolder()}catch(e){}};
+$('fdStop').onclick=()=>{try{window.Android.clearFolder()}catch(e){}rAuto();toast('Map wordt niet meer gevolgd')};
+let fdBusy=false;
+async function folderFiles(){let j='';try{j=window.Android.takeFolder()}catch(e){}let L=[];try{L=JSON.parse(j||'[]')}catch(e){}if(!L.length)return;
+ const files=L.map(o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name,{type:o.mime||''})});
+ fdBusy=true;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;await onMulti(files);
+ const n=impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else{csv=null;$('impMap').hidden=true}
+ toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${n} verrichtingen toegevoegd`);fdBusy=false}
+const EX=[['kucoin','KuCoin',true],['bitvavo','Bitvavo',false],['kraken','Kraken',false]];
+function rEx(){if(!AND)return;$('exCard').hidden=false;S.cfg.exa=S.cfg.exa||{};const accs=S.acc.filter(a=>isCx(a.t));
+ $('exList').innerHTML=EX.map(([k,l,pp])=>{let has=false;try{has=window.Android.exHas(k)}catch(e){}const def=S.cfg.exa[k]||accs.find(a=>((a.inst||'')+' '+a.n).toLowerCase().includes(k))?.id||'';
+  return`<div class="card" style="padding:10px 12px;margin:8px 0;background:var(--bg3)"><b>${l}</b> <span class="mut" style="font-size:13px">${has?'gekoppeld':'niet gekoppeld'}${S.cfg.exd?.[k]?' · bijgewerkt '+esc(new Date(S.cfg.exd[k]).toLocaleString('nl-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</span>
+   ${has?'':`<div class="form" style="margin-top:6px"><label>API-sleutel<input type="password" autocomplete="off" id="exk-${k}"></label><label>Geheim<input type="password" autocomplete="off" id="exs-${k}"></label>${pp?`<label>Wachtwoordzin<input type="password" autocomplete="off" id="exp-${k}"></label>`:''}</div>`}
+   <div class="form" style="margin-top:6px"><label>Naar rekening<select data-exa="${k}"><option value="">+ nieuwe crypto-exchange “${l}”</option>${accs.map(a=>`<option value="${esc(a.id)}"${a.id===def?' selected':''}>${esc(a.n)}</option>`).join('')}</select></label></div>
+   <div class="btns">${has?`<button class="btn ghost" data-exf="${k}">Ophalen</button><button class="btn warn" data-exd="${k}">Ontkoppelen</button>`:`<button class="btn ghost" data-exs="${k}">Koppelen</button>`}</div></div>`}).join('')}
+document.addEventListener('click',e=>{const s=e.target.dataset.exs,fx=e.target.dataset.exf,d=e.target.dataset.exd;
+ if(s){const key=$('exk-'+s).value.trim(),sec=$('exs-'+s).value.trim(),pp=$('exp-'+s)?.value.trim()||'';if(!key||!sec||(s==='kucoin'&&!pp)){toast('Vul alle velden in');return}try{window.Android.exSave(s,JSON.stringify({key,secret:sec,pass:pp}))}catch(_){}rEx();exFetch(s)}
+ if(fx)exFetch(fx);if(d){twice(e.target,'Ontkoppelen',()=>{try{window.Android.exDel(d)}catch(_){}rEx();toast('Ontkoppeld')})}});
+document.addEventListener('change',e=>{const k=e.target.dataset.exa;if(k!=null){S.cfg.exa=S.cfg.exa||{};S.cfg.exa[k]=e.target.value;mark('cfg')}});
+function exFetch(k){$('exMsg').textContent=`${EX.find(x=>x[0]===k)?.[1]||k} ophalen…`;try{window.Android.exFetch(k)}catch(e){}}
+$('exAll').onclick=()=>EX.forEach(([k])=>{let has=false;try{has=window.Android.exHas(k)}catch(e){}if(has)exFetch(k)});
+async function exResult(r){const nm=EX.find(x=>x[0]===r.n)?.[1]||r.n;if(!r.ok){$('exMsg').textContent=`${nm}: ${r.err||'ophalen mislukt'}. Controleer de sleutel (alleen lezen) en of je IP-beperking hebt ingesteld.`;return}
+ S.cfg.exa=S.cfg.exa||{};let a=S.acc.find(x=>x.id===S.cfg.exa[r.n]);if(!a){a={id:uid(),n:nm,inst:nm,t:'Crypto',s:0,h:[]};S.acc.push(a);S.cfg.exa[r.n]=a.id}
+ const old={};(a.h||[]).forEach(x=>old[up(x.c)]=x);const B=r.bal||{};a.h=Object.entries(B).filter(([,q])=>+q>0).map(([c,q])=>({id:old[up(c)]?.id||uid(),c:up(c),q:Math.round(+q*1e8)/1e8,k:old[up(c)]?.k??''}));
+ S.cfg.exd=S.cfg.exd||{};S.cfg.exd[r.n]=Date.now();mark('acc','cfg');const cs=a.h.map(x=>x.c).filter(c=>c!=='EUR');let pm='';if(cs.length)pm=await geckoPx(cs);rEx();uBel();$('exMsg').textContent=`${nm}: ${a.h.length} munten bijgewerkt (${f(accVal(a))}). ${pm||''}`}
+if(AND){{const prev=window.__upd;window.__upd=(type,msg)=>{
+ if(type==='folder'){if(+msg>0&&!fdBusy)folderFiles();else if(view==='instellingen')rAuto();if(+msg<0)toast('De gevolgde map kon niet gelezen worden; kies ze opnieuw');return}
+ if(type==='folderset'){rAuto();if(msg){toast('Map gekozen: '+msg);try{window.Android.scanFolder()}catch(e){}}return}
+ if(type==='ex'){try{exResult(JSON.parse(msg))}catch(e){}return}
+ prev&&prev(type,msg)}}
+ rAuto();rEx();
+ setTimeout(()=>{pullNotifs();try{if(window.Android.folderName())window.Android.scanFolder()}catch(e){}
+  EX.forEach(([k])=>{let has=false;try{has=window.Android.exHas(k)}catch(e){}if(has&&Date.now()-(S.cfg.exd?.[k]||0)>6*3600e3)exFetch(k)})},3000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pullNotifs();rAuto();try{if(window.Android.folderName())window.Android.scanFolder()}catch(e){}}})}
+
 /* ---------- CSV-import ---------- */
 let csv=null;
 function parseCSV(t){t=t.replace(/^﻿/,'');const first=t.split(/\r?\n/).find(l=>l.trim())||'';const sep=[';',',','\t'].map(s=>[s,first.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
@@ -1595,25 +1672,25 @@ $('csvFile').addEventListener('change',async e=>{if(e.target.files.length>1){onM
 function mapRow(r){const g=id=>{const i=+$(id).value;return i<0?'':String(r[i]??'').trim()};const n=[g('mN'),g('mN2')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);const a=num(g('mA'));const d=pDate(g('mD'));const hc=csv&&csv.hint!=null?String(r[csv.hint]||''):'';let c=hc||categorize(n,a);if(!c&&a>0)c='inc';return{d,a,n,c}}
 const dKey=t=>t.d+'|'+(+t.a).toFixed(2)+'|'+String(t.n||'').toLowerCase().replace(/\s+/g,' ').trim();
 function analyse(){const rows=csv.rows.map(mapRow),have={};S.tx.forEach(t=>{const k=dKey(t);have[k]=(have[k]||0)+1});
- const seen={},used=new Set(),manual=S.tx.filter(t=>!t.src&&t.c!=='tr'&&t.c!=='set');
+ const seen={},used=new Set(),manual=S.tx.filter(t=>(!t.src||t.src==='notif')&&t.c!=='tr'&&t.c!=='set');
  rows.forEach((x,i)=>{x.i=i;if(!x.d||x.a===''){x.st='bad';return}const k=dKey(x);seen[k]=(seen[k]||0)+1;if(seen[k]<=(have[k]||0)){x.st='dup';return}
   const m=manual.find(t=>!used.has(t.id)&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=3);
-  if(m){used.add(m.id);x.st='maybe';x.m=m;x.take=false}else x.st='new'});
+  if(m){used.add(m.id);x.m=m;if(m.src==='notif')x.st='merge';else{x.st='maybe';x.take=false}}else x.st='new'});
  return rows}
 let impRows=[];
 function preview(){if(!csv)return;impRows=analyse();const c=s=>impRows.filter(x=>x.st===s).length,mb=impRows.filter(x=>x.st==='maybe');
  const rs=impRows.filter(x=>x.st==='new').slice(0,5);
- $('impPv').innerHTML=`<tr><td colspan="4" style="white-space:normal"><b>${c('new')} nieuw</b> · ${c('dup')} al aanwezig, worden overgeslagen${c('bad')?` · ${c('bad')} onleesbaar`:''}${mb.length?` · <b class="neg">${mb.length} mogelijk dubbel</b>`:''}</td></tr>`
+ $('impPv').innerHTML=`<tr><td colspan="4" style="white-space:normal"><b>${c('new')} nieuw</b>${c('merge')?` · ${c('merge')} vervangen een verrichting uit een melding`:''} · ${c('dup')} al aanwezig, worden overgeslagen${c('bad')?` · ${c('bad')} onleesbaar`:''}${mb.length?` · <b class="neg">${mb.length} mogelijk dubbel</b>`:''}</td></tr>`
   +'<tr><th>Datum</th><th>Bedrag</th><th>Omschrijving</th><th>Categorie</th></tr>'+rs.map(x=>`<tr><td>${esc(x.d)}</td><td>${esc(f2(x.a))}</td><td>${esc(x.n)}</td><td>${esc(catName(x.c))}</td></tr>`).join('')
   +(mb.length?`<tr><td colspan="4" style="white-space:normal;padding-top:14px"><b>Mogelijk dubbel</b> — zelfde bedrag binnen 3 dagen als een verrichting die je zelf invoerde. Standaard overgeslagen; vink aan om toch te importeren.</td></tr>`
   +mb.slice(0,40).map(x=>`<tr><td colspan="4" style="white-space:normal"><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink)"><input type="checkbox" data-imp="${x.i}" style="width:20px;min-height:20px;height:20px;margin-top:2px;accent-color:var(--sky)"><span>${esc(x.d)} · ${esc(x.n)} · <b>${esc(f2(x.a))}</b><br><small class="mut">Al aanwezig: ${esc(x.m.d)} · ${esc(x.m.n||catName(x.m.c))}</small></span></label></td></tr>`).join('')+(mb.length>40?`<tr><td colspan="4" class="mut">… en ${mb.length-40} meer (worden overgeslagen)</td></tr>`:''):'')}
 $('impPv').addEventListener('change',e=>{const i=e.target.dataset.imp;if(i==null)return;const x=impRows.find(r=>r.i===+i);if(x)x.take=e.target.checked});
 $('impGo').onclick=()=>{if(!csv)return;let ok=0;const ms=new Set(),added=[];
- impRows.forEach(x=>{if(x.st==='new'||(x.st==='maybe'&&x.take)){const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...($('mAcc').value?{ac:$('mAcc').value}:{})};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
+ const merged=[];impRows.forEach(x=>{if(x.st==='merge'&&x.m){merged.push({t:x.m,old:{...x.m}});ms.add('tx-'+x.m.d.slice(0,7));x.m.d=x.d;x.m.n=x.n;if(!x.m.c||x.m.c==='inc'&&x.c)x.m.c=x.c||x.m.c;x.m.src='imp';ms.add('tx-'+x.d.slice(0,7));ok++;return}if(x.st==='new'||(x.st==='maybe'&&x.take)){const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...($('mAcc').value?{ac:$('mAcc').value}:{})};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
  const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
  mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd · ${c('dup')} al aanwezig${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
  const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('rvAcc')?.remove();$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
- if(ok)toast(`${ok} verrichtingen geïmporteerd`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));mark(...ms);rVerrichtingen()})};
+ if(ok)toast(`${ok} verrichtingen geïmporteerd`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));merged.forEach(o=>Object.assign(o.t,o.old));mark(...ms);rVerrichtingen()})};
 $('bApply').onclick=()=>{let n=0;const ms=new Set();S.tx.forEach(t=>{if(!t.c||(!cat(t.c)&&t.c!=='inc')){const c=categorize(t.n,t.a);if(c){t.c=c;n++;ms.add('tx-'+t.d.slice(0,7))}}});mark(...ms);toast(`${n} verrichtingen ingedeeld`)};
 
 /* ---------- back-up ---------- */

@@ -17,6 +17,8 @@ import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.provider.Settings;
 import android.provider.OpenableColumns;
+import android.provider.DocumentsContract;
+import android.content.ComponentName;
 import android.database.Cursor;
 import java.io.ByteArrayOutputStream;
 import org.json.JSONObject;
@@ -63,6 +65,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
     private volatile String pendingShare = "";
+    private volatile String pendingFolder = "";
+    private static final int REQ_TREE = 9;
     private static final String ACTION_INSTALL = "be.mijnfinancien.app.INSTALL_STATUS";
 
     private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
@@ -274,6 +278,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_TREE) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                Uri tree = data.getData();
+                try { getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+                getSharedPreferences("map", MODE_PRIVATE).edit().putString("tree", tree.toString()).putString("done", "{}").apply();
+                js("folderset", folderLabel());
+            } else js("folderset", "");
+            return;
+        }
         if (fileCb == null) return;
         Uri[] result = null;
         if (res == RESULT_OK) {
@@ -318,6 +331,56 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         try { unregisterReceiver(installReceiver); } catch (Exception ignored) { }
         super.onDestroy();
+    }
+
+    private String folderLabel() {
+        String t = getSharedPreferences("map", MODE_PRIVATE).getString("tree", "");
+        if (t.isEmpty()) return "";
+        try { String id = DocumentsContract.getTreeDocumentId(Uri.parse(t)); int i = id.indexOf(':'); return i >= 0 ? id.substring(i + 1) : id; } catch (Exception e) { return "gekozen map"; }
+    }
+
+    private void scanFolderNow() {
+        SharedPreferences sp = getSharedPreferences("map", MODE_PRIVATE);
+        String t = sp.getString("tree", "");
+        if (t.isEmpty()) { js("folder", "0"); return; }
+        try {
+            Uri tree = Uri.parse(t);
+            String rootId = DocumentsContract.getTreeDocumentId(tree);
+            Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId);
+            JSONObject done = new JSONObject(sp.getString("done", "{}"));
+            JSONArray out = new JSONArray();
+            long total = 0;
+            try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+                while (c != null && c.moveToNext() && out.length() < 24) {
+                    String id = c.getString(0), name = c.getString(1), mt = c.getString(2);
+                    long mod = c.getLong(3);
+                    if (name == null) continue;
+                    String ln = name.toLowerCase(java.util.Locale.ROOT);
+                    if (!(ln.endsWith(".pdf") || ln.endsWith(".csv") || ln.endsWith(".xlsx") || ln.endsWith(".xls") || ln.endsWith(".json"))) continue;
+                    if (done.optLong(id, -1) == mod) continue;
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    try (InputStream in = getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id))) {
+                        if (in == null) continue;
+                        byte[] buf = new byte[65536];
+                        int r;
+                        while ((r = in.read(buf)) > 0) bo.write(buf, 0, r);
+                    }
+                    if (total + bo.size() > 40_000_000) break;
+                    total += bo.size();
+                    JSONObject o = new JSONObject();
+                    o.put("name", name);
+                    o.put("mime", mt == null ? mime(name) : mt);
+                    o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+                    out.put(o);
+                    done.put(id, mod);
+                }
+            }
+            sp.edit().putString("done", done.toString()).apply();
+            pendingFolder = out.toString();
+            js("folder", String.valueOf(out.length()));
+        } catch (Exception e) {
+            js("folder", "-1");
+        }
     }
 
     private void js(String type, String msg) {
@@ -629,6 +692,80 @@ public class MainActivity extends Activity {
                         .putString("u", o.optString("u")).apply();
                 WidgetProvider.refresh(MainActivity.this);
             } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public boolean notifAccess() {
+            String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+            return flat != null && flat.contains(new ComponentName(MainActivity.this, BankNotifListener.class).flattenToString());
+        }
+
+        @JavascriptInterface
+        public void openNotifAccess() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { toast("Open Instellingen → Meldingen → Toegang tot meldingen"); }
+            });
+        }
+
+        @JavascriptInterface
+        public String notifApps() { return getSharedPreferences("bankmeld", MODE_PRIVATE).getString("apps", "{}"); }
+
+        @JavascriptInterface
+        public void setNotifApp(String pkg, boolean on) {
+            SharedPreferences sp = getSharedPreferences("bankmeld", MODE_PRIVATE);
+            try { JSONObject a = new JSONObject(sp.getString("apps", "{}")); JSONObject o = a.optJSONObject(pkg); if (o != null) { o.put("on", on); a.put(pkg, o); sp.edit().putString("apps", a.toString()).apply(); } } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public String takeNotifs() {
+            SharedPreferences sp = getSharedPreferences("bankmeld", MODE_PRIVATE);
+            String q = sp.getString("q", "[]");
+            sp.edit().putString("q", "[]").apply();
+            return q;
+        }
+
+        @JavascriptInterface
+        public void pickFolder() {
+            runOnUiThread(() -> {
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_TREE); } catch (Exception e) { toast("Kan geen map kiezen"); }
+            });
+        }
+
+        @JavascriptInterface
+        public String folderName() { return folderLabel(); }
+
+        @JavascriptInterface
+        public void clearFolder() { getSharedPreferences("map", MODE_PRIVATE).edit().clear().apply(); }
+
+        @JavascriptInterface
+        public void scanFolder() { new Thread(MainActivity.this::scanFolderNow).start(); }
+
+        @JavascriptInterface
+        public String takeFolder() { String s = pendingFolder; pendingFolder = ""; return s; }
+
+        @JavascriptInterface
+        public void exSave(String name, String json) { getSharedPreferences("keys", MODE_PRIVATE).edit().putString(name, json).apply(); }
+
+        @JavascriptInterface
+        public boolean exHas(String name) { return !getSharedPreferences("keys", MODE_PRIVATE).getString(name, "").isEmpty(); }
+
+        @JavascriptInterface
+        public void exDel(String name) { getSharedPreferences("keys", MODE_PRIVATE).edit().remove(name).apply(); }
+
+        @JavascriptInterface
+        public void exFetch(String name) {
+            new Thread(() -> {
+                JSONObject res = new JSONObject();
+                try {
+                    res.put("n", name);
+                    JSONObject k = new JSONObject(getSharedPreferences("keys", MODE_PRIVATE).getString(name, "{}"));
+                    res.put("bal", Exchanges.fetch(name, k));
+                    res.put("ok", true);
+                } catch (Exception e) {
+                    try { res.put("ok", false); res.put("err", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                js("ex", res.toString());
+            }).start();
         }
 
         @JavascriptInterface
