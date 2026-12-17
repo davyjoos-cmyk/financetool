@@ -29,6 +29,8 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
   (past de saldo's aan), splitsen over categorieën, gedeelde kosten, zoeken en filteren.
   Import van rekeningafschriften als pdf (zoals BNP Paribas Fortis ze in de app geeft), CSV of JSON, met automatische categorieën via regels en
   controle op dubbele verrichtingen.
+- **Delen met** – kies in een andere app (bankapp, galerij, bestanden) ‘Delen’ →
+  Mijn financiën: een pdf-afschrift of CSV gaat naar de import, een foto wordt een bonnetje.
 - **Bonnetjes** – foto met de camera of uit de galerij. Met een Claude API-sleutel
   worden winkel, datum, totaal en artikelen automatisch ingevuld en verdeeld.
 - **Budget** – per categorie, met potjes die overschot of tekort meenemen, en een
