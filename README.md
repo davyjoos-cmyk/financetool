@@ -28,7 +28,7 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
 - **Verrichtingen** – uitgaven, inkomsten en overboekingen tussen eigen rekeningen
   (past de saldo's aan), splitsen over categorieën, gedeelde kosten, zoeken en filteren.
   Import van rekeningafschriften als pdf (BNP Paribas Fortis, Revolut…), Excel, CSV of JSON —
-  Revolut-exports worden herkend (geannuleerde en vreemde munten overgeslagen, kosten verrekend, opwaarderingen als overboeking), met automatische categorieën via regels en
+  Revolut-exports worden herkend, ook het geconsolideerde pdf-afschrift met keuze per rekening (geannuleerde en vreemde munten overgeslagen, kosten verrekend, opwaarderingen als overboeking), met automatische categorieën via regels en
   controle op dubbele verrichtingen.
 - **Delen met** – kies in een andere app (bankapp, galerij, bestanden) ‘Delen’ →
   Mijn financiën: een pdf-afschrift, Excel- of CSV-bestand gaat naar de import, een foto wordt een bonnetje.
