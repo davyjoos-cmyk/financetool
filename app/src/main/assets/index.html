@@ -342,7 +342,8 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
   <p class="mut" style="margin-top:0;font-size:14px">Een export van Delta (eToro), BUX, Revolut X, KuCoin, Finst, Keytrade of een ander platform (CSV, Excel, JSON of pdf). Een lijst met posities wordt overgenomen; een lijst met aankopen en verkopen wordt opgeteld tot posities.</p>
   <div class="form"><label>Naar rekening<select id="piAcc"></select></label><label>Bestand<input type="file" id="piFile" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label></div>
   <div id="piMap" hidden>
-   <div class="form" style="margin-top:10px"><label>Kolom symbool<select id="piS"></select></label><label>Kolom aantal<select id="piQ"></select></label><label>Kolom kostprijs<select id="piK"></select></label><label>Kolom koop/verkoop<select id="piT"></select></label></div>
+   <div class="form" style="margin-top:10px"><label>Kolom symbool<select id="piS"></select></label><label>Kolom aantal<select id="piQ"></select></label><label>Kolom kostprijs<select id="piK"></select></label><label>Kolom koop/verkoop<select id="piT"></select></label><label>Kolom datum<select id="piD"></select></label><label>Alleen vanaf datum<input type="date" id="piFrom"></label></div>
+   <p class="mut" style="font-size:13px;margin:6px 0 0">Komen je posities al uit Delta? Importeer dan bij de exchange alleen de transacties ná de laatste datum uit Delta, en kies ‘Aanvullen’.</p>
    <div class="scroll"><table class="pv" id="piPv"></table></div>
    <div class="form" style="margin-top:8px"><label>Bestaande posities<select id="piMode"><option value="r">Vervangen door deze</option><option value="a">Aanvullen</option></select></label></div>
   </div>
@@ -873,7 +874,7 @@ function accRow(x){const hh=HOLD_T.includes(x.t),hv=hh&&x.h&&x.h.length;
  return`<div class="row r-acc">${txt('acc',x,'n',isCx(x.t)?'Exchange of wallet':'Rekening')}${sel('acc',x,'t',TOPTS,'Soort')}${hv?`<span class="ro" id="av-${x.id}"></span>`:nr('acc',x,'s','Saldo')}${del('acc',x)}
   <div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:0"><span>Instelling</span><input list="dlI" style="width:170px;min-height:36px" aria-label="Instelling" data-k="acc" data-id="${x.id}" data-f="inst" value="${esc(x.inst||'')}" placeholder="bv. Keytrade Bank">
   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px;height:18px;min-height:18px;accent-color:var(--sky)" data-k="acc" data-id="${x.id}" data-f="ap" data-b="1"${x.ap||x.t==='Kindrekening'?' checked':''}${x.t==='Kindrekening'?' disabled':''}> Apart houden</label>
-  ${!hv&&(hh||x.t==='Pensioensparen')?`<span>Ingelegd</span><input class="num" inputmode="decimal" style="width:110px;min-height:36px" aria-label="Ingelegd bedrag" data-k="acc" data-id="${x.id}" data-f="in" data-n="1" value="${nv(x.in)}" placeholder="0">`:''}<span id="ar-${x.id}"></span></div>
+  ${!hv&&(hh||x.t==='Pensioensparen')?`<span>Ingelegd</span><input class="num" inputmode="decimal" style="width:110px;min-height:36px" aria-label="Ingelegd bedrag" data-k="acc" data-id="${x.id}" data-f="in" data-n="1" value="${nv(x.in)}" placeholder="0">`:''}<span id="ar-${x.id}"></span>${x.lt?`<span>Transacties t/m ${esc(new Date(x.lt).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'}))}</span>`:''}</div>
   ${hh?`<div class="hold"><div id="H-${x.id}">${holdRows(x)}</div><button class="add" data-hadd="${x.id}" style="margin-top:4px">+ ${isCx(x.t)?'Munt of EUR-saldo':'Positie of cash (EUR)'}</button></div>`:''}</div>`}
 function instGroups(){const g={};S.acc.forEach(a=>{const k=!own(a)?'~apart':(String(a.inst||'').trim()||'~geen');(g[k]=g[k]||[]).push(a)});
  return Object.entries(g).sort((a,b)=>a[0].startsWith('~')-b[0].startsWith('~')||(a[0]==='~apart')-(b[0]==='~apart')||sum(b[1],accVal)-sum(a[1],accVal))}
@@ -1165,36 +1166,41 @@ $('rxSync').onclick=async()=>{const b=$('rxSync');b.disabled=true;$('pxMsg').tex
 
 
 /* ---------- Delta (eToro) export ---------- */
-function deltaParse(rows){const hi=rows.findIndex(r=>r.some(c=>/^way$/i.test(String(c).trim()))&&r.some(c=>/^base amount$/i.test(String(c).trim())));if(hi<0)return null;
+function deltaParse(rows,fname){const pf=String(fname||'').replace(/\.[a-z]+$/i,'').replace(/delta|export|portfolio|transactions?|[_\-]+|\d{4}[-_]?\d{2}[-_]?\d{2}|\(\d+\)/gi,' ').replace(/\s+/g,' ').trim();const hi=rows.findIndex(r=>r.some(c=>/^way$/i.test(String(c).trim()))&&r.some(c=>/^base amount$/i.test(String(c).trim())));if(hi<0)return null;
  const H=rows[hi].map(x=>String(x).trim().toLowerCase()),ix=n=>H.indexOf(n);
  const iD=ix('date'),iW=ix('way'),iBA=ix('base amount'),iBC=ix('base currency (name)'),iBT=ix('base type'),iQA=ix('quote amount'),iQC=ix('quote currency'),iEx=ix('exchange'),iFr=ix('sent/received from'),iTo=ix('sent to'),iFA=ix('fee amount'),iFC=ix('fee currency (name)'),iBr=ix('broker');
  if(iW<0||iBA<0||iBC<0)return null;
  const R=rows.slice(hi+1).filter(r=>r.some(c=>String(c).trim())).sort((a,b)=>String(a[iD]||'')<String(b[iD]||'')?-1:1);
  const G={},nonEur=new Set();let skipped=0;
- const gName=r=>String((iEx>=0&&r[iEx])||(iBr>=0&&r[iBr])||'').trim()||'Wallet';
+ const gName=r=>String((iEx>=0&&r[iEx])||(iBr>=0&&r[iBr])||'').trim()||pf||'Wallet';const LD={};
  const pos=(g,c,type)=>{const grp=G[g]=G[g]||{name:g,types:{},P:{}};grp.types[type]=(grp.types[type]||0)+1;return grp.P[c]=grp.P[c]||{c,q:0,k:0}};
  const take=(p,q)=>{if(p.q>0){p.k-=p.k/p.q*Math.min(q,p.q)}p.q-=q;if(p.q<=1e-12){p.q=Math.max(p.q,0);if(p.q===0)p.k=0}};
  R.forEach(r=>{const w=String(r[iW]||'').toUpperCase().trim(),c=up(r[iBC]),type=String(iBT>=0?r[iBT]:'').toUpperCase()||'CRYPTO',q=Math.abs(+num(String(r[iBA]))||0),qa=iQA>=0?Math.abs(+num(String(r[iQA]))||0):0,qc=iQC>=0?up(r[iQC]):'';
   if(!c||!q||type==='FIAT'||w==='DIVIDEND'){skipped++;return}
   if(qa&&qc&&qc!=='EUR')nonEur.add(qc);
-  const g=gName(r);const fa=iFA>=0?Math.abs(+num(String(r[iFA]))||0):0,fc=iFC>=0?up(r[iFC]):'';
+  const g=gName(r);const dd=String(iD>=0?r[iD]:'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(dd)&&(!LD[g]||dd>LD[g]))LD[g]=dd;const fa=iFA>=0?Math.abs(+num(String(r[iFA]))||0):0,fc=iFC>=0?up(r[iFC]):'';
   if(w==='BUY'){const p=pos(g,c,type);p.q+=q;p.k+=qa;if(fa){if(fc===c)p.q-=fa;else p.k+=fa}}
   else if(w==='SELL'){const p=pos(g,c,type);take(p,q);if(fa&&fc===c)take(p,fa)}
   else if(w==='DEPOSIT'){const p=pos(g,c,type);p.q+=q;p.k+=qa}
   else if(w==='WITHDRAW'){const p=pos(g,c,type);take(p,q+(fa&&fc===c?fa:0))}
   else if(w==='TRANSFER'){const from=String(iFr>=0?r[iFr]:'').trim()||g,to=String(iTo>=0?r[iTo]:'').trim()||'Wallet';const a=pos(from,c,type);const k=a.q>0?a.k/a.q*Math.min(q,a.q):0;take(a,q);const b=pos(to,c,type);b.q+=q-(fa&&fc===c?fa:0);b.k+=k}
   else skipped++});
- const groups=Object.values(G).map(g=>({name:g.name,t:(g.types.STOCK||0)+(g.types.FUND||0)+(g.types.INDEX||0)>(g.types.CRYPTO||0)?'ETF / aandelen':/wallet|ledger|trezor|metamask|cold/i.test(g.name)?'Cold wallet':'Crypto',pos:Object.values(g.P).map(p=>({c:p.c,q:Math.round(p.q*1e8)/1e8,k:p.k>0.005?Math.round(p.k*100)/100:''})).filter(p=>p.q>1e-9)})).filter(g=>g.pos.length).sort((a,b)=>b.pos.length-a.pos.length);
+ const COLD=/wallet|ledger|trezor|metamask|cold|safepal|satoshi|exodus|trust|phantom|tangem|defi/i,STK=/bux|robinhood|mexem|etoro|degiro|keytrade|bolero|saxo|trade republic|lynx|interactive/i;
+ const groups=Object.values(G).map(g=>({name:g.name,ld:LD[g.name]||'',t:STK.test(g.name)&&!(g.types.CRYPTO>((g.types.STOCK||0)+(g.types.FUND||0)))?'ETF / aandelen':(g.types.STOCK||0)+(g.types.FUND||0)+(g.types.INDEX||0)>(g.types.CRYPTO||0)?'ETF / aandelen':COLD.test(g.name)?'Cold wallet':'Crypto',pos:Object.values(g.P).map(p=>({c:p.c,q:Math.round(p.q*1e8)/1e8,k:p.k>0.005?Math.round(p.k*100)/100:''})).filter(p=>p.q>1e-9)})).filter(g=>g.pos.length).sort((a,b)=>b.pos.length-a.pos.length);
  return{groups,skipped,nonEur:[...nonEur]}}
 function deltaShow(d){pi.delta=d;$('piMap').hidden=true;$('piAi').hidden=true;$('piGo').hidden=!d.groups.length;
- const accFor=g=>S.acc.find(a=>HOLD_T.includes(a.t)&&((a.inst||'')+' '+(a.n||'')).toLowerCase().includes(g.name.toLowerCase()));
- const box=document.createElement('div');box.id='dlBox';box.innerHTML=`<p style="font-size:14px;margin:10px 0 6px"><b>Delta-export herkend</b> — ${d.groups.length} platform${d.groups.length===1?'':'en'} of wallet${d.groups.length===1?'':'s'}. Elke groep gaat naar een rekening met dezelfde naam, of er wordt er een aangemaakt. Bestaande posities op die rekeningen worden vervangen.</p>`+
-  d.groups.map((g,i)=>{const a=accFor(g);return`<div class="card" style="padding:10px 12px;margin:8px 0"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-dlg="${i}" checked style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"><b>${esc(g.name)}</b> <span class="mut" style="font-size:13px">→ ${a?esc(a.n):'nieuwe '+esc(TLBL(g.t).toLowerCase())} · ${g.pos.length} posities</span></label><div class="mut" style="font-size:13px;margin-top:4px">${g.pos.slice(0,12).map(p=>`${esc(p.c)} ${esc(String(p.q).replace('.',','))}${p.k!==''?' ('+esc(f(p.k))+')':''}`).join(' · ')}${g.pos.length>12?' …':''}</div></div>`}).join('')+
+ const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const accFor=g=>S.acc.find(a=>HOLD_T.includes(a.t)&&(norm(a.inst).includes(norm(g.name))||norm(a.n).includes(norm(g.name))||(norm(g.name).includes(norm(a.inst))&&norm(a.inst).length>3)));
+ const opts=(g)=>{const a=accFor(g);return S.acc.filter(x=>HOLD_T.includes(x.t)).map(x=>`<option value="${esc(x.id)}"${a&&a.id===x.id?' selected':''}>${esc(x.n+(x.inst&&x.inst!==x.n?' · '+x.inst:''))}</option>`).join('')+['ETF / aandelen','Crypto','Cold wallet'].map(t=>`<option value="+${t}"${!a&&g.t===t?' selected':''}>+ nieuwe ${esc(TLBL(t).toLowerCase())} “${esc(g.name)}”</option>`).join('')};
+ const box=document.createElement('div');box.id='dlBox';box.innerHTML=`<p style="font-size:14px;margin:10px 0 6px"><b>Delta-export herkend</b> — ${d.groups.length} portefeuille${d.groups.length===1?'':'s'}. Kies per groep naar welke rekening de posities gaan; bestaande posities op die rekening worden vervangen.</p>`+
+  d.groups.map((g,i)=>`<div class="card" style="padding:10px 12px;margin:8px 0"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-dlg="${i}" checked style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"><b>${esc(g.name)}</b> <span class="mut" style="font-size:13px">${g.pos.length} posities${g.ld?' · laatste verrichting '+esc(new Date(g.ld).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'})):''}</span></label>
+   <select data-dlt="${i}" aria-label="Doelrekening voor ${esc(g.name)}" style="margin-top:6px">${opts(g)}</select>
+   <div class="mut" style="font-size:13px;margin-top:4px">${g.pos.slice(0,12).map(p=>`${esc(p.c)} ${esc(String(p.q).replace('.',','))}${p.k!==''?' ('+esc(f(p.k))+')':''}`).join(' · ')}${g.pos.length>12?' …':''}</div></div>`).join('')+
   (d.nonEur.length?`<p class="mut" style="font-size:13px">Let op: sommige aankopen staan in ${esc(d.nonEur.join(', '))}; die bedragen worden als euro overgenomen als kostprijs.</p>`:'')+(d.skipped?`<p class="mut" style="font-size:13px">${d.skipped} regels overgeslagen (fiat, dividend of onvolledig).</p>`:'');
  $('dlBox')?.remove();$('piMap').before(box);$('piMsg').textContent='Controleer en tik op Posities overnemen.'}
 function deltaApply(){const d=pi.delta,made=[];const before=JSON.parse(JSON.stringify(S.acc));
- d.groups.forEach((g,i)=>{if(!document.querySelector(`[data-dlg="${i}"]`)?.checked)return;let a=S.acc.find(x=>HOLD_T.includes(x.t)&&((x.inst||'')+' '+(x.n||'')).toLowerCase().includes(g.name.toLowerCase()));
-  if(!a){a={id:uid(),n:g.name,inst:g.name,t:g.t,s:0,h:[]};S.acc.push(a)}const old={};(a.h||[]).forEach(x=>old[up(x.c)]=x);
+ d.groups.forEach((g,i)=>{if(!document.querySelector(`[data-dlg="${i}"]`)?.checked)return;const tv=document.querySelector(`[data-dlt="${i}"]`)?.value||'';let a=S.acc.find(x=>x.id===tv);
+  if(!a){a={id:uid(),n:g.name,inst:g.name,t:tv.startsWith('+')?tv.slice(1):g.t,s:0,h:[]};S.acc.push(a)}if(g.ld)a.lt=g.ld;const old={};(a.h||[]).forEach(x=>old[up(x.c)]=x);
   const cash=(a.h||[]).filter(x=>up(x.c)==='EUR');a.h=[...g.pos.map(p=>({id:old[p.c]?.id||uid(),c:p.c,q:p.q,k:p.k!==''?p.k:(old[p.c]?.k??'')})),...cash];made.push(a.n)});
  mark('acc');fillPiAcc();rPx();uBel();$('dlBox')?.remove();$('piGo').hidden=true;$('piMsg').textContent=`Posities overgenomen in ${made.join(', ')}. Werk de koersen bij om de waarde te zien.`;pi=null;
  toast('Delta-posities overgenomen',()=>{S.acc=before;mark('acc');fillPiAcc();uBel()})}
@@ -1205,7 +1211,8 @@ function fillPiAcc(){const L=S.acc.filter(a=>HOLD_T.includes(a.t));const v=$('pi
 const piGuess=(H,re)=>Math.max(-1,H.findIndex(x=>re.test(String(x).toLowerCase())));
 function piSetup(rows,name){let hi=rows.findIndex(r=>r.filter(c=>/[a-z]/i.test(String(c))).length>=2);if(hi<0)hi=0;
  const H=rows[hi].map((x,i)=>String(x).trim()||'Kolom '+(i+1));pi={H,rows:rows.slice(hi+1).filter(r=>r.some(c=>String(c).trim())),name};
- const o=['<option value="-1">—</option>',...H.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['piS','piQ','piK','piT'].forEach(id=>$(id).innerHTML=o);
+ const o=['<option value="-1">—</option>',...H.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['piS','piQ','piK','piT','piD'].forEach(id=>$(id).innerHTML=o);
+ $('piD').value=piGuess(H,/(date|datum|time|tijd)/);{const a=S.acc.find(x=>x.id===$('piAcc').value);if(a?.lt&&+$('piT').value>=0){const d=pd(a.lt);d.setDate(d.getDate()+1);$('piFrom').value=ymd(d);$('piMode').value='a'}}
  $('piS').value=piGuess(H,/^(symbol|ticker|asset id|asset|munt|coin|currency|valuta|instrument|isin|pair|markt|product|name|naam|fonds)/);
  $('piQ').value=piGuess(H,/^(quantity|aantal|amount|balance|total|hoeveelheid|holding|units|stuks|filled amount|filled|trade quantity|qty)/);
  $('piK').value=piGuess(H,/(cost|kost|invested|ingelegd|aankoopwaarde|purchase value|book value|filled volume|trade amount|total value|totaal bedrag|transaction amount)/);
@@ -1213,21 +1220,21 @@ function piSetup(rows,name){let hi=rows.findIndex(r=>r.filter(c=>/[a-z]/i.test(S
  const pf=/bux/i.test(name)?'BUX':/kucoin/i.test(name)?'KuCoin':/finst/i.test(name)?'Finst':/revolut/i.test(name)?'Revolut X':/keytrade/i.test(name)?'Keytrade Bank':'';
  if(pf){const m=S.acc.find(a=>HOLD_T.includes(a.t)&&((a.inst||'')+(a.n||'')).toLowerCase().includes(pf.toLowerCase()));if(m)$('piAcc').value=m.id}
  $('piMap').hidden=false;$('piGo').hidden=false;$('piAi').hidden=!canAsk();piPreview()}
-function piAgg(){if(!pi)return[];if(pi.pos)return pi.pos;const g=id=>{const i=+$(id).value;return i};const iS=g('piS'),iQ=g('piQ'),iK=g('piK'),iT=g('piT');if(iS<0||iQ<0)return[];const P={};
- pi.rows.forEach(r=>{let c=up(r[iS]);if(!c)return;if(/[-\/]/.test(c)&&!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(c))c=c.split(/[-\/]/)[0];let q=Math.abs(+num(String(r[iQ]))||0),k=iK>=0?Math.abs(+num(String(r[iK]))||0):0;if(!q)return;
+function piAgg(){if(!pi)return[];if(pi.pos)return pi.pos;const g=id=>{const i=+$(id).value;return i};const iS=g('piS'),iQ=g('piQ'),iK=g('piK'),iT=g('piT');if(iS<0||iQ<0)return[];const P={};const iD=+$('piD').value,from=$('piFrom').value;let lt='';
+ pi.rows.forEach(r=>{let c=up(r[iS]);if(!c)return;if(iD>=0){const ds=String(r[iD]||'');const dd=/^\d{4}-\d{2}-\d{2}/.test(ds)?ds.slice(0,10):pDate(ds);if(from&&dd&&dd<from)return;if(dd&&dd>lt)lt=dd}if(/[-\/]/.test(c)&&!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(c))c=c.split(/[-\/]/)[0];let q=Math.abs(+num(String(r[iQ]))||0),k=iK>=0?Math.abs(+num(String(r[iK]))||0):0;if(!q)return;
   const t=iT>=0?String(r[iT]||'').toLowerCase():'';let sg=1,kc=1;
   if(t){if(/sell|verkoop|verkocht|sold|withdraw|opname|send|verzonden|uitgaand|out/.test(t)){sg=-1;kc=/sell|verkoop|verkocht|sold/.test(t)?-1:0}else if(/buy|koop|aankoop|bought|purchase/.test(t)){sg=1;kc=1}else if(/deposit|storting|receive|ontvangen|reward|staking|airdrop|dividend|interest|rente|bonus|in/.test(t)){sg=1;kc=0}else if(/fee|kosten/.test(t)){sg=-1;kc=0}}
   else{const raw=+num(String(r[iQ]))||0;if(raw<0)sg=-1}
-  const p=P[c]=P[c]||{c,q:0,k:0};p.q+=sg*q;p.k+=kc*k});
+  const p=P[c]=P[c]||{c,q:0,k:0};p.q+=sg*q;p.k+=kc*k});pi.lt=lt;
  return Object.values(P).map(p=>({c:p.c,q:Math.round(p.q*1e8)/1e8,k:p.k>0?Math.round(p.k*100)/100:''})).filter(p=>Math.abs(p.q)>1e-9)}
 function piPreview(){const P=piAgg();$('piPv').innerHTML='<tr><th>Symbool</th><th class="num">Aantal</th><th class="num">Kostprijs</th></tr>'+P.slice(0,40).map(p=>`<tr><td>${esc(p.c)}</td><td class="num">${esc(String(p.q).replace('.',','))}</td><td class="num">${p.k===''?'—':esc(f2(p.k))}</td></tr>`).join('')+(P.length>40?`<tr><td colspan="3" class="mut">… en ${P.length-40} meer</td></tr>`:'');$('piMsg').textContent=P.length?`${P.length} posities gevonden${pi.pos?' door Claude':''}. Controleer en neem over.`:'Kies de kolommen voor symbool en aantal.'}
-['piS','piQ','piK','piT'].forEach(id=>$(id).addEventListener('change',()=>{if(pi)pi.pos=null;piPreview()}));
+['piS','piQ','piK','piT','piD','piFrom'].forEach(id=>$(id).addEventListener('change',()=>{if(pi)pi.pos=null;if(id==='piFrom'&&$('piFrom').value)$('piMode').value='a';piPreview()}));
 $('piFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;$('piMap').hidden=true;$('piGo').hidden=true;$('piAi').hidden=true;$('piMsg').textContent='Bestand lezen…';
  try{let rows;if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const L=await pdfLines(await file.arrayBuffer());pi={H:[],rows:[],name:file.name,text:L.filter(l=>l!=='<<pagina>>').join('\n')};$('piMap').hidden=true;$('piAi').hidden=!canAsk();$('piMsg').textContent=canAsk()?'Een pdf met posities laat je best door Claude lezen.':'Een pdf met posities kan alleen Claude lezen'+(window.MF_APK?' (API-sleutel onder Instellingen).':'.');if(canAsk())piAi();return}
   if(/\.xlsx?$/i.test(file.name)||/spreadsheet|ms-excel/.test(file.type))rows=await xlsxRows(file);
   else{const t=(await file.text()).replace(/^\uFEFF/,'');const tt=t.trim();if(tt.startsWith('[')||tt.startsWith('{')){const j=JSON.parse(tt);const arr=Array.isArray(j)?j:(j.data||j.items||j.balances||j.positions||[]);const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];rows=[keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))]}else rows=parseCSV(t)}
   if(!rows||rows.length<2){$('piMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
-  $('dlBox')?.remove();const dl=deltaParse(rows);if(dl){pi={H:[],rows:[],name:file.name};deltaShow(dl);return}
+  $('dlBox')?.remove();const dl=deltaParse(rows,file.name);if(dl){pi={H:[],rows:[],name:file.name};deltaShow(dl);return}
   pi=null;piSetup(rows,file.name);pi.text=rows.slice(0,400).map(r=>r.join(' ; ')).join('\n')}
  catch(err){$('piMsg').textContent='Dit bestand kan niet gelezen worden.'}});
 async function piAi(){if(!pi?.text)return;$('piAi').disabled=true;$('piMsg').textContent='Claude leest het bestand…';
@@ -1244,7 +1251,7 @@ $('piGo').onclick=()=>{if(pi?.delta)return deltaApply();const P=piAgg();if(!P.le
  const before=JSON.parse(JSON.stringify(a.h||[]));const old={};(a.h||[]).forEach(x=>old[up(x.c)]=x);
  if($('piMode').value==='r')a.h=P.map(p=>({id:old[p.c]?.id||uid(),c:p.c,q:p.q,k:p.k!==''?p.k:(old[p.c]?.k??'')}));
  else{a.h=a.h||[];P.forEach(p=>{const o=a.h.find(x=>up(x.c)===p.c);if(o){o.q=Math.round(((+o.q||0)+p.q)*1e8)/1e8;if(p.k!=='')o.k=Math.round(((+o.k||0)+p.k)*100)/100}else a.h.push({id:uid(),c:p.c,q:p.q,k:p.k})})}
- mark('acc');fillPiAcc();$('piAcc').value=a.id;rPx();uBel();$('piMsg').textContent=`${P.length} posities overgenomen in ${a.n}. Werk de koersen bij om de waarde te zien.`;$('piMap').hidden=true;$('piGo').hidden=true;pi=null;
+ if(pi.lt&&(!a.lt||pi.lt>a.lt))a.lt=pi.lt;mark('acc');fillPiAcc();$('piAcc').value=a.id;rPx();uBel();$('piMsg').textContent=`${P.length} posities overgenomen in ${a.n}. Werk de koersen bij om de waarde te zien.`;$('piMap').hidden=true;$('piGo').hidden=true;pi=null;
  toast('Posities overgenomen',()=>{a.h=before;mark('acc');uBel()})};
 
 
