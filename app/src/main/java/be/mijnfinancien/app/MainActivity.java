@@ -1,6 +1,17 @@
 package be.mijnfinancien.app;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
+import android.os.Build;
+import android.provider.Settings;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -41,6 +52,24 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
+    private static final String ACTION_INSTALL = "be.mijnfinancien.app.INSTALL_STATUS";
+
+    private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context ctx, Intent intent) {
+            int st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) {
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { startActivity(confirm); } catch (Exception e) { js("error", "Bevestigen lukte niet"); }
+                }
+            } else if (st != PackageInstaller.STATUS_SUCCESS) {
+                String m = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                js("error", st == PackageInstaller.STATUS_FAILURE_ABORTED ? "Installatie geannuleerd" : (m != null ? m : "Installatie mislukt"));
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -58,6 +87,10 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(true);
 
         web.addJavascriptInterface(new Bridge(), "Android");
+
+        IntentFilter f = new IntentFilter(ACTION_INSTALL);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installReceiver, f);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -209,6 +242,80 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(installReceiver); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
+
+    private void js(String type, String msg) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.__upd&&window.__upd(" + JSONObject.quote(type) + "," + JSONObject.quote(msg == null ? "" : msg) + ")", null);
+        });
+    }
+
+    private void doUpdate(String apiUrl, String token) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(apiUrl).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("Accept", "application/octet-stream");
+            c.setRequestProperty("User-Agent", "MijnFinancien");
+            if (token != null && !token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
+            int code = c.getResponseCode();
+            int hops = 0;
+            while (code >= 300 && code < 400 && hops++ < 5) {
+                String loc = c.getHeaderField("Location");
+                c.disconnect();
+                if (loc == null) break;
+                c = (HttpURLConnection) new URL(loc).openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("User-Agent", "MijnFinancien");
+                code = c.getResponseCode();
+            }
+            if (code != 200) { js("error", "Downloaden mislukt (HTTP " + code + ")"); return; }
+            long total = c.getContentLengthLong();
+            File out = new File(getCacheDir(), "update.apk");
+            try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(out)) {
+                byte[] buf = new byte[16384];
+                long done = 0; int r, last = -1;
+                while ((r = in.read(buf)) > 0) {
+                    os.write(buf, 0, r);
+                    done += r;
+                    if (total > 0) {
+                        int pct = (int) (done * 100 / total);
+                        if (pct != last) { last = pct; js("progress", String.valueOf(pct)); }
+                    }
+                }
+            }
+            installApk(out);
+        } catch (Exception e) {
+            js("error", "Downloaden mislukt: " + e.getMessage());
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private void installApk(File apk) throws IOException {
+        PackageInstaller pi = getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(getPackageName());
+        int id = pi.createSession(params);
+        try (PackageInstaller.Session s = pi.openSession(id)) {
+            try (OutputStream os = s.openWrite("app", 0, apk.length()); InputStream in = new FileInputStream(apk)) {
+                byte[] buf = new byte[65536];
+                int r;
+                while ((r = in.read(buf)) > 0) os.write(buf, 0, r);
+                s.fsync(os);
+            }
+            Intent i = new Intent(ACTION_INSTALL).setPackage(getPackageName());
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent pend = PendingIntent.getBroadcast(this, id, i, flags);
+            s.commit(pend.getIntentSender());
+        }
+        js("installing", "");
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         web.onPause();
@@ -328,6 +435,39 @@ public class MainActivity extends Activity {
                 toast("Opslaan lukte niet");
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public int versionCode() {
+            try {
+                PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return (int) p.getLongVersionCode();
+            } catch (Exception e) { return 0; }
+        }
+
+        @JavascriptInterface
+        public String versionName() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public boolean canInstall() {
+            return getPackageManager().canRequestPackageInstalls();
+        }
+
+        @JavascriptInterface
+        public void openInstallSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) { toast("Open Instellingen → Apps → Mijn financiën → Onbekende apps installeren"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void installUpdate(String url, String token) {
+            if (url == null || !url.startsWith("https://api.github.com/")) { js("error", "Ongeldig downloadadres"); return; }
+            new Thread(() -> doUpdate(url, token)).start();
         }
 
         @JavascriptInterface

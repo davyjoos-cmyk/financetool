@@ -36,6 +36,8 @@ header{padding:20px 0 14px}
 .mon button{background:none;border:0;width:44px;height:44px;border-radius:8px;cursor:pointer;color:var(--sky);font-size:20px}
 .mon button:hover{background:var(--bg3)}
 #monLbl{min-width:9em;text-align:center;font-weight:600}
+.upd{background:var(--bg2);color:var(--sky);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer}
+.upd.new{background:var(--pink);border-color:var(--pink);color:#fff}
 #sync{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
 #sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sync,#a9c3dd)}
 nav{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -48,8 +50,11 @@ nav a[aria-current]{color:var(--ink);border-color:var(--pink)}
 <header class="wrap">
  <div class="top">
   <h1>Mijn financiën</h1>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <button id="upd" class="upd" hidden aria-label="Updates zoeken">Update</button>
   <div class="mon" role="group" aria-label="Maand kiezen">
    <button id="mPrev" aria-label="Vorige maand">‹</button><span id="monLbl"></span><button id="mNext" aria-label="Volgende maand">›</button>
+  </div>
   </div>
  </div>
  <div id="sync" role="status">Laden…</div>
@@ -360,6 +365,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
 textarea{width:100%;min-height:100px;font:14px/1.4 ui-monospace,monospace;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;background:#fff;color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px #0008;max-width:calc(100% - 32px)}
 #toast button{background:none;border:0;color:#0a5bd8;font-weight:700;min-height:36px;cursor:pointer}
+#updSheet{position:fixed;inset:0;z-index:19;background:#0a2540f2;display:grid;place-items:center;padding:24px}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px}
 .lk{width:min(340px,100%);text-align:center}.lk input{text-align:center;font-size:24px;letter-spacing:.4em;margin-top:12px}
 .fx{grid-column:1/-1;display:grid;gap:6px}
@@ -379,6 +385,13 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
    <div class="btns"><button class="btn" id="bJson">Back-up downloaden</button><button class="btn ghost" id="bCsv">Verrichtingen als CSV</button><button class="btn ghost" id="bXlsx">Alles naar Excel</button><button class="btn ghost" id="bCopy">Kopieer back-up</button></div>
    <textarea id="io" placeholder="Plak hier een back-up en tik op ‘Back-up laden’" aria-label="Back-up"></textarea>
    <div class="btns"><button class="btn ghost" id="bLoad">Back-up laden</button><label class="btn ghost" for="bFile" style="display:inline-flex;align-items:center">Back-up uit bestand</label><input type="file" id="bFile" accept=".json,application/json" hidden></div>
+  </div>
+  <div class="card" id="updCard" hidden>
+   <h3>Updates</h3>
+   <p class="mut" style="margin-top:0">De knop ‘Update’ bovenaan zoekt nieuwe versies op GitHub en installeert ze. Omdat de repository privé is, heeft de app een GitHub-token nodig met alleen leesrechten: github.com → Settings → Developer settings → Fine-grained tokens → Generate new token → Repository access: alleen <b>financetool</b> → Permissions: Contents <b>Read-only</b>.</p>
+   <div class="form"><label>GitHub-token<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label></div>
+   <div class="btns"><button class="btn ghost" id="ghSave">Opslaan</button><button class="btn ghost" id="ghCheck">Nu controleren</button><button class="btn warn" id="ghDel">Token verwijderen</button></div>
+   <p class="mut" id="verTxt" style="font-size:13px;margin-bottom:0"></p>
   </div>
   <div class="card" id="apiCard" hidden>
    <h3>Bonnetjes automatisch lezen</h3>
@@ -412,6 +425,7 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
 </section>
 </main>
 <footer class="wrap">Geen financieel advies — een rekenhulp voor je eigen overzicht.</footer>
+<div id="updSheet" hidden><div class="lk" style="text-align:left"><h2 id="usT">Update</h2><p id="usB" class="mut"></p><div class="bar" id="usBar" hidden style="height:10px"><i id="usP" style="width:0;background:var(--sky)"></i></div><div class="btns" id="usBtns"></div></div></div>
 <div id="lock" hidden><div class="lk"><h2>Mijn financiën</h2><p class="mut" id="lkMsg">Voer je pincode in</p><input id="lkIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Pincode"><div class="btns" style="justify-content:center"><button class="btn" id="lkGo">Ontgrendelen</button></div><button class="btn ghost" id="lkRec" style="margin-top:18px">Pincode vergeten? Herstelcode gebruiken</button></div></div>
 <div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">Ongedaan maken</button></div>
 
@@ -1058,6 +1072,35 @@ async function geckoPx(cs){if(!cs.length){$('pxMsg').textContent='Voeg eerst mun
   mark('px');rVermogen();$('pxMsg').textContent=`${n} van ${cs.length} koersen bijgewerkt via CoinGecko.`}
  catch(e){$('pxMsg').textContent='Ophalen lukte niet — controleer je internetverbinding.'}b.disabled=false}
 if(window.MF_APK){$('pxFetch').hidden=false;$('apiCard').hidden=false}
+
+/* ---------- app-updates (Android) ---------- */
+const REPO='davyjoos-cmyk/financetool';
+const ghTok=()=>{try{return localStorage.getItem('mf-gh-token')||''}catch(e){return''}};
+let upd=null;
+const AV=()=>{try{return{c:+window.Android.versionCode()||0,n:String(window.Android.versionName()||'')}}catch(e){return{c:0,n:''}}};
+function sheet(t,b,btns,bar){$('usT').textContent=t;$('usB').innerHTML=b;$('usBar').hidden=!bar;$('usBtns').innerHTML=btns.map(([id,l,c])=>`<button class="btn ${c||''}" data-us="${id}">${l}</button>`).join('');$('updSheet').hidden=false}
+const closeSheet=()=>{$('updSheet').hidden=true};
+async function checkUpd(manual){const b=$('upd');if(manual){b.textContent='Zoeken…';b.disabled=true}
+ try{const tok=ghTok();const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json',...(tok?{Authorization:'Bearer '+tok}:{})}});
+  if(r.status===404||r.status===401||r.status===403){upd=null;b.classList.remove('new');b.textContent='Update';if(manual)sheet('Geen toegang tot updates',tok?'Het GitHub-token werkt niet (meer). Maak een nieuw token met leesrechten op <b>financetool</b> en vul het in onder Instellingen → Updates.':'De repository is privé. Vul eenmalig een GitHub-token in onder Instellingen → Updates.',[['set','Naar instellingen'],['close','Sluiten','ghost']]);return}
+  const j=await r.json();const n=parseInt(String(j.tag_name||'').split('.').pop())||0;const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
+  upd={n,tag:String(j.tag_name||''),url:a?.url||'',size:a?.size||0,body:String(j.body||'')};try{localStorage.setItem('mf-upd-checked',today())}catch(e){}
+  const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'} · nieuwste op GitHub: ${upd.tag}`;
+  if(n>v.c&&a){b.classList.add('new');b.textContent='Update '+upd.tag;if(manual)askInstall()}else{b.classList.remove('new');b.textContent='Update';if(manual)toast(`Je hebt de nieuwste versie (${v.n})`)}
+ }catch(e){if(manual)toast('Zoeken lukte niet — ben je online?')}finally{b.disabled=false}}
+function askInstall(){if(!upd)return;sheet(`Versie ${esc(upd.tag)} installeren?`,`${esc(upd.body)}<br><br>Grootte ${Math.max(1,Math.round(upd.size/1024))} kB. Je gegevens blijven behouden.`,[['go','Installeren'],['close','Later','ghost']])}
+function startInstall(){let ok=true;try{ok=!!window.Android.canInstall()}catch(e){}
+ if(!ok){sheet('Toestemming nodig','Sta eenmalig toe dat <b>Mijn financiën</b> apps mag installeren. Zet de schakelaar aan, kom terug en tik nogmaals op Installeren.',[['perm','Naar instellingen'],['go','Installeren'],['close','Later','ghost']]);return}
+ sheet(`Versie ${esc(upd.tag)} downloaden`,'Even geduld…',[],true);$('usP').style.width='0%';window.Android.installUpdate(upd.url,ghTok())}
+window.__upd=(type,msg)=>{if(type==='progress'){$('usP').style.width=Math.max(2,+msg||0)+'%';$('usB').textContent=`Downloaden… ${Math.round(+msg||0)}%`}
+ else if(type==='installing')sheet('Installeren','Android vraagt je zo om de update te bevestigen. De app sluit en start opnieuw in de nieuwe versie.',[['close','Sluiten','ghost']]);
+ else if(type==='error')sheet('Update mislukt',esc(msg||'Onbekende fout'),[['go','Opnieuw proberen'],['close','Sluiten','ghost']])};
+$('usBtns').addEventListener('click',e=>{const a=e.target.dataset.us;if(a==='close')closeSheet();if(a==='go')startInstall();if(a==='perm'){try{window.Android.openInstallSettings()}catch(_){}}if(a==='set'){closeSheet();location.hash='instellingen'}});
+$('upd').onclick=()=>{if(upd&&upd.n>AV().c&&upd.url)askInstall();else checkUpd(true)};
+$('ghSave').onclick=()=>{const v=$('ghTok').value.trim();if(!/^(github_pat_|ghp_)/.test(v)){toast('Dat lijkt geen GitHub-token');return}try{localStorage.setItem('mf-gh-token',v)}catch(e){}$('ghTok').value='';toast('Token opgeslagen op dit toestel');checkUpd(true)};
+$('ghDel').onclick=()=>{try{localStorage.removeItem('mf-gh-token')}catch(e){}toast('Token verwijderd')};
+$('ghCheck').onclick=()=>checkUpd(true);
+if(window.MF_APK&&window.Android){$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
 $('apiSave').onclick=()=>{const v=$('apiKey').value.trim();if(!/^sk-ant-/.test(v)){toast('Dat lijkt geen Claude API-sleutel');return}try{localStorage.setItem('mf-api-key',v)}catch(e){}$('apiKey').value='';toast('Sleutel opgeslagen op dit toestel');refreshCaps()};
 $('apiDel').onclick=()=>{try{localStorage.removeItem('mf-api-key')}catch(e){}toast('Sleutel verwijderd');refreshCaps()};
 $('bFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('io').value=await f.text();$('bLoad').click()});

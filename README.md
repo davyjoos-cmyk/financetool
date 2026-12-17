@@ -10,8 +10,21 @@ De app is een WebView-omhulsel rond dezelfde pagina als de webversie in Claude.
 2. Open het bestand. Sta "Installeren uit onbekende bronnen" toe voor je browser of
    bestandsbeheerder als Android daarom vraagt.
 
-Een nieuwere versie installeer je op dezelfde manier: ze wordt bijgewerkt over de
-oude heen en je gegevens blijven behouden.
+## Updaten
+
+Tik in de app bovenaan op **Update**. De app zoekt de nieuwste release op GitHub,
+downloadt ze en laat Android de update installeren; je gegevens blijven behouden.
+Staat er een nieuwe versie klaar, dan kleurt de knop roze met het versienummer.
+
+Eenmalig nodig, omdat de repository privé is:
+1. Maak op github.com een token: Settings → Developer settings → Fine-grained tokens →
+   Generate new token → Repository access: alleen `financetool` → Permissions:
+   Contents **Read-only**.
+2. Vul het in de app in onder Instellingen → Updates.
+3. Bij de eerste update vraagt Android om toe te staan dat Mijn financiën apps mag
+   installeren.
+
+Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
 
 ## Wat de app kan
 
