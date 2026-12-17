@@ -1,0 +1,46 @@
+name: APK bouwen
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ondertekensleutel klaarzetten
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Secret KEYSTORE_B64 ontbreekt (Settings → Secrets and variables → Actions)"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > app/release.keystore
+      - name: APK bouwen
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          mv app/build/outputs/apk/release/app-release.apk mijn-financien.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mijn-financien-apk
+          path: mijn-financien.apk
+      - name: Release met APK
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Mijn financiën ${{ github.run_number }}
+          body: Download mijn-financien.apk hieronder en open het bestand op je gsm om te installeren of bij te werken.
+          files: mijn-financien.apk
+          make_latest: true

@@ -1,0 +1,478 @@
+package be.mijnfinancien.app;
+
+import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
+import android.os.Build;
+import android.provider.Settings;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+public class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String START = "https://" + HOST + "/index.html";
+    private static final int REQ_FILE = 1;
+    private static final int REQ_CAM = 2;
+
+    private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+    private Uri camUri;
+    private static final String ACTION_INSTALL = "be.mijnfinancien.app.INSTALL_STATUS";
+
+    private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context ctx, Intent intent) {
+            int st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) {
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { startActivity(confirm); } catch (Exception e) { js("error", "Bevestigen lukte niet"); }
+                }
+            } else if (st != PackageInstaller.STATUS_SUCCESS) {
+                String m = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                js("error", st == PackageInstaller.STATUS_FAILURE_ABORTED ? "Installatie geannuleerd" : (m != null ? m : "Installatie mislukt"));
+            }
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF0A2540);
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(true);
+
+        web.addJavascriptInterface(new Bridge(), "Android");
+
+        IntentFilter f = new IntentFilter(ACTION_INSTALL);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installReceiver, f);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!HOST.equals(u.getHost())) return null;
+                String path = u.getPath();
+                if (path == null || path.isEmpty() || path.equals("/")) path = "/index.html";
+                try {
+                    if (path.startsWith("/_blob/")) {
+                        File f = new File(blobDir(), clean(path.substring(7)));
+                        if (!f.isFile()) return notFound();
+                        return new WebResourceResponse(mime(f.getName()), null, new FileInputStream(f));
+                    }
+                    InputStream in = getAssets().open(path.substring(1));
+                    String m = mime(path);
+                    return new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("javascript") || m.endsWith("json") ? "UTF-8" : null, in);
+                } catch (IOException e) {
+                    return notFound();
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) {
+                    String p = u.getPath();
+                    if (p != null && p.startsWith("/_blob/")) {
+                        openBlob(p.substring(7));
+                        return true;
+                    }
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (ActivityNotFoundException e) {
+                    toast("Geen app gevonden om deze link te openen");
+                }
+                return true;
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                String[] accept = params.getAcceptTypes();
+                List<String> mimes = new ArrayList<>();
+                boolean onlyImages = true, anyExt = false;
+                if (accept != null) {
+                    for (String a : accept) {
+                        if (a == null) continue;
+                        for (String t : a.split(",")) {
+                            t = t.trim().toLowerCase(Locale.ROOT);
+                            if (t.isEmpty()) continue;
+                            if (t.startsWith(".")) { anyExt = true; onlyImages = false; continue; }
+                            mimes.add(t);
+                            if (!t.startsWith("image/")) onlyImages = false;
+                        }
+                    }
+                }
+                if (mimes.isEmpty() && !anyExt) onlyImages = false;
+
+                if (params.isCaptureEnabled() && onlyImages && startCamera()) return true;
+
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                if (anyExt || mimes.isEmpty()) {
+                    i.setType("*/*");
+                } else if (mimes.size() == 1) {
+                    i.setType(mimes.get(0));
+                } else {
+                    i.setType("*/*");
+                    i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+                }
+                try {
+                    startActivityForResult(i, REQ_FILE);
+                } catch (ActivityNotFoundException e) {
+                    fileCb.onReceiveValue(null);
+                    fileCb = null;
+                    toast("Geen app gevonden om een bestand te kiezen");
+                }
+                return true;
+            }
+        });
+
+        if (state != null) web.restoreState(state);
+        else web.loadUrl(START);
+    }
+
+    private boolean startCamera() {
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Images.Media.DISPLAY_NAME, "bon_" + System.currentTimeMillis() + ".jpg");
+            cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Mijn financien");
+            camUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            if (camUri == null) return false;
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(i, REQ_CAM);
+            return true;
+        } catch (Exception e) {
+            if (camUri != null) {
+                try { getContentResolver().delete(camUri, null, null); } catch (Exception ignored) { }
+                camUri = null;
+            }
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (fileCb == null) return;
+        Uri[] result = null;
+        if (res == RESULT_OK) {
+            if (req == REQ_CAM && camUri != null) {
+                result = new Uri[]{camUri};
+            } else if (req == REQ_FILE && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    result = new Uri[n];
+                    for (int k = 0; k < n; k++) result[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data.getData() != null) {
+                    result = new Uri[]{data.getData()};
+                }
+            }
+        } else if (req == REQ_CAM && camUri != null) {
+            try { getContentResolver().delete(camUri, null, null); } catch (Exception ignored) { }
+        }
+        if (req == REQ_CAM) camUri = null;
+        fileCb.onReceiveValue(result);
+        fileCb = null;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(installReceiver); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
+
+    private void js(String type, String msg) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.__upd&&window.__upd(" + JSONObject.quote(type) + "," + JSONObject.quote(msg == null ? "" : msg) + ")", null);
+        });
+    }
+
+    private void doUpdate(String apiUrl, String token) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(apiUrl).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("Accept", "application/octet-stream");
+            c.setRequestProperty("User-Agent", "MijnFinancien");
+            if (token != null && !token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
+            int code = c.getResponseCode();
+            int hops = 0;
+            while (code >= 300 && code < 400 && hops++ < 5) {
+                String loc = c.getHeaderField("Location");
+                c.disconnect();
+                if (loc == null) break;
+                c = (HttpURLConnection) new URL(loc).openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("User-Agent", "MijnFinancien");
+                code = c.getResponseCode();
+            }
+            if (code != 200) { js("error", "Downloaden mislukt (HTTP " + code + ")"); return; }
+            long total = c.getContentLengthLong();
+            File out = new File(getCacheDir(), "update.apk");
+            try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(out)) {
+                byte[] buf = new byte[16384];
+                long done = 0; int r, last = -1;
+                while ((r = in.read(buf)) > 0) {
+                    os.write(buf, 0, r);
+                    done += r;
+                    if (total > 0) {
+                        int pct = (int) (done * 100 / total);
+                        if (pct != last) { last = pct; js("progress", String.valueOf(pct)); }
+                    }
+                }
+            }
+            installApk(out);
+        } catch (Exception e) {
+            js("error", "Downloaden mislukt: " + e.getMessage());
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private void installApk(File apk) throws IOException {
+        PackageInstaller pi = getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(getPackageName());
+        int id = pi.createSession(params);
+        try (PackageInstaller.Session s = pi.openSession(id)) {
+            try (OutputStream os = s.openWrite("app", 0, apk.length()); InputStream in = new FileInputStream(apk)) {
+                byte[] buf = new byte[65536];
+                int r;
+                while ((r = in.read(buf)) > 0) os.write(buf, 0, r);
+                s.fsync(os);
+            }
+            Intent i = new Intent(ACTION_INSTALL).setPackage(getPackageName());
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent pend = PendingIntent.getBroadcast(this, id, i, flags);
+            s.commit(pend.getIntentSender());
+        }
+        js("installing", "");
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        web.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    private File blobDir() {
+        File d = new File(getFilesDir(), "blobs");
+        if (!d.isDirectory()) d.mkdirs();
+        return d;
+    }
+
+    private static String clean(String id) {
+        return id.replaceAll("[^A-Za-z0-9._-]", "");
+    }
+
+    private static String mime(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        HashMap<String, String> m = new HashMap<>();
+        m.put("html", "text/html"); m.put("js", "application/javascript"); m.put("css", "text/css");
+        m.put("json", "application/json"); m.put("svg", "image/svg+xml"); m.put("png", "image/png");
+        m.put("jpg", "image/jpeg"); m.put("jpeg", "image/jpeg"); m.put("webp", "image/webp");
+        m.put("gif", "image/gif"); m.put("pdf", "application/pdf"); m.put("csv", "text/csv");
+        m.put("ics", "text/calendar"); m.put("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        m.put("txt", "text/plain");
+        int dot = n.lastIndexOf('.');
+        String ext = dot >= 0 ? n.substring(dot + 1) : "";
+        String r = m.get(ext);
+        return r != null ? r : "application/octet-stream";
+    }
+
+    private static String extFor(String mime) {
+        if (mime == null) return ".bin";
+        switch (mime) {
+            case "image/jpeg": return ".jpg";
+            case "image/png": return ".png";
+            case "image/webp": return ".webp";
+            case "image/gif": return ".gif";
+            case "application/pdf": return ".pdf";
+            default: return ".bin";
+        }
+    }
+
+    private WebResourceResponse notFound() {
+        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    private void toast(String msg) {
+        runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+    }
+
+    private Uri writeDownload(String name, String type, byte[] bytes) throws IOException {
+        ContentValues cv = new ContentValues();
+        cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+        cv.put(MediaStore.Downloads.MIME_TYPE, type);
+        cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Mijn financien");
+        Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+        if (u == null) throw new IOException("insert failed");
+        try (OutputStream os = getContentResolver().openOutputStream(u)) {
+            if (os == null) throw new IOException("no stream");
+            os.write(bytes);
+        }
+        return u;
+    }
+
+    private void openBlob(String rawId) {
+        String id = clean(rawId);
+        File f = new File(blobDir(), id);
+        if (!f.isFile()) { toast("Bestand niet gevonden"); return; }
+        try {
+            byte[] bytes = new byte[(int) f.length()];
+            try (FileInputStream in = new FileInputStream(f)) {
+                int off = 0, r;
+                while (off < bytes.length && (r = in.read(bytes, off, bytes.length - off)) > 0) off += r;
+            }
+            String type = mime(id);
+            Uri u = writeDownload("bestand_" + id, type, bytes);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(u, type);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            toast("Geen app gevonden om dit bestand te openen");
+        } catch (IOException e) {
+            toast("Openen lukte niet");
+        }
+    }
+
+    private class Bridge {
+        @JavascriptInterface
+        public String saveBlob(String b64, String type) {
+            try {
+                byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                String id = UUID.randomUUID().toString().replace("-", "") + extFor(type);
+                try (FileOutputStream os = new FileOutputStream(new File(blobDir(), id))) {
+                    os.write(d);
+                }
+                return id;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean saveFile(String name, String type, String b64) {
+            try {
+                String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                writeDownload(safe, type == null || type.isEmpty() ? mime(safe) : type, Base64.decode(b64, Base64.DEFAULT));
+                toast("Opgeslagen in Downloads/Mijn financien: " + safe);
+                return true;
+            } catch (Exception e) {
+                toast("Opslaan lukte niet");
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public int versionCode() {
+            try {
+                PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return (int) p.getLongVersionCode();
+            } catch (Exception e) { return 0; }
+        }
+
+        @JavascriptInterface
+        public String versionName() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public boolean canInstall() {
+            return getPackageManager().canRequestPackageInstalls();
+        }
+
+        @JavascriptInterface
+        public void openInstallSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) { toast("Open Instellingen → Apps → Mijn financiën → Onbekende apps installeren"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void installUpdate(String url, String token) {
+            if (url == null || !url.startsWith("https://api.github.com/")) { js("error", "Ongeldig downloadadres"); return; }
+            new Thread(() -> doUpdate(url, token)).start();
+        }
+
+        @JavascriptInterface
+        public void openBlob(String id) {
+            runOnUiThread(() -> MainActivity.this.openBlob(id));
+        }
+    }
+}
