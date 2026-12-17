@@ -2,6 +2,8 @@ name: APK bouwen
 
 on:
   push:
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 permissions:

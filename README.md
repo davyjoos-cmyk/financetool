@@ -1,44 +1,85 @@
-# Mijn financiën – Android-app
+# Mijn financiën
 
-Android-versie van de webapp "Mijn financiën". De app draait volledig op je toestel
-(WebView) en bewaart je gegevens lokaal.
+Persoonlijke financiële app voor Android: budget, verrichtingen, bonnetjes,
+abonnementen, doelen, schulden, crypto en vermogen, allemaal op je eigen toestel.
+De app is een WebView-omhulsel rond dezelfde pagina als de webversie in Claude.
 
-## APK bouwen met GitHub (gratis, zonder Android Studio)
+## Installeren
 
-1. Maak op github.com een nieuwe **privé** repository, bv. `mijn-financien-apk`.
-2. Zet de inhoud van deze map erin:
-   ```
-   git init
-   git add .
-   git commit -m "Mijn financiën Android"
-   git branch -M main
-   git remote add origin https://github.com/<jouw-naam>/mijn-financien-apk.git
-   git push -u origin main
-   ```
-3. Open het tabblad **Actions**. De workflow "APK bouwen" start vanzelf (± 3–5 minuten).
-4. Open **Releases** (rechts op de repo-pagina) en download `mijn-financien.apk`. (Of: Actions → run → artifact **mijn-financien-apk**.)
-5. Zet de APK op je gsm en open hem. Sta "Installeren uit onbekende bronnen" toe als
-   Android daarom vraagt.
+1. Open op je gsm **[Releases](../../releases/latest)** en download `mijn-financien.apk`.
+2. Open het bestand. Sta "Installeren uit onbekende bronnen" toe voor je browser of
+   bestandsbeheerder als Android daarom vraagt.
 
-Een update bouwen: vervang `app/src/main/assets/index.html`, verhoog `versionCode`
-in `app/build.gradle` en push opnieuw. Omdat elke build met dezelfde sleutel
-(`app/release.keystore`) ondertekend is, installeert een nieuwe APK als update en blijven
-je gegevens behouden. Houd de repository privé: die sleutel hoort bij jou.
+Een nieuwere versie installeer je op dezelfde manier: ze wordt bijgewerkt over de
+oude heen en je gegevens blijven behouden.
 
-## Wat werkt anders dan in Claude
+## Wat de app kan
 
-| Functie | In Claude | In de Android-app |
+- **Overzicht** – wat je deze maand overhoudt, kerncijfers, signalen (boven budget,
+  budget per dag, aflopende contracten, wie wie wat verschuldigd is), komende betalingen.
+- **Verrichtingen** – uitgaven, inkomsten en overboekingen tussen eigen rekeningen
+  (past de saldo's aan), splitsen over categorieën, gedeelde kosten, zoeken en filteren.
+  Import van CSV of JSON uit je bankapp, met automatische categorieën via regels.
+- **Bonnetjes** – foto met de camera of uit de galerij. Met een Claude API-sleutel
+  worden winkel, datum, totaal en artikelen automatisch ingevuld en verdeeld.
+- **Budget** – per categorie, met potjes die overschot of tekort meenemen, en een
+  maand die op je loondag kan beginnen.
+- **Cashflow** – verwacht saldo tot 6 maanden vooruit, met scenario's.
+- **Abonnementen** – betaalkalender, herkenning van terugkerende betalingen,
+  export naar je agenda (.ics) met herinnering.
+- **Doelen** – streefbedrag en -datum, benodigde inleg per maand, storten.
+- **Schulden** – einddatum en rente per lening, lawine- en sneeuwbalmethode vergelijken.
+- **Vermogen** – rekeningen, beleggingen met rendement, crypto per exchange met
+  koersen via CoinGecko, maandelijkse momentopnames.
+- **Analyse** – uitgaven per categorie, verloop, grootste posten, overzicht per maand.
+- **Gedeeld** – kosten delen met partner of huisgenoot en verrekenen.
+- **Archief** – garanties, polissen en contracten met einddatum en bestand.
+- **Prognose** – groei van je inleg en de 4%-vuistregel.
+- **Instellingen** – back-up (JSON), export naar CSV en Excel, pincode met herstelcode,
+  regels voor categorieën.
+
+## Gegevens en privacy
+
+- Alles staat **alleen op je toestel**. Er is geen server en geen account.
+- Als je de app verwijdert, zijn je gegevens weg. Maak geregeld een back-up via
+  Instellingen → Back-up downloaden. Android neemt app-gegevens normaal ook mee in je
+  Google-back-up.
+- Exports komen in `Downloads/Mijn financien`, camerafoto's van bonnetjes ook in
+  `Afbeeldingen/Mijn financien`.
+- De API-sleutel voor bonnetjes blijft op het toestel en zit niet in je back-up.
+  Bonnetjes worden dan naar de Claude API gestuurd; elke scan kost een paar eurocent.
+- Koersen worden opgehaald bij CoinGecko (alleen de muntsymbolen worden verstuurd).
+
+## Overzetten vanuit de webversie in Claude
+
+In Claude → Instellingen → **Back-up downloaden**, dan in de app →
+Instellingen → **Back-up uit bestand**.
+
+## Verschil met de webversie
+
+| | Webversie in Claude | Android-app |
 |---|---|---|
-| Opslag | In je Claude-account, op alle toestellen | Alleen op dit toestel |
-| Bonnetjes lezen | Via je Claude-abonnement | Met je eigen API-sleutel (Instellingen), anders handmatig |
-| Bonfoto's en documenten | In Claude | In de app; ‘Bestand openen’ zet een kopie in Downloads |
-| Cryptokoersen | Claude zoekt op het web | Rechtstreeks via CoinGecko |
-| Back-up, CSV, Excel, agenda | Download | Opgeslagen in Downloads/Mijn financien |
-| Camera | Via Claude | Via je camera-app; foto's komen ook in Afbeeldingen/Mijn financien |
+| Opslag | Je Claude-account, op al je toestellen | Alleen dit toestel |
+| Bonnetjes lezen | Inbegrepen | Met eigen API-sleutel |
+| Bestanden | In Claude | In de app, ‘openen’ zet een kopie in Downloads |
+| Koersen | Claude zoekt op het web | CoinGecko |
 
-**Belangrijk:** als je de app verwijdert, verdwijnen je gegevens. Maak geregeld een
-back-up (Instellingen → Back-up downloaden). Android neemt app-gegevens normaal ook mee
-in je Google-back-up.
+## Bouwen
 
-Overzetten van Claude naar de app: in Claude → Instellingen → Back-up downloaden, dan in
-de app → Instellingen → Back-up uit bestand.
+Elke push naar `main` (behalve wijzigingen aan `.md`-bestanden) bouwt via GitHub
+Actions een ondertekende APK en zet die als nieuwe release online. Het versienummer
+volgt het runnummer, dus elke build installeert als update.
+
+Opbouw van het project:
+
+```
+app/src/main/assets/index.html   de app zelf (zelfde pagina als de webversie)
+app/src/main/assets/shim.js      koppeling naar Android: opslag, downloads, bonnetjes
+app/src/main/java/.../MainActivity.java   WebView, camera, bestanden, Downloads
+app/release.keystore             ondertekensleutel – houd de repository privé
+.github/workflows/build.yml      bouwen en releasen
+```
+
+Een nieuwe versie van de pagina: vervang `app/src/main/assets/index.html` en zorg dat
+de regel `<script src="shim.js"></script>` direct na `<meta charset="utf-8">` blijft staan.
+Lokaal bouwen kan met Android Studio of `./gradlew assembleRelease` (JDK 17, Android SDK 35).
