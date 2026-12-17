@@ -1208,6 +1208,7 @@ $('rxSync').onclick=async()=>{const b=$('rxSync');b.disabled=true;$('pxMsg').tex
 
 
 /* ---------- Delta (eToro) export ---------- */
+const dClean=s=>up(String(s||'').replace(/\s*\([^)]*\)\s*$/,''));
 function deltaParse(rows,fname){const pf=String(fname||'').replace(/\.[a-z]+$/i,'').replace(/delta|export|portfolio|transactions?|[_\-]+|\d{4}[-_]?\d{2}[-_]?\d{2}|\(\d+\)/gi,' ').replace(/\s+/g,' ').trim();const hi=rows.findIndex(r=>r.some(c=>/^way$/i.test(String(c).trim()))&&r.some(c=>/^base amount$/i.test(String(c).trim())));if(hi<0)return null;
  const H=rows[hi].map(x=>String(x).trim().toLowerCase()),ix=n=>H.indexOf(n);
  const iD=ix('date'),iW=ix('way'),iBA=ix('base amount'),iBC=ix('base currency (name)'),iBT=ix('base type'),iQA=ix('quote amount'),iQC=ix('quote currency'),iEx=ix('exchange'),iFr=ix('sent/received from'),iTo=ix('sent to'),iFA=ix('fee amount'),iFC=ix('fee currency (name)'),iBr=ix('broker');
@@ -1217,12 +1218,12 @@ function deltaParse(rows,fname){const pf=String(fname||'').replace(/\.[a-z]+$/i,
  const gName=r=>String((iEx>=0&&r[iEx])||(iBr>=0&&r[iBr])||'').trim()||pf||'Wallet';const LD={};
  const pos=(g,c,type)=>{const grp=G[g]=G[g]||{name:g,types:{},P:{}};grp.types[type]=(grp.types[type]||0)+1;return grp.P[c]=grp.P[c]||{c,q:0,k:0}};
  const take=(p,q)=>{if(p.q>0){p.k-=p.k/p.q*Math.min(q,p.q)}p.q-=q;if(p.q<=1e-12){p.q=Math.max(p.q,0);if(p.q===0)p.k=0}};
- R.forEach(r=>{const w=String(r[iW]||'').toUpperCase().trim(),c=up(r[iBC]),type=String(iBT>=0?r[iBT]:'').toUpperCase()||'CRYPTO',q=Math.abs(+num(String(r[iBA]))||0),qa=iQA>=0?Math.abs(+num(String(r[iQA]))||0):0,qc=iQC>=0?up(r[iQC]):'';
+ R.forEach(r=>{const w=String(r[iW]||'').toUpperCase().trim(),c=dClean(r[iBC]),type=String(iBT>=0?r[iBT]:'').toUpperCase()||'CRYPTO',q=Math.abs(+num(String(r[iBA]))||0),qa=iQA>=0?Math.abs(+num(String(r[iQA]))||0):0,qc=iQC>=0?dClean(r[iQC]):'';
   if(w==='DIVIDEND'&&c){const g0=gName(r);const v=qa||q;const vc=qa?qc:(type==='FIAT'?c:qc);DV[g0]=DV[g0]||[];DV[g0].push({d:String(r[iD]||'').slice(0,10),c,a:Math.round(toEur(v,vc)*100)/100});if(vc&&vc!=='EUR'){seeFx(vc);if(!fxRate(vc))nonEur.add(vc)}return}
   if(!c||!q||type==='FIAT'){skipped++;return}
   if(qa&&qc&&qc!=='EUR'){seeFx(qc);if(!fxRate(qc))nonEur.add(qc)}
   const qaE=qa&&qc?toEur(qa,qc):qa;
-  const g=gName(r);const dd=String(iD>=0?r[iD]:'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(dd)&&(!LD[g]||dd>LD[g]))LD[g]=dd;const fa=iFA>=0?Math.abs(+num(String(r[iFA]))||0):0,fc=iFC>=0?up(r[iFC]):'';
+  const g=gName(r);const dd=String(iD>=0?r[iD]:'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(dd)&&(!LD[g]||dd>LD[g]))LD[g]=dd;const fa=iFA>=0?Math.abs(+num(String(r[iFA]))||0):0,fc=iFC>=0?dClean(r[iFC]):'';
   if(w==='BUY'){const p=pos(g,c,type);p.q+=q;p.k+=qaE;if(fa){if(fc===c)p.q-=fa;else p.k+=toEur(fa,fc)}TR(g,dd,c,'B',qaE)}
   else if(w==='SELL'){const p=pos(g,c,type);take(p,q);if(fa&&fc===c)take(p,fa);TR(g,dd,c,'S',qaE)}
   else if(w==='DEPOSIT'){const p=pos(g,c,type);p.q+=q;p.k+=qaE}

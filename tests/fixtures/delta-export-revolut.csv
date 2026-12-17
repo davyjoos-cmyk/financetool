@@ -1,0 +1,3 @@
+Date	Way	Base amount	Base currency (name)	Base type	Quote amount	Quote currency	Exchange	Sent/Received from	Sent to	Fee amount	Fee currency (name)	Broker	Notes	Sync Base Holding	Leverage Metadata		
+2023-01-03T08:17:48.000Z	DEPOSIT	0.00259966	BTC (Bitcoin)	CRYPTO				AIRDROP	MY_WALLET					FALSE			
+2023-02-10T10:00:00.000Z	BUY	0.01	BTC (Bitcoin)	CRYPTO	200	EUR (Euro)				0.5	EUR (Euro)			FALSE			
