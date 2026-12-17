@@ -39,6 +39,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - name: Ondertekensleutel klaarzetten
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -50,7 +51,7 @@ jobs:
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace || (echo 'Opnieuw na 30 s (tijdelijke downloadfout)'; sleep 30; ./gradlew assembleRelease --no-daemon --stacktrace)
           mv app/build/outputs/apk/release/app-release.apk mijn-financien.apk
       - uses: actions/upload-artifact@v4
         with:
