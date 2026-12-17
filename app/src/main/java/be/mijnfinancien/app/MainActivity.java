@@ -170,6 +170,7 @@ public class MainActivity extends Activity {
 
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
+                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 if (anyExt || mimes.isEmpty()) {
                     i.setType("*/*");
                 } else if (mimes.size() == 1) {
@@ -202,39 +203,48 @@ public class MainActivity extends Activity {
     }
 
     private boolean handleShare(Intent intent) {
-        if (intent == null) return false;
-        Uri u;
-        if (Intent.ACTION_SEND.equals(intent.getAction())) u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-        else if (Intent.ACTION_VIEW.equals(intent.getAction())) u = intent.getData();
+        if (intent == null || intent.getAction() == null) return false;
+        java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+        String act = intent.getAction();
+        if (Intent.ACTION_SEND.equals(act)) { Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM); if (u != null) uris.add(u); }
+        else if (Intent.ACTION_SEND_MULTIPLE.equals(act)) { java.util.ArrayList<Uri> l = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (l != null) uris.addAll(l); }
+        else if (Intent.ACTION_VIEW.equals(act)) { if (intent.getData() != null) uris.add(intent.getData()); }
         else return false;
-        if (u == null) { toast("Deel een bestand (pdf, foto of CSV) met Mijn financiën"); return false; }
+        if (uris.isEmpty()) { toast("Deel een bestand (pdf, foto of CSV) met Mijn financiën"); return false; }
         try {
-            String name = "gedeeld";
-            try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-                if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
-            }
-            String type = intent.getType();
-            String cr = getContentResolver().getType(u);
-            if (cr != null) type = cr;
-            if (type == null) type = mime(name);
-            ByteArrayOutputStream bo = new ByteArrayOutputStream();
-            try (InputStream in = getContentResolver().openInputStream(u)) {
-                if (in == null) throw new IOException("leeg");
-                byte[] buf = new byte[65536];
-                int r;
-                while ((r = in.read(buf)) > 0) {
-                    bo.write(buf, 0, r);
-                    if (bo.size() > 25_000_000) throw new IOException("te groot");
+            JSONArray arr = new JSONArray();
+            long total = 0;
+            for (Uri u : uris) {
+                if (arr.length() >= 24) break;
+                String name = "gedeeld";
+                try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
+                } catch (Exception ignored) { }
+                String type = getContentResolver().getType(u);
+                if (type == null) type = intent.getType();
+                if (type == null || type.endsWith("*")) type = mime(name);
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    if (in == null) continue;
+                    byte[] buf = new byte[65536];
+                    int r;
+                    while ((r = in.read(buf)) > 0) {
+                        bo.write(buf, 0, r);
+                        if (total + bo.size() > 40_000_000) throw new IOException("te groot");
+                    }
                 }
+                total += bo.size();
+                JSONObject o = new JSONObject();
+                o.put("name", name);
+                o.put("mime", type);
+                o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+                arr.put(o);
             }
-            JSONObject o = new JSONObject();
-            o.put("name", name);
-            o.put("mime", type);
-            o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
-            pendingShare = o.toString();
+            if (arr.length() == 0) { toast("Dit bestand kan niet geopend worden"); return false; }
+            pendingShare = arr.toString();
             return true;
         } catch (Exception e) {
-            toast("Dit bestand kan niet geopend worden");
+            toast("Deze bestanden zijn samen te groot of kunnen niet geopend worden");
             return false;
         }
     }
