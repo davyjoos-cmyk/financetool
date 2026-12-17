@@ -46,7 +46,7 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
 - **Beleggingen** – aandelen, ETF's, fondsen en crypto over alle platformen en wallets:
   waarde, kostprijs, rendement, verdeling per soort en per platform. Koersen via Yahoo
   Finance (effecten) en CoinGecko (crypto); import van posities of transacties uit
-  BUX, KuCoin, Finst, Revolut X enz.
+  Delta (eToro, verdeeld per platform en wallet), BUX, KuCoin, Finst, Revolut X enz.
 - **Analyse** – uitgaven per categorie, verloop, grootste posten, overzicht per maand.
 - **Gedeeld** – kosten delen met partner of huisgenoot en verrekenen.
 - **Archief** – garanties, polissen en contracten met einddatum en bestand.
