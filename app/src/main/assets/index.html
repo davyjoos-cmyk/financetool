@@ -186,9 +186,9 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
  <div class="scroll"><table class="tx"><tbody id="txList"></tbody></table></div>
  <details class="imp" id="impBox">
   <summary>Bankafschrift importeren (pdf, CSV of JSON)</summary>
-  <p class="mut" style="margin-top:0">Kies een rekeningafschrift als pdf (zoals je het in je bankapp downloadt) of een CSV-export. Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
+  <p class="mut" style="margin-top:0">Kies een rekeningafschrift als pdf (zoals je het in je bankapp downloadt), een Excel- of CSV-export (bv. Revolut: Rekening → Afschrift → Excel). Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
   <p class="mut" style="font-size:13px">Een automatische bankkoppeling (PSD2) kan deze app niet maken: daarvoor is een erkende aggregator nodig. Een CSV-export uit je bankapp werkt wel bij elke bank.</p>
-  <input type="file" id="csvFile" accept=".pdf,.csv,.txt,.json,application/pdf,text/csv,application/json">
+  <input type="file" id="csvFile" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
   <div id="impMap" hidden>
    <div class="form" style="margin-top:12px">
     <label>Kolom datum<select id="mD"></select></label>
@@ -1119,6 +1119,36 @@ function pDate(s){s=String(s).trim();let m;
  if(m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/)){const y=m[3].length===2?'20'+m[3]:m[3];return`${y}-${p2(m[2])}-${p2(m[1])}`}return''}
 function guess(h,re){return h.findIndex(x=>re.test(String(x).toLowerCase()))}
 
+
+const P_OWN=/opwaardering|top-?up|exchanged to|gewisseld naar|naar (eur )?spaar|to (eur )?savings|pocket|kluis|vault/i;
+function revolut(rows,hi){const H=rows[hi].map(x=>String(x).trim().toLowerCase());const f=re=>H.findIndex(x=>re.test(x));
+ const iD=f(/^(started date|startdatum|begindatum|datum gestart)/),iA=f(/^(amount|bedrag)$/),iS=f(/^(state|staat|status)$/),iC=f(/^(currency|valuta|munt)$/),iN=f(/^(description|beschrijving|omschrijving)$/),iF=f(/^(fee|kosten|vergoeding)$/),iT=f(/^(type|soort)$/),iP=f(/^product$/);
+ if(iD<0||iA<0||iS<0||iC<0||iN<0)return null;let skipC=0,skipS=0;const out=[];
+ rows.slice(hi+1).forEach(r=>{const st=String(r[iS]||'').toUpperCase();if(!st)return;if(/REVERT|DECLIN|FAIL|PENDING|TERUG|GEWEIGERD|MISLUKT|BEHANDELING|IN AFWACHTING/.test(st)){skipS++;return}
+  const cur=String(r[iC]||'EUR').toUpperCase();if(cur!=='EUR'){skipC++;return}
+  const a=Math.round(((+num(String(r[iA]))||0)-(iF>=0?(+num(String(r[iF]))||0):0))*100)/100;if(!a)return;
+  const ty=iT>=0?String(r[iT]||'').toUpperCase():'',pr=iP>=0?String(r[iP]||'').toLowerCase():'';
+  const own=/TOPUP|TOP-UP|EXCHANGE|OPWAARDERING|WISSEL/.test(ty)||(pr&&!/^(current|huidig|betaalrekening)/.test(pr));
+  out.push([String(r[iD]||'').slice(0,10),String(a),String(r[iN]||'').trim(),own||P_OWN.test(String(r[iN]||''))?'tr':''])});
+ return{rows:[['Datum','Bedrag','Omschrijving','Categorie'],...out],skipC,skipS}}
+async function xlsxRows(file){const X=await loadXlsx();const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:true});const sh=wb.Sheets[wb.SheetNames[0]];
+ return X.utils.sheet_to_json(sh,{header:1,raw:true,defval:''}).map(r=>r.map(v=>v instanceof Date?ymd(v):typeof v==='number'?String(v):String(v??'')))}
+function afterRows(rows){
+ if(rows.length<2){$('impMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
+ let hi=rows.findIndex(r=>r.some(c=>/datum|date|bedrag|amount/i.test(String(c))));if(hi<0)hi=0;
+ let note='';const rv=revolut(rows,hi);
+ if(rv){rows=rv.rows;hi=0;note=`Revolut-export herkend${rv.skipS?` · ${rv.skipS} geannuleerd of in behandeling overgeslagen`:''}${rv.skipC?` · ${rv.skipC} in een andere munt dan EUR overgeslagen`:''}. Opwaarderingen, wissels en spaarpotjes worden overboekingen. `}
+ csv={h:rows[hi].map((x,i)=>String(x).trim()||'Kolom '+(i+1)),rows:rows.slice(hi+1),hint:rv?3:null};
+ const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');
+ ['mD','mA','mN','mN2'].forEach(id=>$(id).innerHTML=o);
+ $('mD').value=Math.max(guess(csv.h,/boekingsdatum|uitvoeringsdatum|datum|date|started/),-1);
+ $('mA').value=Math.max(guess(csv.h,/^bedrag|amount|bedrag/),-1);
+ $('mN').value=Math.max(guess(csv.h,/tegenpartij|naam|counterparty|description|omschrijving/),-1);
+ $('mN2').value=Math.max(guess(csv.h,/mededeling|communicatie|details|omschrijving/),-1);
+ if($('mN2').value===$('mN').value)$('mN2').value=-1;
+ $('impMap').hidden=false;$('impMsg').textContent=`${note}${csv.rows.length} regels gevonden. Controleer de kolommen.`;preview()
+}
+
 /* ---------- pdf-afschriften ---------- */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
@@ -1129,22 +1159,31 @@ async function pdfLines(buf){const L=await pdfLib();const doc=await L.getDocumen
   rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);let line='',end=null;r.it.forEach(i=>{if(end!=null&&i.x-end>12)line+='   ';else if(end!=null&&i.x-end>1.5)line+=' ';line+=i.s;end=i.x+i.w});if(line.trim())out.push(line.trim())});
   out.push('<<pagina>>')}
  return out}
-const P_AMT=/([+-]?\s?\d{1,3}(?:[.\s]\d{3})*,\d{2})(\s?[+-])?(?:\s*(?:EUR|€))?\s*$/;
+const P_AMT=/([+-]?\s?(?:€\s?)?[+-]?\d{1,3}(?:[.,\u202f\u00a0 ]\d{3})*[.,]\d{2})(\s?[+-])?(?:\s*(?:EUR|€))?\s*$/;
 const P_DT=/(?:^|\s)(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?(?=\s|$)/;
-const P_IN=/storting|overschrijving van|ontvangen|terugbetaling|loon|wedde|groeipakket|kinderbijslag|rente|intrest|creditering|in uw voordeel/i;
+const MON={jan:1,feb:2,mrt:3,maa:3,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,aug:8,sep:9,okt:10,oct:10,nov:11,dec:12};
+function findDate(l){let m=l.match(P_DT);if(m)return{i:m.index,p:[m[1],m[2],m[3]]};
+ m=l.match(/(?:^|\s)(\d{1,2})\s+(jan|feb|mrt|maa|mar|apr|mei|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s+(\d{4})/i);if(m)return{i:m.index,p:[m[1],MON[m[2].toLowerCase().slice(0,3)],m[3]]};
+ m=l.match(/(?:^|\s)(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i);if(m)return{i:m.index,p:[m[2],MON[m[1].toLowerCase().slice(0,3)],m[3]]};return null}
+function amtVal(m){const raw=m[1].replace(/[\s€\u202f\u00a0]/g,''),sg=(m[2]||'').trim();const v=+num(raw.replace(/^[+-]+/,''));return{v,neg:raw.startsWith('-')||sg==='-',pos:raw.startsWith('+')||sg==='+'}}
+const P_IN=/storting|overschrijving van|ontvangen|terugbetaling|loon|wedde|groeipakket|kinderbijslag|rente|intrest|creditering|in uw voordeel|top-?up|opwaardering|payment from|betaling van|geld toegevoegd|money added|refund/i;
 function parsePdf(lines){const all=lines.join(' ');const ys={};(all.match(/\b20\d\d\b/g)||[]).forEach(y=>ys[y]=(ys[y]||0)+1);const yr=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(new Date().getFullYear());
- const skip=/saldo|pagina|blz\.|uittreksel|rekeningnummer|totaal|overzicht|^iban|^bic|vorige|nieuwe stand/i;const tx=[];let cur=null,amb=0;
+ const skip=/saldo|balance|pagina|page \d|blz\.|uittreksel|statement|rekeningnummer|totaal|total|overzicht|^iban|^bic|vorige|nieuwe stand/i;const tx=[];let cur=null,amb=0,prevBal=null;
  for(const l of lines){if(l==='<<pagina>>'){cur=null;continue}
-  const am=l.match(P_AMT),dm=l.match(P_DT);
-  if(am&&dm&&dm.index<am.index&&!/saldo|totaal/i.test(l)){
-   const raw=am[1].replace(/\s/g,''),sg=(am[2]||'').trim();let v=+num(raw.replace(/^[+-]/,''));if(!v)continue;
-   let neg=raw.startsWith('-')||sg==='-',pos=raw.startsWith('+')||sg==='+';
-   let y=dm[3]||yr;if(y.length===2)y='20'+y;const d=`${y}-${p2(dm[2])}-${p2(dm[1])}`;if(isNaN(pd(d)))continue;
-   let n=l.slice(0,am.index).replace(P_DT,' ').replace(/\b\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?\b/g,' ').replace(/^\s*\d{1,5}\s+/,'').replace(/\s+/g,' ').trim();
+  const m1=l.match(P_AMT),dt=findDate(l);
+  if(m1&&dt&&dt.i<m1.index&&!/saldo|totaal|balance|total/i.test(l)){
+   let a=amtVal(m1),bal=null;const rest=l.slice(0,m1.index).replace(/\s+$/,'');const m2=rest.match(P_AMT);
+   if(m2&&m2.index>dt.i){bal=a.v*(a.neg?-1:1);a=amtVal(m2);var cut=m2.index}else var cut=m1.index;
+   if(!a.v)continue;let[dd,mm,y]=dt.p;y=y||yr;if(String(y).length===2)y='20'+y;const d=`${y}-${p2(mm)}-${p2(dd)}`;if(isNaN(pd(d)))continue;
+   let n=l.slice(0,cut).replace(P_DT,' ').replace(/\b\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?\b/g,' ').replace(/\b\d{1,2}\s+[a-z]{3,4}\.?\s+\d{4}\b/i,' ').replace(/\b[a-z]{3}\s+\d{1,2},?\s+\d{4}\b/i,' ').replace(/^\s*\d{1,5}\s+/,'').replace(/\s+/g,' ').trim();
+   let neg=a.neg,pos=a.pos;
+   if(!neg&&!pos&&bal!=null&&prevBal!=null&&Math.abs(Math.abs(bal-prevBal)-a.v)<0.011){neg=bal<prevBal;pos=!neg}
    if(!neg&&!pos){amb++;neg=!P_IN.test(n)}
-   cur={d,a:neg?-v:v,n,x:0};tx.push(cur);continue}
-  if(cur&&cur.x<3&&!skip.test(l)&&!P_DT.test(l.slice(0,12))){cur.n=(cur.n+' '+l.replace(/\s+/g,' ')).trim();cur.x++}}
- tx.forEach(t=>{t.n=t.n.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/(betaling|aankoop) met (debet|bancontact|maestro|krediet)?kaart( nummer)?[\s\dX*]*/i,'').replace(/\bom \d{1,2}[.:h]\d{2}( uur)?/i,'').replace(/\bkaart(nummer)? [\dX* ]{6,}/i,'').replace(/\s+/g,' ').trim().slice(0,140)||'Verrichting';if(P_IN.test(t.n)&&t.a<0&&amb)t.a=-t.a});
+   if(bal!=null)prevBal=bal;
+   cur={d,a:neg?-a.v:a.v,n,x:0,s:neg||pos};tx.push(cur);continue}
+  const sb=l.match(/(?:saldo|balance)[^0-9€-]*([+-]?\s?€?\s?\d{1,3}(?:[.,\u202f\u00a0 ]\d{3})*[.,]\d{2})/i);if(sb){const v=+num(sb[1].replace(/[\s€\u202f\u00a0]/g,''));if(!isNaN(v))prevBal=/-/.test(sb[1])?-Math.abs(v):v}
+  if(cur&&cur.x<3&&!skip.test(l)&&!findDate(l.slice(0,14))){cur.n=(cur.n+' '+l.replace(/\s+/g,' ')).trim();cur.x++}}
+ tx.forEach(t=>{t.n=t.n.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/(betaling|aankoop) met (debet|bancontact|maestro|krediet)?kaart( nummer)?[\s\dX*]*/i,'').replace(/\bom \d{1,2}[.:h]\d{2}( uur)?/i,'').replace(/\bkaart(nummer)? [\dX* ]{6,}/i,'').replace(/\s+/g,' ').trim().slice(0,140)||'Verrichting';if(!t.s&&P_IN.test(t.n)&&t.a<0)t.a=-t.a;delete t.s});
  return{tx,amb}}
 const canAsk=()=>!!sampleFn&&(!window.MF_APK||sampleImg);
 async function pdfViaClaude(lines){const pages=lines.join('\n').split('<<pagina>>');const chunks=[];let c='';pages.forEach(p=>{if((c+p).length>14000&&c){chunks.push(c);c=''}c+=p+'\n--- volgende pagina ---\n'});if(c.trim())chunks.push(c);
@@ -1158,7 +1197,7 @@ Tekst:
 ${chunks[i]}`,{cache:false});
   (Array.isArray(j)?j:[]).forEach(t=>{const d=String(t.datum||'');const a=+t.bedrag;if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&a)out.push({d,a:Math.round(a*100)/100,n:String(t.omschrijving||'').slice(0,140)})})}
  return out}
-function pdfToCsv(tx,lines){csv={h:['Datum','Bedrag','Omschrijving'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n]),src:'pdf',lines};
+function pdfToCsv(tx,lines){csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n,P_OWN.test(t.n)?'tr':'']),src:'pdf',lines,hint:3};
  const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['mD','mA','mN','mN2'].forEach(id=>$(id).innerHTML=o);
  $('mD').value=0;$('mA').value=1;$('mN').value=2;$('mN2').value=-1;$('impMap').hidden=!tx.length;$('impAi').hidden=!canAsk();if(tx.length)preview()}
 async function onPdf(file){$('impMap').hidden=true;$('impAi').hidden=true;$('impMsg').textContent='PDF lezen…';
@@ -1173,6 +1212,7 @@ $('impAi').onclick=()=>{if(csv?.lines)aiPdf(csv.lines)};
 $('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){onPdf(file);return}
  $('impAi').hidden=true;
+ if(/\.xlsx?$/i.test(file.name)||/spreadsheet|ms-excel/.test(file.type)){$('impMsg').textContent='Excel-bestand lezen…';let rows;try{rows=await xlsxRows(file)}catch(e){$('impMsg').textContent='Dit Excel-bestand kan niet gelezen worden'+(navigator.onLine?'.':' — de lezer heeft eenmalig internet nodig.');return}return afterRows(rows)}
  let t=await file.text();if(t.includes('\uFFFD')){try{t=new TextDecoder('windows-1252').decode(await file.arrayBuffer())}catch(_){}}
  let rows;const tt=t.trim();
  if(/\.json$/i.test(file.name)||tt.startsWith('[')||tt.startsWith('{')){let j;try{j=JSON.parse(tt)}catch(_){$('impMsg').textContent='Dit JSON-bestand kan niet gelezen worden.';return}
@@ -1180,19 +1220,9 @@ $('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if
   const arr=Array.isArray(j)?j:(j.transactions||j.transacties||j.tx||j.items||j.data||[]);if(!Array.isArray(arr)||!arr.length||typeof arr[0]!=='object'){$('impMsg').textContent='Verwacht een lijst van verrichtingen, bv. [{"datum":"2026-12-01","bedrag":-12.5,"omschrijving":"…"}].';return}
   const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];rows=[keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))]}
  else rows=parseCSV(t);
- if(rows.length<2){$('impMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
- let hi=rows.findIndex(r=>r.some(c=>/datum|date|bedrag|amount/i.test(c)));if(hi<0)hi=0;
- csv={h:rows[hi].map((x,i)=>x.trim()||'Kolom '+(i+1)),rows:rows.slice(hi+1)};
- const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');
- ['mD','mA','mN','mN2'].forEach(id=>$(id).innerHTML=o);
- $('mD').value=Math.max(guess(csv.h,/boekingsdatum|uitvoeringsdatum|datum|date|started/),-1);
- $('mA').value=Math.max(guess(csv.h,/^bedrag|amount|bedrag/),-1);
- $('mN').value=Math.max(guess(csv.h,/tegenpartij|naam|counterparty|description|omschrijving/),-1);
- $('mN2').value=Math.max(guess(csv.h,/mededeling|communicatie|details|omschrijving/),-1);
- if($('mN2').value===$('mN').value)$('mN2').value=-1;
- $('impMap').hidden=false;$('impMsg').textContent=`${csv.rows.length} regels gevonden. Controleer de kolommen.`;preview()});
+ afterRows(rows)});
 ['mD','mA','mN','mN2'].forEach(id=>$(id).addEventListener('change',preview));
-function mapRow(r){const g=id=>{const i=+$(id).value;return i<0?'':String(r[i]??'').trim()};const n=[g('mN'),g('mN2')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);const a=num(g('mA'));const d=pDate(g('mD'));let c=categorize(n,a);if(!c&&a>0)c='inc';return{d,a,n,c}}
+function mapRow(r){const g=id=>{const i=+$(id).value;return i<0?'':String(r[i]??'').trim()};const n=[g('mN'),g('mN2')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);const a=num(g('mA'));const d=pDate(g('mD'));const hc=csv&&csv.hint!=null?String(r[csv.hint]||''):'';let c=hc||categorize(n,a);if(!c&&a>0)c='inc';return{d,a,n,c}}
 const dKey=t=>t.d+'|'+(+t.a).toFixed(2)+'|'+String(t.n||'').toLowerCase().replace(/\s+/g,' ').trim();
 function analyse(){const rows=csv.rows.map(mapRow),have={};S.tx.forEach(t=>{const k=dKey(t);have[k]=(have[k]||0)+1});
  const seen={},used=new Set(),manual=S.tx.filter(t=>!t.src&&t.c!=='tr'&&t.c!=='set');
