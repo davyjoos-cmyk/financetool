@@ -1,6 +1,13 @@
 package be.mijnfinancien.app;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.CancellationSignal;
+import org.json.JSONArray;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -292,6 +299,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 5) js("notif", res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED ? "1" : "0");
+    }
+
+    @Override
     protected void onDestroy() {
         try { unregisterReceiver(installReceiver); } catch (Exception ignored) { }
         super.onDestroy();
@@ -522,6 +535,90 @@ public class MainActivity extends Activity {
                 final String js = "window.__http&&window.__http(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(body) + ")";
                 runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
             }).start();
+        }
+
+        @JavascriptInterface
+        public boolean notifAllowed() {
+            return Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void askNotif() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 5);
+                else js("notif", "1");
+            });
+        }
+
+        @JavascriptInterface
+        public void notifyNow(int id, String title, String body) {
+            NotifReceiver.show(MainActivity.this, id, title, body);
+        }
+
+        @JavascriptInterface
+        public void schedule(String json) {
+            try {
+                AlarmManager am = getSystemService(AlarmManager.class);
+                SharedPreferences sp = getSharedPreferences("alarms", MODE_PRIVATE);
+                for (String s : sp.getString("ids", "").split(",")) {
+                    if (s.isEmpty()) continue;
+                    int id = Integer.parseInt(s);
+                    PendingIntent old = PendingIntent.getBroadcast(MainActivity.this, id, new Intent(MainActivity.this, NotifReceiver.class), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                    if (old != null) { am.cancel(old); old.cancel(); }
+                }
+                JSONArray a = new JSONArray(json);
+                StringBuilder ids = new StringBuilder();
+                long now = System.currentTimeMillis();
+                for (int k = 0; k < a.length() && k < 60; k++) {
+                    JSONObject o = a.getJSONObject(k);
+                    long at = o.getLong("at");
+                    if (at <= now) continue;
+                    int id = o.getInt("id");
+                    Intent i = new Intent(MainActivity.this, NotifReceiver.class).putExtra("id", id).putExtra("t", o.getString("t")).putExtra("b", o.getString("b"));
+                    PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                    if (ids.length() > 0) ids.append(',');
+                    ids.append(id);
+                }
+                sp.edit().putString("ids", ids.toString()).apply();
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public boolean canBio() {
+            try {
+                BiometricManager bm = getSystemService(BiometricManager.class);
+                return bm != null && bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void authBio() {
+            runOnUiThread(() -> {
+                try {
+                    BiometricPrompt bp = new BiometricPrompt.Builder(MainActivity.this)
+                            .setTitle("Mijn financiën ontgrendelen")
+                            .setNegativeButton("Pincode", getMainExecutor(), (d, w) -> js("bio", "cancel"))
+                            .build();
+                    bp.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                        @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { js("bio", "ok"); }
+                        @Override public void onAuthenticationError(int code, CharSequence msg) { js("bio", "cancel"); }
+                    });
+                } catch (Exception e) { js("bio", "cancel"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void updateWidget(String json) {
+            try {
+                JSONObject o = new JSONObject(json);
+                getSharedPreferences("widget", MODE_PRIVATE).edit()
+                        .putString("l1", o.optString("l1")).putString("v1", o.optString("v1"))
+                        .putString("l2", o.optString("l2")).putString("v2", o.optString("v2"))
+                        .putString("u", o.optString("u")).apply();
+                WidgetProvider.refresh(MainActivity.this);
+            } catch (Exception ignored) { }
         }
 
         @JavascriptInterface
