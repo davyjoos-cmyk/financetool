@@ -195,6 +195,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
   <summary>Bankafschrift importeren (pdf, CSV of JSON)</summary>
   <p class="mut" style="margin-top:0">Kies één of meerdere rekeningafschriften als pdf (zoals je ze in je bankapp downloadt), Excel- of CSV-exports (bv. Revolut: Rekening → Afschrift → Excel). Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
   <p class="mut" style="font-size:13px">Een automatische bankkoppeling (PSD2) kan deze app niet maken: daarvoor is een erkende aggregator nodig. Een CSV-export uit je bankapp werkt wel bij elke bank.</p>
+  <div class="form" style="margin-bottom:10px"><label>Naar rekening<select id="mAcc"></select></label></div>
   <input type="file" id="csvFile" multiple accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
   <div id="impMap" hidden>
    <div class="form" style="margin-top:12px">
@@ -202,7 +203,6 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
     <label>Kolom bedrag<select id="mA"></select></label>
     <label>Kolom omschrijving<select id="mN"></select></label>
     <label>Extra omschrijving<select id="mN2"></select></label>
-    <label>Naar rekening<select id="mAcc"></select></label>
    </div>
    <div class="scroll"><table class="pv" id="impPv"></table></div>
    <div class="btns"><button class="btn" id="impGo">Importeren</button><button class="btn ghost" id="impAi" hidden>Laat Claude het afschrift lezen</button></div>
@@ -521,7 +521,7 @@ const LKEY='mijn-financien-v2',OLD='mijn-financien-v1';
 const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Cashflow'],['abonnementen','Abonnementen'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['beleggingen','Beleggingen'],['analyse','Analyse'],['belasting','Belasting'],['gedeeld','Gedeeld'],['archief','Archief'],['prognose','Prognose'],['instellingen','Instellingen']];
 const PAL=['#8fd3ff','#ff5c8a','#4f8fc0','#ffb3c8','#c9e9ff','#2f6aa0','#ffd27a','#7fe0c2','#b49cff','#ff8f6b','#6fb7e8','#e07fb0','#9db8d3'];
 const TYPES=['Zichtrekening','Spaarrekening','ETF / aandelen','Crypto','Pensioensparen','Ander bezit'];
-const TCOL={'Zichtrekening':'#c9e9ff','Spaarrekening':'#8fd3ff','ETF / aandelen':'#4f8fc0','Effectenrekening':'#4f8fc0','Cold wallet':'#b49cff','Kindrekening':'#7fe0c2','Crypto-exchange':'#ff5c8a','Crypto':'#ff5c8a','Pensioensparen':'#ffb3c8','Ander bezit':'#2f6aa0'};
+const TCOL={'Zichtrekening':'#c9e9ff','Spaarrekening':'#8fd3ff','ETF / aandelen':'#4f8fc0','Effectenrekening':'#4f8fc0','Cold wallet':'#b49cff','Kindrekening':'#7fe0c2','Gezamenlijke rekening':'#b49cff','Crypto-exchange':'#ff5c8a','Crypto':'#ff5c8a','Pensioensparen':'#ffb3c8','Ander bezit':'#2f6aa0'};
 const FR={m:['per maand',1,1],k:['per kwartaal',1/3,3],j:['per jaar',1/12,12],w:['per week',52/12,0]};
 const GRP={vast:'Vaste kosten',var:'Variabel',spaar:'Sparen en beleggen'};
 const SECS=['inc','cats','sub','goal','debt','acc','hist','rules','proj','px','cfg','docs','scen','sp','dca'];
@@ -697,6 +697,7 @@ const hPrice=(a,x)=>{const c=up(x.c);return c==='EUR'?1:isCx(a.t)?px(c):spx(c)};
 const hVal=(a,x)=>(+x.q||0)*hPrice(a,x);
 const accVal=a=>HOLD_T.includes(a.t)&&a.h&&a.h.length?sum(a.h,x=>hVal(a,x)):(+a.s||0);
 const own=a=>!a.ap&&a.t!=='Kindrekening';
+const CASH_T=['Zichtrekening','Spaarrekening','Kindrekening','Gezamenlijke rekening','Pensioensparen','Ander bezit'];
 const accName=id=>S.acc.find(a=>a.id===id)?.n||'Andere rekening';
 const assets=()=>sum(S.acc.filter(own),accVal);
 const apartTot=()=>sum(S.acc.filter(a=>!own(a)),accVal);
@@ -796,7 +797,7 @@ function addBal(id,v){const a=S.acc.find(x=>x.id===id);if(!a||!v)return;
  else a.s=Math.round(((+a.s||0)+v)*100)/100}
 function applyAdj(t,sign){if(!t||t.c!=='tr'||!t.adj)return;addBal(t.fr,-t.a*sign);addBal(t.to,t.a*sign);mark('acc')}
 function rVerrichtingen(){
- fillCatSel();if(!editId&&!$('fD').value)resetForm();
+ fillCatSel();if(!csv)fillMAcc();if(!editId&&!$('fD').value)resetForm();
  const q=$('qS').value.trim().toLowerCase(),qc=$('qC').value;
  let tx=mtx(cur).filter(t=>(qc==='*'||(qc==='#bon'?!!t.r:qc[0]==='@'?t.ac===qc.slice(1):t.c===qc))&&(!q||String(t.n).toLowerCase().includes(q)||(t.it||[]).some(i=>String(i.n).toLowerCase().includes(q)))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
  const nt=tx.filter(t=>t.c!=='tr'),ins=sum(nt.filter(t=>t.a>0),t=>t.a),outs=-sum(nt.filter(t=>t.a<0),t=>t.a),trs=sum(tx.filter(t=>t.c==='tr'),t=>t.a);
@@ -923,7 +924,7 @@ function uStrat(){const x=+num($('dX').value)||0;if(document.activeElement!==$('
  $('dStrat').innerHTML=(base?row('Zonder extra',base):'')+row('Lawine (hoogste rente)',av)+row('Sneeuwbal (kleinste saldo)',sn)+(base&&x?`<p class="mut" style="font-size:13px;margin-bottom:0">Met ${f(x)} extra per maand bespaar je ${f(base.int-Math.min(av.int,sn.int))} aan rente en ben je ${base.n-Math.min(av.n,sn.n)} maanden sneller klaar.</p>`:'')}
 
 /* ---------- vermogen ---------- */
-const TOPTS=['Zichtrekening','Spaarrekening','Kindrekening','ETF / aandelen','Crypto','Cold wallet','Pensioensparen','Ander bezit'].map(t=>[t,TLBL(t)]);
+const TOPTS=['Zichtrekening','Spaarrekening','Gezamenlijke rekening','Kindrekening','ETF / aandelen','Crypto','Cold wallet','Pensioensparen','Ander bezit'].map(t=>[t,TLBL(t)]);
 const nv=(v)=>v===''||v==null?'':esc(String(v).replace('.',','));
 function holdRows(x){const cx=isCx(x.t);return`<div class="r-h hd"><span>${cx?'Munt':'Symbool/ISIN'}</span><span class="num">Aantal</span><span class="num">Kostprijs €</span><span class="num">Waarde</span><span></span></div>`+(x.h||[]).map(c=>`<div class="r-h"><input aria-label="${cx?'Munt':'Symbool'}" placeholder="${cx?'BTC':'VWCE.DE'}" data-acc="${x.id}" data-hid="${c.id}" data-f="c" value="${esc(c.c)}" style="text-transform:uppercase"><input class="num" inputmode="decimal" aria-label="Aantal" placeholder="Aantal" data-acc="${x.id}" data-hid="${c.id}" data-f="q" data-n="1" value="${nv(c.q)}"><input class="num" inputmode="decimal" aria-label="Kostprijs" placeholder="${up(c.c)==='EUR'?'—':'0'}" data-acc="${x.id}" data-hid="${c.id}" data-f="k" data-n="1" value="${nv(c.k)}"><span class="ro" id="hv-${c.id}"></span><button class="del" data-hdel="${x.id}" data-id="${c.id}" aria-label="Verwijder positie">×</button></div>`).join('')}
 function accRow(x){const hh=HOLD_T.includes(x.t),hv=hh&&x.h&&x.h.length;
@@ -1137,7 +1138,7 @@ document.addEventListener('input',e=>{
  const k=t.dataset.k;if(!k)return;const row=S[k].find(x=>x.id===t.dataset.id);if(!row)return;
  row[t.dataset.f]=t.dataset.b?t.checked:t.dataset.n?num(t.value):t.value;mark(k);U[view]&&U[view]();
 });
-document.addEventListener('change',e=>{if(e.target.dataset.sps){const c=e.target.dataset.sps;S.sp[c]={...(S.sp[c]||{}),s:e.target.value};mark('sp');uBel();return}if(e.target.dataset.k==='acc'&&(e.target.dataset.f==='inst'||e.target.dataset.f==='ap')){rVermogen();return}if(e.target.id==='cfN'){S.cfg.cn=+e.target.value;mark('cfg');uCash();return}if(e.target.dataset.k==='cats'&&view==='budget')uBudget();if(e.target.dataset.k==='acc'&&e.target.dataset.f==='t'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a&&HOLD_T.includes(a.t)&&!a.h)a.h=[];if(a&&a.t==='Kindrekening')a.ap=true;mark('acc');rVermogen()}if(e.target.dataset.hid&&e.target.dataset.f==='c')rPx()});
+document.addEventListener('change',e=>{if(e.target.dataset.sps){const c=e.target.dataset.sps;S.sp[c]={...(S.sp[c]||{}),s:e.target.value};mark('sp');uBel();return}if(e.target.dataset.k==='acc'&&(e.target.dataset.f==='inst'||e.target.dataset.f==='ap')){rVermogen();return}if(e.target.id==='cfN'){S.cfg.cn=+e.target.value;mark('cfg');uCash();return}if(e.target.dataset.k==='cats'&&view==='budget')uBudget();if(e.target.dataset.k==='acc'&&e.target.dataset.f==='t'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a&&HOLD_T.includes(a.t)&&!a.h)a.h=[];if(a&&(a.t==='Kindrekening'||a.t==='Gezamenlijke rekening'))a.ap=true;mark('acc');rVermogen()}if(e.target.dataset.hid&&e.target.dataset.f==='c')rPx()});
 let undo=null;
 function toast(msg,fn,label){$('toastT').textContent=msg;$('toastU').hidden=!fn;$('toastU').textContent=label||'Ongedaan maken';undo=fn;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').hidden=true;undo=null},6000)}
 $('toastU').onclick=()=>{undo&&undo();undo=null;$('toast').hidden=true};
@@ -1524,8 +1525,12 @@ function revolut(rows,hi){const H=rows[hi].map(x=>String(x).trim().toLowerCase()
  return{rows:[['Datum','Bedrag','Omschrijving','Categorie'],...out],skipC,skipS}}
 async function xlsxRows(file){const X=await loadXlsx();const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:true});const sh=wb.Sheets[wb.SheetNames[0]];
  return X.utils.sheet_to_json(sh,{header:1,raw:true,defval:''}).map(r=>r.map(v=>v instanceof Date?ymd(v):typeof v==='number'?String(v):String(v??'')))}
-function fillMAcc(){const v=$('mAcc').value;$('mAcc').innerHTML='<option value="">— niet koppelen —</option>'+S.acc.filter(a=>!HOLD_T.includes(a.t)).map(a=>`<option value="${esc(a.id)}">${esc((a.n||TLBL(a.t))+(a.inst&&a.inst!==a.n?' · '+a.inst:''))}${own(a)?'':' (apart)'}</option>`).join('');if(v)$('mAcc').value=v}
-function afterRows(rows){fillMAcc();
+function accOpts(sel,{news=[],none='— niet koppelen —'}={}){const L=S.acc.filter(a=>CASH_T.includes(a.t)&&a.t!=='Pensioensparen'&&a.t!=='Ander bezit');const G={};L.forEach(a=>{const k=a.inst||'Zonder instelling';(G[k]=G[k]||[]).push(a)});
+ return(none!=null?`<option value="">${esc(none)}</option>`:'')+Object.entries(G).map(([g,A])=>`<optgroup label="${esc(g)}">${A.map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.n||TLBL(a.t))} · ${esc(TLBL(a.t).toLowerCase())}${own(a)?'':' (apart)'}</option>`).join('')}</optgroup>`).join('')+news.map(([v,l])=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`).join('')}
+function guessAcc(text){const t=String(text||'').toLowerCase(),L=S.acc.filter(a=>own(a)&&a.t==='Zichtrekening');const m=re=>L.find(a=>re.test(((a.inst||'')+' '+(a.n||'')).toLowerCase()));
+ return(/revolut/.test(t)&&m(/revolut/))||(/(bnp|fortis|easy ?banking|bpost)/.test(t)&&m(/bnp|fortis/))||(/keytrade/.test(t)&&m(/keytrade/))||(/belfius/.test(t)&&m(/belfius/))||(/kbc/.test(t)&&m(/kbc/))||null}
+function fillMAcc(){const v=$('mAcc').value||S.cfg.lacc||'';$('mAcc').innerHTML=accOpts(v)}
+function afterRows(rows){fillMAcc();{const g=guessAcc((pi?.name||'')+' '+rows.slice(0,3).flat().join(' '));if(g&&!$('mAcc').dataset.touched)$('mAcc').value=g.id}
  if(rows.length<2){$('impMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
  let hi=rows.findIndex(r=>r.some(c=>/datum|date|bedrag|amount/i.test(String(c))));if(hi<0)hi=0;
  let note='';const rv=revolut(rows,hi);
@@ -1555,14 +1560,16 @@ async function fileToTx(file){const nm=file.name||'';
  let t=(await file.text()).replace(/^\uFEFF/,'');const tt=t.trim();
  if(tt.startsWith('[')||tt.startsWith('{')){const j=JSON.parse(tt);const arr=Array.isArray(j)?j:(j.transactions||j.transacties||j.tx||j.items||j.data||[]);const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];return rowsToTx([keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))])}
  return rowsToTx(parseCSV(t))}
-async function onMulti(files){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;const all=[],max={},per=[];
+let mfRes=[];
+async function onMulti(files){$('rvAcc')?.remove();$('mfBox')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;mfRes=[];
  for(let i=0;i<files.length;i++){const f=files[i];$('impMsg').textContent=`Bestand ${i+1} van ${files.length} lezen: ${f.name}…`;
-  try{const r=await fileToTx(f);const cnt={};r.tx.forEach(t=>{const k=dKey(t);cnt[k]=(cnt[k]||0)+1});
-   const seen={};all.forEach(t=>{const k=dKey(t);seen[k]=(seen[k]||0)+1});
-   r.tx.forEach(t=>{const k=dKey(t);if((seen[k]||0)<cnt[k]){all.push(t);seen[k]=(seen[k]||0)+1}});
-   per.push(`${f.name}: ${r.tx.length}${r.note?' ('+r.note+')':''}`)}catch(e){per.push(`${f.name}: niet gelezen`)}}
- all.sort((a,b)=>a.d<b.d?-1:1);pdfToCsv(all,null);$('impAi').hidden=true;
- $('impMsg').textContent=`${files.length} bestanden, ${all.length} verschillende verrichtingen. ${per.join(' · ')}`}
+  try{const r=await fileToTx(f);const g=guessAcc(f.name+' '+(r.note||'')+' '+r.tx.slice(0,5).map(t=>t.n).join(' '));mfRes.push({name:f.name,tx:r.tx,note:r.note,ac:g?.id||$('mAcc').value||S.cfg.lacc||''})}catch(e){mfRes.push({name:f.name,tx:[],note:'niet gelezen',ac:''})}}
+ const box=document.createElement('div');box.id='mfBox';box.className='card';box.style.margin='12px 0';
+ box.innerHTML='<b>Per bestand: naar welke rekening?</b>'+mfRes.map((r,i)=>`<div style="border-top:1px solid var(--line);padding:8px 0"><span style="font-size:14px">${esc(r.name)}</span> <span class="mut" style="font-size:13px">· ${r.tx.length} verrichtingen${r.note?' ('+esc(r.note)+')':''}</span><select data-mft="${i}" style="margin-top:4px">${accOpts(r.ac)}</select></div>`).join('');
+ $('impMap').before(box);box.addEventListener('change',e=>{const i=e.target.dataset.mft;if(i!=null){mfRes[i].ac=e.target.value;mfBuild()}});mfBuild()}
+function mfBuild(){const all=[];mfRes.forEach(r=>{const cnt={};r.tx.forEach(t=>{const k=dKey(t);cnt[k]=(cnt[k]||0)+1});const seen={};all.forEach(t=>{const k=dKey(t);seen[k]=(seen[k]||0)+1});r.tx.forEach(t=>{const k=dKey(t);if((seen[k]||0)<cnt[k]){all.push({...t,ac:r.ac||'-'});seen[k]=(seen[k]||0)+1}})});
+ all.sort((a,b)=>a.d<b.d?-1:1);pdfToCsv(all.map(t=>({...t,ac:t.ac==='-'?'':t.ac})).map(t=>t.ac?t:{...t,ac:''}),null);csv.acc=4;$('mAcc').closest('.form').hidden=true;$('impAi').hidden=true;
+ $('impMsg').textContent=`${mfRes.length} bestanden, ${all.length} verschillende verrichtingen. Kies per bestand de rekening en controleer het voorbeeld.`}
 
 /* ---------- pdf-afschriften ---------- */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -1623,13 +1630,18 @@ function parseRevolutPdf(L){const accs=[];let acc=null,on=false,cur=null;
    cur={d,a:Math.round(a*100)/100,n:desc,cat,x:0};if(cur.a)acc.tx.push(cur);continue}
   if(cur&&cur.x<2&&!noise.test(l)&&!/\d,\d{2}/.test(l)&&l.length<45){cur.n=(cur.n+' '+l).replace(/\s+/g,' ').trim();cur.x++}}
  accs.forEach(a=>a.tx.forEach(t=>{const U=t.n.toUpperCase();const own=/wisselen|exchange/i.test(t.cat)||P_OWN.test(t.n)||/beleggingsrekening|robo portfolio|spaarrekening|pocket|kluis/i.test(t.n)||(owner.length===2&&U.includes(owner[0].toUpperCase())&&U.includes(owner[1].toUpperCase()));
-  t.h=own?'tr':'';if(a!==accs.find(x=>x.tx.length))t.n=t.n+' ('+a.name+')';delete t.x}));
+  t.h=own?'tr':'';delete t.x}));
  return accs.filter(a=>a.tx.length)}
+function rvTarget(a){const n=a.name.toLowerCase(),R=S.acc.filter(x=>CASH_T.includes(x.t)&&/revolut/i.test((x.inst||'')+' '+x.n));
+ const ty=/gezamenlijk|joint|samen/.test(n)?'Gezamenlijke rekening':/jongeren|kind|junior|kids/.test(n)?'Kindrekening':/persoonlijke rekening|personal|hoofd|main/.test(n)?'Zichtrekening':/spaar|saving/.test(n)?'Spaarrekening':'Spaarrekening';
+ const ex=R.find(x=>x.n.toLowerCase()===n)||R.find(x=>x.t===ty&&(ty!=='Zichtrekening'||!/pot|pocket/.test(x.n.toLowerCase())));return{ty,id:ex?ex.id:`+|${ty}|${a.name.replace(/\|/g,' ')}`}}
 function showRvAccounts(accs,lines){const main=accs.find(a=>/persoonlijke rekening|personal|hoofd|main/i.test(a.name)&&a.cur==='EUR')||accs[0];
  const box=document.createElement('div');box.id='rvAcc';box.className='card';box.style.margin='12px 0';
- box.innerHTML=`<b>Revolut-afschrift herkend</b><p class="mut" style="margin:4px 0 8px;font-size:14px">Kies welke rekeningen je wilt importeren. Overboekingen naar je eigen rekeningen, spaarrekening en beleggingen worden als overboeking gemarkeerd; de dagelijkse spaarrente wordt overgeslagen.</p>`+accs.map((a,i)=>`<label style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" data-rva="${i}" ${a===main?'checked':''} ${a.cur!=='EUR'?'disabled':''} style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> ${esc(a.name)} <span class="mut">(${a.cur}) · ${a.tx.length} verrichtingen</span></label>`).join('');
+ box.innerHTML=`<b>Revolut-afschrift herkend</b><p class="mut" style="margin:4px 0 8px;font-size:14px">Vink aan welke Revolut-rekeningen je wilt importeren en kies voor elk naar welke rekening in de app ze gaan. Een gezamenlijke rekening of kindrekening houd je best apart. Overboekingen tussen je eigen rekeningen, spaarrekening en beleggingen worden als overboeking gemarkeerd; de dagelijkse spaarrente wordt overgeslagen.</p>`+
+  accs.map((a,i)=>{const t=rvTarget(a);return`<div style="border-top:1px solid var(--line);padding:8px 0"><label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" data-rva="${i}" ${a===main||/gezamenlijk|joint/i.test(a.name)?'checked':''} ${a.cur!=='EUR'?'disabled':''} style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> <b>${esc(a.name)}</b> <span class="mut">(${a.cur}) · ${a.tx.length}</span></label>
+   <select data-rvt="${i}" aria-label="Doelrekening voor ${esc(a.name)}" style="margin-top:4px">${accOpts(t.id,{none:null,news:['Zichtrekening','Gezamenlijke rekening','Kindrekening','Spaarrekening'].map(ty=>[`+|${ty}|${a.name.replace(/\|/g,' ')}`,`+ nieuwe ${ty.toLowerCase()} “${a.name}” bij Revolut`])})}</select></div>`}).join('');
  $('rvAcc')?.remove();$('impMap').before(box);
- const upd=()=>{const sel=accs.filter((a,i)=>box.querySelector(`[data-rva="${i}"]`).checked);const tx=sel.flatMap(a=>a.tx);pdfToCsv(tx,lines);$('impMsg').textContent=`${tx.length} verrichtingen uit ${sel.length} rekening${sel.length===1?'':'en'}. Controleer het voorbeeld en importeer.`};
+ const upd=()=>{const sel=accs.map((a,i)=>({a,on:box.querySelector(`[data-rva="${i}"]`).checked,t:box.querySelector(`[data-rvt="${i}"]`).value})).filter(x=>x.on);const tx=sel.flatMap(x=>x.a.tx.map(t=>({...t,ac:x.t})));pdfToCsv(tx,lines);$('impMsg').textContent=`${tx.length} verrichtingen uit ${sel.length} rekening${sel.length===1?'':'en'}. Controleer het voorbeeld en importeer.`};
  box.addEventListener('change',upd);upd()}
 const canAsk=()=>!!sampleFn&&(!window.MF_APK||sampleImg);
 async function pdfViaClaude(lines){const pages=lines.join('\n').split('<<pagina>>');const chunks=[];let c='';pages.forEach(p=>{if((c+p).length>14000&&c){chunks.push(c);c=''}c+=p+'\n--- volgende pagina ---\n'});if(c.trim())chunks.push(c);
@@ -1643,7 +1655,7 @@ Tekst:
 ${chunks[i]}`,{cache:false});
   (Array.isArray(j)?j:[]).forEach(t=>{const d=String(t.datum||'');const a=+t.bedrag;if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&a)out.push({d,a:Math.round(a*100)/100,n:String(t.omschrijving||'').slice(0,140)})})}
  return out}
-function pdfToCsv(tx,lines){csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n,t.h!=null?t.h:(P_OWN.test(t.n)?'tr':'')]),src:'pdf',lines,hint:3};
+function pdfToCsv(tx,lines){const hasAc=tx.some(t=>t.ac);csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n,t.h!=null?t.h:(P_OWN.test(t.n)?'tr':''),t.ac||'']),src:'pdf',lines,hint:3,acc:hasAc?4:null};$('mAcc').closest('.form').hidden=hasAc;
  const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');['mD','mA','mN','mN2'].forEach(id=>$(id).innerHTML=o);
  $('mD').value=0;$('mA').value=1;$('mN').value=2;$('mN2').value=-1;fillMAcc();$('impMap').hidden=!tx.length;$('impAi').hidden=!canAsk();if(tx.length)preview()}
 async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;$('impMsg').textContent='PDF lezen…';
@@ -1656,6 +1668,7 @@ async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi
 async function aiPdf(lines){$('impAi').disabled=true;try{const tx=await pdfViaClaude(lines);pdfToCsv(tx,lines);$('impMsg').textContent=tx.length?`Claude vond ${tx.length} verrichting${tx.length===1?"":"en"}. Controleer het voorbeeld en importeer.`:'Claude vond geen verrichtingen in deze pdf.'}
  catch(e){$('impMsg').textContent=e?.code==='not_granted'?'Claude mag het afschrift niet lezen.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':'Claude kon het afschrift niet lezen; probeer opnieuw.'}finally{$('impAi').disabled=false}}
 $('impAi').onclick=()=>{if(csv?.lines)aiPdf(csv.lines)};
+$('mAcc').addEventListener('change',()=>{$('mAcc').dataset.touched='1';S.cfg.lacc=$('mAcc').value});
 $('csvFile').addEventListener('change',async e=>{if(e.target.files.length>1){onMulti([...e.target.files]);return}const file=e.target.files[0];if(!file)return;
  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){onPdf(file);return}
  $('impAi').hidden=true;
@@ -1669,7 +1682,7 @@ $('csvFile').addEventListener('change',async e=>{if(e.target.files.length>1){onM
  else rows=parseCSV(t);
  afterRows(rows)});
 ['mD','mA','mN','mN2'].forEach(id=>$(id).addEventListener('change',preview));
-function mapRow(r){const g=id=>{const i=+$(id).value;return i<0?'':String(r[i]??'').trim()};const n=[g('mN'),g('mN2')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);const a=num(g('mA'));const d=pDate(g('mD'));const hc=csv&&csv.hint!=null?String(r[csv.hint]||''):'';let c=hc||categorize(n,a);if(!c&&a>0)c='inc';return{d,a,n,c}}
+function mapRow(r){const g=id=>{const i=+$(id).value;return i<0?'':String(r[i]??'').trim()};const n=[g('mN'),g('mN2')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);const a=num(g('mA'));const d=pDate(g('mD'));const hc=csv&&csv.hint!=null?String(r[csv.hint]||''):'';let c=hc||categorize(n,a);if(!c&&a>0)c='inc';const ac=csv&&csv.acc!=null?String(r[csv.acc]||''):'';return{d,a,n,c,ac}}
 const dKey=t=>t.d+'|'+(+t.a).toFixed(2)+'|'+String(t.n||'').toLowerCase().replace(/\s+/g,' ').trim();
 function analyse(){const rows=csv.rows.map(mapRow),have={};S.tx.forEach(t=>{const k=dKey(t);have[k]=(have[k]||0)+1});
  const seen={},used=new Set(),manual=S.tx.filter(t=>(!t.src||t.src==='notif')&&t.c!=='tr'&&t.c!=='set');
@@ -1686,10 +1699,12 @@ function preview(){if(!csv)return;impRows=analyse();const c=s=>impRows.filter(x=
   +mb.slice(0,40).map(x=>`<tr><td colspan="4" style="white-space:normal"><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink)"><input type="checkbox" data-imp="${x.i}" style="width:20px;min-height:20px;height:20px;margin-top:2px;accent-color:var(--sky)"><span>${esc(x.d)} · ${esc(x.n)} · <b>${esc(f2(x.a))}</b><br><small class="mut">Al aanwezig: ${esc(x.m.d)} · ${esc(x.m.n||catName(x.m.c))}</small></span></label></td></tr>`).join('')+(mb.length>40?`<tr><td colspan="4" class="mut">… en ${mb.length-40} meer (worden overgeslagen)</td></tr>`:''):'')}
 $('impPv').addEventListener('change',e=>{const i=e.target.dataset.imp;if(i==null)return;const x=impRows.find(r=>r.i===+i);if(x)x.take=e.target.checked});
 $('impGo').onclick=()=>{if(!csv)return;let ok=0;const ms=new Set(),added=[];
- const merged=[];impRows.forEach(x=>{if(x.st==='merge'&&x.m){merged.push({t:x.m,old:{...x.m}});ms.add('tx-'+x.m.d.slice(0,7));x.m.d=x.d;x.m.n=x.n;if(!x.m.c||x.m.c==='inc'&&x.c)x.m.c=x.c||x.m.c;x.m.src='imp';ms.add('tx-'+x.d.slice(0,7));ok++;return}if(x.st==='new'||(x.st==='maybe'&&x.take)){const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...($('mAcc').value?{ac:$('mAcc').value}:{})};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
+ const merged=[];const made={};window.resolveAcc=v=>{if(!v||!v.startsWith('+'))return v||'';if(made[v])return made[v];const[,t,nm]=v.split('|');const a={id:uid(),n:nm||TLBL(t),inst:/revolut/i.test(v)?'Revolut':'',t,s:'',ap:t==='Kindrekening'||t==='Gezamenlijke rekening'};S.acc.push(a);mark('acc');made[v]=a.id;return a.id};
+ impRows.forEach(x=>{if(x.st==='merge'&&x.m){merged.push({t:x.m,old:{...x.m}});ms.add('tx-'+x.m.d.slice(0,7));x.m.d=x.d;x.m.n=x.n;if(!x.m.c||x.m.c==='inc'&&x.c)x.m.c=x.c||x.m.c;x.m.src='imp';ms.add('tx-'+x.d.slice(0,7));ok++;return}if(x.st==='new'||(x.st==='maybe'&&x.take)){const acId=resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value));const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...(acId?{ac:acId}:{})};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
  const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
+if($('mAcc').value){S.cfg.lacc=$('mAcc').value}
  mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd · ${c('dup')} al aanwezig${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
- const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('rvAcc')?.remove();$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
+ const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('rvAcc')?.remove();$('mfBox')?.remove();$('mAcc').closest('.form').hidden=false;delete $('mAcc').dataset.touched;$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
  if(ok)toast(`${ok} verrichtingen geïmporteerd`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));merged.forEach(o=>Object.assign(o.t,o.old));mark(...ms);rVerrichtingen()})};
 $('bApply').onclick=()=>{let n=0;const ms=new Set();S.tx.forEach(t=>{if(!t.c||(!cat(t.c)&&t.c!=='inc')){const c=categorize(t.n,t.a);if(c){t.c=c;n++;ms.add('tx-'+t.d.slice(0,7))}}});mark(...ms);toast(`${n} verrichtingen ingedeeld`)};
 

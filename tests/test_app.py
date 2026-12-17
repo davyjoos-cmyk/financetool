@@ -61,6 +61,8 @@ with sync_playwright() as p:
     check('Revolut-pdf: teken uit saldo', '-64,27' in pv and '-44,40' in pv, pv[:300])
     check('Revolut-pdf: opwaardering = overboeking', re.search(r'Opwaardering.*Overboeking', pv) is not None, pv[:300])
 
+    acc_sel = pg.eval_on_selector('#mAcc', 's=>s.options.length')
+    check('importeren: rekening kiezen bovenaan', acc_sel > 3, str(acc_sel))
     msg, pv = tx_import(pg, 'revolut.csv')
     check('Revolut-CSV herkend', 'Revolut-export herkend' in msg and '4 regels' in msg, msg)
     check('Revolut-CSV: kosten verrekend', '-44,40' in pv, pv[:300])
@@ -79,8 +81,36 @@ with sync_playwright() as p:
     pg2.wait_for_function("/verschillende verrichtingen/.test(document.getElementById('impMsg').textContent)", timeout=30000)
     m2 = pg2.inner_text('#impMsg')
     check('meerdere bestanden: 9 verschillende (5 BNP + 4 Revolut, dubbel bestand genegeerd)', '9 verschillende' in m2, m2)
+    sels = pg2.eval_on_selector_all('[data-mft]', 'ss=>ss.length')
+    check('meerdere bestanden: rekening per bestand te kiezen', sels == 3, str(sels))
+    # Revolut-bestand naar de Revolut-zichtrekening, BNP naar BNP
+    opt = pg2.eval_on_selector('[data-mft="1"]', 's=>s.options[s.selectedIndex].text')
+    check('meerdere bestanden: Revolut-export gekoppeld aan Revolut-rekening', 'Persoonlijke rekening' in opt, opt)
+    pg2.click('#impGo'); pg2.wait_for_timeout(300)
+    S2 = state(pg2)
+    rv = [a for a in S2['acc'] if a['n'] == 'Persoonlijke rekening'][0]
+    n_rv = sum(1 for t in S2['tx'] if t.get('ac') == rv['id'] and t.get('src') == 'imp')
+    check('verrichtingen gekoppeld aan gekozen rekening', n_rv == 4, str(n_rv))
     check('meerdere bestanden zonder fouten', not errs2, '; '.join(errs2))
     pg2.close()
+
+    # geconsolideerd Revolut-afschrift: rekeningen kiezen en koppelen
+    pg3, errs3 = fresh(b)
+    pg3.evaluate("location.hash='verrichtingen'"); pg3.wait_for_timeout(150); pg3.evaluate("document.getElementById('impBox').open=true")
+    pg3.set_input_files('#csvFile', os.path.join(FX, 'revolut-geconsolideerd.pdf'))
+    pg3.wait_for_selector('#rvAcc', timeout=30000); pg3.wait_for_timeout(300)
+    box = pg3.inner_text('#rvAcc')
+    check('Revolut geconsolideerd: 3 rekeningen', 'Persoonlijke rekening' in box and 'Gezamenlijke Rekening' in box and 'Jongeren' in box, box[:300])
+    gz = pg3.eval_on_selector('[data-rvt="1"]', 's=>s.options[s.selectedIndex].text')
+    check('gezamenlijke rekening standaard naar nieuwe gezamenlijke rekening', 'gezamenlijke rekening' in gz.lower(), gz)
+    pg3.click('#impGo'); pg3.wait_for_timeout(300)
+    S3 = state(pg3)
+    gacc = [a for a in S3['acc'] if a['t'] == 'Gezamenlijke rekening']
+    check('gezamenlijke rekening aangemaakt en apart', len(gacc) == 1 and gacc[0].get('ap') is True, str(gacc))
+    gtx = [t for t in S3['tx'] if gacc and t.get('ac') == gacc[0]['id']]
+    check('2 verrichtingen op de gezamenlijke rekening', len(gtx) == 2, str(len(gtx)))
+    check('geconsolideerd zonder fouten', not errs3, '; '.join(errs3))
+    pg3.close()
 
     # posities: KuCoin-transacties
     pg.evaluate("location.hash='beleggingen'"); pg.wait_for_timeout(200)
