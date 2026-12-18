@@ -143,6 +143,23 @@ with sync_playwright() as p:
     check('onbekende IBAN wordt voorstel nieuwe rekening', str(r2['nw']).startswith('+|Zichtrekening|'), str(r2['nw']))
     r3 = pg4.evaluate('''()=>{const {rowTx}=window.__mf;return rowTx(['15/12/2025','25','Om {to} te sturen vanaf {from}'],{d:0,a:1,n:2,n2:-1,out:-1,sg:-1,ac:-1,cp:-1})}''')
     check('Revolut-sjabloontekst wordt eigen overboeking', r3['c'] == 'tr' and '{' not in r3['n'], str(r3))
+    r5 = pg4.evaluate('''()=>{const {rowTx,linkTr,paySug,categorize,S,mark}=window.__mf;
+      S.pay.push({id:'p1',n:'Elektrabel',nr:'BE25 0682 0000 0182',c:'woon'});
+      const m={d:0,a:1,n:2,n2:-1,out:-1,sg:-1,ac:3,cp:4};
+      const viaIban=rowTx(['04/02/2026','-80','Domiciliering 123','BE68539007547034','BE25068200000182'],m).c;
+      const viaNaam=categorize('ELEKTRABEL NV factuur',-80);
+      S.tx.push({id:'t1',d:'2026-02-05',a:-50,n:'Naar spaar',c:'tr',ac:'z1',fr:'z1',to:''},{id:'t2',d:'2026-02-06',a:50,n:'Van zicht',c:'tr',ac:'s1'});
+      for(let i=0;i<3;i++)S.tx.push({id:'g'+i,d:'2026-0'+(i+1)+'-10',a:-30,n:'FITNESS PARK AALST '+i,c:'ov'});
+      S.tx.push({id:'q1',d:'2026-02-11',a:-12,n:'Jan Peeters',c:'',cp:'BE69 6510 1234 5678'});
+      mark('tx');linkTr();const t1=S.tx.find(t=>t.id==='t1'),t2=S.tx.find(t=>t.id==='t2');
+      return{viaIban,viaNaam,pr:[t1.pr,t2.pr],to:t1.to,fr:t2.fr,sug:paySug().map(x=>x.n)}}''')
+    check('begunstigde herkend op IBAN', r5['viaIban'] == 'woon', str(r5['viaIban']))
+    check('begunstigde herkend op naam', r5['viaNaam'] == 'woon', str(r5['viaNaam']))
+    check('beide kanten van een eigen overboeking gekoppeld', r5['pr'] == ['t2', 't1'] and r5['to'] == 's1' and r5['fr'] == 'z1', str(r5))
+    check('begunstigden voorgesteld uit verrichtingen', r5['sug'][:1] == ['Jan Peeters'], str(r5['sug']))
+    pg4.evaluate("location.hash='instellingen'"); pg4.wait_for_timeout(300)
+    check('begunstigden-lijst zichtbaar', 'Elektrabel' in pg4.inner_html('#L-pay'))
+    pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(300)
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 

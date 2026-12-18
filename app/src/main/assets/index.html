@@ -237,11 +237,13 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
 .r-debt{grid-template-columns:minmax(0,1fr) 110px 80px 100px 70px 44px}
 .r-acc{grid-template-columns:minmax(0,1fr) 150px 120px 44px}
 .r-rule{grid-template-columns:minmax(0,1fr) 90px 90px minmax(0,1fr) 44px}
+.r-pay{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) 44px}.r-pay .note{grid-column:1/-1;margin-top:0}
 @media(max-width:700px){
  .r-cat,.r-sub,.r-debt,.r-doc{grid-template-columns:repeat(3,minmax(0,1fr))}
  .r-rule{grid-template-columns:repeat(3,minmax(0,1fr))}.r-sc{grid-template-columns:repeat(2,minmax(0,1fr))}
  .r-acc,.r-goal{grid-template-columns:repeat(2,minmax(0,1fr))}
  .r-cat>:first-child,.r-sub>:first-child,.r-acc>:first-child,.r-debt>:first-child,.r-goal>:first-child,.r-doc>:first-child,.r-rule>:first-child,.r-sc>:first-child{grid-column:1/-2;grid-row:1}
+ .r-pay{grid-template-columns:minmax(0,1fr) 44px}.r-pay>:nth-child(1){grid-column:1;grid-row:1}.r-pay>:nth-child(4){grid-column:2;grid-row:1}.r-pay>:nth-child(2),.r-pay>:nth-child(3){grid-column:1/-1}
  .r-cat>.del,.r-sub>.del,.r-acc>.del,.r-debt>.del,.r-goal>.del,.r-doc>.del,.r-rule>.del,.r-sc>.del{grid-column:-2/-1;grid-row:1;justify-self:end}
  .r-cat .ro{justify-content:flex-start}
  .row.head{display:none}
@@ -510,6 +512,11 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
    <div class="btns"><button class="btn ghost" id="bDemo">Voorbeeld laden</button><button class="btn warn" id="bClear">Alles wissen</button></div>
   </div>
  </div>
+ <h3 style="margin-top:30px">Begunstigden</h3>
+ <p class="mut" style="margin-top:0">Mensen en bedrijven aan wie je betaalt of van wie je geld krijgt. Bij import en invoer herkent de app ze aan hun IBAN of aan hun naam in de omschrijving, en geeft ze hun vaste categorie. Je eigen rekeningen horen hier niet: die vul je in bij Vermogen, met hun IBAN.</p>
+ <div class="row head r-pay"><span>Naam</span><span>IBAN of nummer</span><span>Categorie</span><span></span></div>
+ <div id="L-pay"></div><button class="add" data-add="pay">+ Begunstigde</button>
+ <div class="btns"><button class="btn ghost" id="bPaySug">Voorstellen uit je verrichtingen</button></div><div id="paySug"></div>
  <h3 style="margin-top:30px">Regels voor automatische categorieën</h3>
  <p class="mut" style="margin-top:0">Bevat de omschrijving dit woord (en ligt het bedrag tussen de grenzen, als je die invult), dan krijgt de verrichting deze categorie. Geldt bij toevoegen en bij import.</p>
  <div class="row head r-rule"><span>Woord in omschrijving</span><span class="num">Vanaf €</span><span class="num">Tot €</span><span>Categorie</span><span></span></div>
@@ -531,7 +538,7 @@ const TYPES=['Zichtrekening','Spaarrekening','ETF / aandelen','Crypto','Pensioen
 const TCOL={'Zichtrekening':'#c9e9ff','Spaarrekening':'#8fd3ff','ETF / aandelen':'#4f8fc0','Effectenrekening':'#4f8fc0','Cold wallet':'#b49cff','Kindrekening':'#7fe0c2','Gezamenlijke rekening':'#b49cff','Crypto-exchange':'#ff5c8a','Crypto':'#ff5c8a','Pensioensparen':'#ffb3c8','Ander bezit':'#2f6aa0'};
 const FR={m:['per maand',1,1],k:['per kwartaal',1/3,3],j:['per jaar',1/12,12],w:['per week',52/12,0]};
 const GRP={vast:'Vaste kosten',var:'Variabel',spaar:'Sparen en beleggen'};
-const SECS=['inc','cats','sub','goal','debt','acc','hist','rules','proj','px','cfg','docs','scen','sp','dca'];
+const SECS=['inc','cats','sub','goal','debt','acc','hist','rules','pay','proj','px','cfg','docs','scen','sp','dca'];
 const HOLD_T=['ETF / aandelen','Crypto','Cold wallet'];const isCx=t=>t==='Crypto'||t==='Cold wallet';
 const INSTS=['Keytrade Bank','BNP Paribas Fortis','Revolut','Revolut X','BUX','Finst','KuCoin','Bitvavo','Crypto.com','Bitpanda','Kraken','Binance','Coinbase','Ledger','Trezor','Cold wallet'];
 const SOORT=['Aandeel','ETF','Fonds','Obligatie','Crypto','Cash'];
@@ -602,7 +609,7 @@ function demo(){
   docs:[{id:uid(),n:'Wasmachine',t:'Garantie',p:'Krefel',e:ymd(new Date(t0.getFullYear(),t0.getMonth()+1,t0.getDate()+10)),a:649,r:''},{id:uid(),n:'Brandverzekering woning',t:'Verzekeringspolis',p:'Verzekeraar',e:ymd(new Date(t0.getFullYear()+1,2,1)),a:420,r:''},{id:uid(),n:'Energiecontract',t:'Contract',p:'Energieleverancier',e:ymd(new Date(t0.getFullYear(),t0.getMonth()+4,1)),a:'',r:''}],
   scen:[{id:uid(),n:'Autokeuring en onderhoud',a:-380,d:ymd(new Date(t0.getFullYear(),t0.getMonth()+1,18))},{id:uid(),n:'Eindejaarspremie',a:900,d:ymd(new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+6))}]};
 }
-const blank=()=>({inc:[],cats:[{id:'sub',n:'Abonnementen',g:'vast',auto:1},{id:'ov',n:'Overig',g:'var',b:0},{id:'sav',n:'Sparen en beleggen',g:'spaar',auto:1}],tx:[],sub:[],goal:[],debt:[],acc:[],hist:[],rules:[],proj:{s:'',m:'',r:6,i:2,y:20},px:{},sp:{},cfg:{...CFG0},docs:[],scen:[]});
+const blank=()=>({inc:[],cats:[{id:'sub',n:'Abonnementen',g:'vast',auto:1},{id:'ov',n:'Overig',g:'var',b:0},{id:'sav',n:'Sparen en beleggen',g:'spaar',auto:1}],tx:[],sub:[],goal:[],debt:[],acc:[],hist:[],rules:[],pay:[],proj:{s:'',m:'',r:6,i:2,y:20},px:{},sp:{},cfg:{...CFG0},docs:[],scen:[]});
 
 /* ---------- laden / migreren ---------- */
 let S=null;
@@ -617,7 +624,7 @@ if(!S||!S.cats){
   (o.acc||[]).forEach(x=>+x.s<0?S.debt.push({id:uid(),n:x.n,s:-x.s,r:0,m:0}):S.acc.push({id:uid(),n:x.n,t:TYPES.includes(x.t)?x.t:'Ander bezit',s:x.s}));
  }else S=demo();
 }
-function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['docs','scen','rules','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
+function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['docs','scen','rules','pay','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
 norm();
 const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}};
 
@@ -735,7 +742,8 @@ function payments(days){const out=[],t=pd(today()),end=new Date(t);end.setDate(e
 function payoff(x){const b0=+x.s||0,r=(+x.r||0)/1200,m=+x.m||0;if(b0<=0)return{n:0,int:0};if(m<=b0*r)return null;let b=b0,n=0,int=0;while(b>0.005&&n<1200){const i=b*r;int+=i;b=b+i-m;n++}return{n,int}}
 const inMonths=n=>{const d=new Date();d.setMonth(d.getMonth()+n);return d.toLocaleDateString('nl-BE',{month:'long',year:'numeric'})};
 function suggestKw(n){const w=String(n||'').toLowerCase().replace(/[^a-z0-9à-ÿ&.\s-]/g,' ').split(/\s+/).filter(x=>x.length>=4&&!/^(betaling|aankoop|kaart|debetkaart|overschrijving|domiciliering|naar|van|met|nummer|bancontact|europese|europe|payment|card)$/.test(x)&&!/\d{3,}/.test(x));return w[0]||''}
-function categorize(n,a){const s=String(n||'').toLowerCase(),v=Math.abs(+a||0);const r=S.rules.find(r=>{if(!r.k&&r.min===''&&r.max===''||!r.c)return false;if(r.k&&!s.includes(String(r.k).toLowerCase()))return false;if(a!=null&&r.min!==''&&r.min!=null&&v<+r.min)return false;if(a!=null&&r.max!==''&&r.max!=null&&v>+r.max)return false;return!!(r.k||a!=null)});return r?r.c:histCat(n,a)}
+function payOf(n,cps){for(const x of cps||[]){const p=findAcc(x,S.pay.filter(p=>p.nr));if(p)return p}const s=String(n||'').toLowerCase();return S.pay.filter(p=>p.n&&p.n.trim().length>=3&&s.includes(p.n.trim().toLowerCase())).sort((a,b)=>b.n.length-a.n.length)[0]||null}
+function categorize(n,a){{const p=S.pay&&S.pay.length?payOf(n):null;if(p&&p.c&&(p.c!=='inc'||a==null||+a>0))return p.c}const s=String(n||'').toLowerCase(),v=Math.abs(+a||0);const r=S.rules.find(r=>{if(!r.k&&r.min===''&&r.max===''||!r.c)return false;if(r.k&&!s.includes(String(r.k).toLowerCase()))return false;if(a!=null&&r.min!==''&&r.min!=null&&v<+r.min)return false;if(a!=null&&r.max!==''&&r.max!=null&&v>+r.max)return false;return!!(r.k||a!=null)});return r?r.c:histCat(n,a)}
 
 /* ---------- grafiek ---------- */
 function lineChart(svg,series,opt={}){
@@ -822,16 +830,17 @@ function addBal(id,v){const a=S.acc.find(x=>x.id===id);if(!a||!v)return;
  else a.s=Math.round(((+a.s||0)+v)*100)/100}
 function applyAdj(t,sign){if(!t||t.c!=='tr'||!t.adj)return;addBal(t.fr,-t.a*sign);addBal(t.to,t.a*sign);mark('acc')}
 function rVerrichtingen(){
- fillCatSel();if(!csv)fillMAcc();if(!editId&&!$('fD').value)resetForm();
+ linkTr();fillCatSel();if(!csv)fillMAcc();if(!editId&&!$('fD').value)resetForm();
  const q=$('qS').value.trim().toLowerCase(),qc=$('qC').value;
  let tx=mtx(cur).filter(t=>(qc==='*'||(qc==='#bon'?!!t.r:qc[0]==='@'?t.ac===qc.slice(1):t.c===qc))&&(!q||String(t.n).toLowerCase().includes(q)||(t.it||[]).some(i=>String(i.n).toLowerCase().includes(q)))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
- const nt=tx.filter(t=>t.c!=='tr'),ins=sum(nt.filter(t=>t.a>0),t=>t.a),outs=-sum(nt.filter(t=>t.a<0),t=>t.a),trs=sum(tx.filter(t=>t.c==='tr'),t=>t.a);
- $('txSum').innerHTML=`<span>${tx.length} verrichtingen</span><span>In <b>${f2(ins)}</b></span><span>Uit <b>${f2(outs)}</b></span><span>Saldo <b>${f2(ins-outs)}</b></span>${trs?`<span>Overgeboekt <b>${f2(trs)}</b></span>`:''}`;
- $('txList').innerHTML=tx.map(t=>{const tr=t.c==='tr';const sub=tr?`${esc(accName(t.fr))} → ${esc(accName(t.to))}`:t.c==='set'?'Verrekening met '+esc(pn()):(t.sp&&t.sp.length?'Gesplitst: '+t.sp.map(s=>esc(catName(s.c))).join(', '):esc(catName(t.c)))+(t.ac?' · '+esc(accName(t.ac)):'')+(t.sh?` · gedeeld, betaald door ${t.sh.by==='p'?esc(pn()):'jou'}`:'');
+ {const ids=new Set(tx.map(t=>t.id));tx=tx.filter(t=>!(t.c==='tr'&&t.pr&&+t.a>0&&ids.has(t.pr)))}
+ const nt=tx.filter(t=>t.c!=='tr'),ins=sum(nt.filter(t=>t.a>0),t=>t.a),outs=-sum(nt.filter(t=>t.a<0),t=>t.a),trL=tx.filter(t=>t.c==='tr'),trs=sum(trL,t=>Math.abs(t.a));
+ $('txSum').innerHTML=`<span>${tx.length} verrichtingen</span><span>In <b>${f2(ins)}</b></span><span>Uit <b>${f2(outs)}</b></span><span>Saldo <b>${f2(ins-outs)}</b></span>${trs?`<span title="Telt niet mee als inkomen of uitgave">⇄ ${trL.length} eigen overboeking${trL.length===1?'':'en'} <b>${f2(trs)}</b></span>`:''}`;
+ $('txList').innerHTML=tx.map(t=>{const tr=t.c==='tr';const sub=tr?`Eigen overboeking: ${esc(accName(trFr(t)))} → ${esc(accName(trTo(t)))}${t.pr?' · beide kanten':''}`:t.c==='set'?'Verrekening met '+esc(pn()):(t.sp&&t.sp.length?'Gesplitst: '+t.sp.map(s=>esc(catName(s.c))).join(', '):esc(catName(t.c)))+(t.ac?' · '+esc(accName(t.ac)):'')+(t.sh?` · gedeeld, betaald door ${t.sh.by==='p'?esc(pn()):'jou'}`:'');
   return`<tr data-tx="${t.id}" tabindex="0"><td class="d">${esc(dLbl(t.d))}</td><td>${esc(t.n)||`<span class="mut">${tr?'Overboeking':'Zonder omschrijving'}</span>`}${t.r?'<span class="tag">BON</span>':''}<div class="c"><span class="chip" style="--c:${catCol(t.c)}"></span>${sub}</div></td><td class="a ${tr?'mut':t.a>0?'pos':''}">${tr?'⇄ ':t.a>0?'+':''}${f2(tr?Math.abs(t.a):t.a)}</td></tr>`}).join('')||`<tr><td class="mut" style="cursor:default">Geen verrichtingen in ${esc(mLbl(cur))}${q||qc!=='*'?' met deze filter':''}.</td></tr>`;
- $('dlN').innerHTML=[...new Set(S.tx.map(t=>t.n).filter(Boolean))].slice(-200).map(n=>`<option value="${esc(n)}">`).join('');
+ $('dlN').innerHTML=[...new Set([...S.pay.map(p=>p.n),...S.tx.map(t=>t.n)].filter(Boolean))].slice(0,250).map(n=>`<option value="${esc(n)}">`).join('');
 }
-function editTx(id){const t=S.tx.find(x=>x.id===id);if(!t)return;editId=id;clearRc();setType(t.c==='tr'?'tr':t.a>0?'in':'out');$('fA').value=String(Math.abs(t.a)).replace('.',',');$('fD').value=t.d;if(t.c!=='tr')$('fC').value=t.c;else{$('fF').value=t.fr||'';$('fT').value=t.to||'';$('fAdj').checked=!!t.adj}$('fN').value=t.n;$('fSave').textContent='Opslaan';$('fCancel').hidden=$('fDel').hidden=false;
+function editTx(id){const t=S.tx.find(x=>x.id===id);if(!t)return;editId=id;clearRc();setType(t.c==='tr'?'tr':t.a>0?'in':'out');$('fA').value=String(Math.abs(t.a)).replace('.',',');$('fD').value=t.d;if(t.c!=='tr')$('fC').value=t.c;else{$('fF').value=trFr(t)||'';$('fT').value=trTo(t)||'';$('fAdj').checked=!!t.adj}$('fN').value=t.n;$('fSave').textContent='Opslaan';$('fCancel').hidden=$('fDel').hidden=false;
  spRows=(t.sp||[]).map(s=>({...s}));$('fSpOn').checked=!!spRows.length;rSp();$('fShOn').checked=!!t.sh;$('fSh').hidden=!t.sh;if(t.sh){$('fShBy').value=t.sh.by;$('fShP').value=String(t.sh.p).replace('.',',')}
  if(t.r){rc={asset:t.r,items:t.it||[],keep:true};showRc('/_blob/'+t.r);renderRcInfo()}
  $('scanRow').scrollIntoView({block:'start',behavior:'smooth'});$('fA').focus({preventScroll:true})}
@@ -1019,7 +1028,15 @@ function uPrognose(){
 }
 
 /* ---------- instellingen ---------- */
-function rInst(){$('L-rules').innerHTML=S.rules.map(x=>`<div class="row r-rule">${txt('rules',x,'k','Woord in de omschrijving','woord, bv. colruyt')}${nr('rules',x,'min','Vanaf bedrag','€ vanaf')}${nr('rules',x,'max','Tot bedrag','€ tot')}${sel('rules',x,'c',catOpts(true),'Categorie')}${del('rules',x)}</div>`).join('');
+function payStat(p){const L=S.tx.filter(t=>t.c!=='tr'&&((p.nr&&t.cp&&findAcc(t.cp,[p]))||(p.n&&p.n.trim().length>=3&&String(t.n||'').toLowerCase().includes(p.n.trim().toLowerCase()))));if(!L.length)return'nog geen verrichtingen gevonden';const y=String(new Date().getFullYear()),Y=L.filter(t=>t.d.startsWith(y));return`${L.length} verrichting${L.length===1?'':'en'}${Y.length?` · dit jaar ${f2(sum(Y,t=>+t.a))}`:''}`}
+function rPay(){$('L-pay').innerHTML=S.pay.map(x=>`<div class="row r-pay">${txt('pay',x,'n','Naam van de begunstigde','Naam, bv. Elektrabel')}<input aria-label="IBAN of rekeningnummer van de begunstigde" title="IBAN of rekeningnummer" data-k="pay" data-id="${x.id}" data-f="nr" value="${esc(x.nr||'')}" placeholder="IBAN, optioneel" autocomplete="off" spellcheck="false">${sel('pay',x,'c',[['','Geen vaste categorie'],...catOpts(true).filter(([v])=>v&&v!=='tr')],'Categorie')}${del('pay',x)}<div class="note"><small id="nrh-${x.id}" class="hint">${nrHint(x)}</small>${x.nr?' · ':''}<small class="hint">${esc(payStat(x))}</small></div></div>`).join('')||'<p class="mut" style="font-size:14px">Nog geen begunstigden.</p>'}
+function paySug(){const pool=S.acc.filter(a=>!HOLD_T.includes(a.t)),G={};
+ S.tx.forEach(t=>{if(t.c==='tr'||t.c==='set'||!t.n)return;if(payOf(t.n,t.cp?[t.cp]:[]))return;const key=t.cp?'i:'+ibanN(t.cp):'n:'+normN(t.n);if(key==='n:'||key.length<5)return;if(t.cp&&findAcc(t.cp,pool))return;(G[key]=G[key]||[]).push(t)});
+ return Object.entries(G).filter(([k,L])=>k.startsWith('i:')?L.length>=1:L.length>=3).map(([k,L])=>{const nm={},cs={};L.forEach(t=>{const b=String(t.n).split(' · ')[0].replace(/\s+\d[\d\s/.-]*$/,'').trim().slice(0,40);nm[b]=(nm[b]||0)+1;if(t.c&&t.c!=='inc'||+t.a>0&&t.c)cs[t.c]=(cs[t.c]||0)+1});
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';return{n:top(nm),nr:k.startsWith('i:')?ibanFmt(k.slice(2)):'',c:top(cs),k:L.length,s:sum(L,t=>+t.a)}}).filter(x=>x.n).sort((a,b)=>!!b.nr-!!a.nr||b.k-a.k).slice(0,20)}
+let PS=[];
+function rPaySug(){PS=paySug();$('paySug').innerHTML=PS.length?`<p class="mut" style="font-size:13px">Vaak terugkerend en nog geen begunstigde. Tik op + om toe te voegen; naam en categorie kun je daarna aanpassen.</p>`+PS.map((x,i)=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto 44px"><span>${esc(x.n)}<br><small class="mut">${x.nr?esc(x.nr)+' · ':''}${x.k}× · ${esc(f2(x.s))}${x.c?' · '+esc(catName(x.c)):''}</small></span><span></span><button class="add" data-psa="${i}" aria-label="Voeg ${esc(x.n)} toe" style="margin:0">+</button></div>`).join(''):'<p class="mut" style="font-size:14px">Geen nieuwe voorstellen. Importeer afschriften met een kolom tegenrekening om begunstigden op IBAN te vinden.</p>'}
+function rInst(){rPay();$('L-rules').innerHTML=S.rules.map(x=>`<div class="row r-rule">${txt('rules',x,'k','Woord in de omschrijving','woord, bv. colruyt')}${nr('rules',x,'min','Vanaf bedrag','€ vanaf')}${nr('rules',x,'max','Tot bedrag','€ tot')}${sel('rules',x,'c',catOpts(true),'Categorie')}${del('rules',x)}</div>`).join('');
  if(typeof rNt==='function')rNt();if(typeof rAuto==='function')rAuto();$('cSd').value=sd();$('pinMin').value=S.cfg.lm||5;const on=!!S.cfg.pin;$('pinTxt').textContent=on?'Pincode staat aan. De app vergrendelt bij openen en na een tijd zonder gebruik.':'Een pincode houdt meekijkers buiten op je gsm of tablet. Je gegevens zelf zijn al beschermd door je Claude-login.';$('pinOff').hidden=!on;$('pinSet').textContent=on?'Pincode wijzigen':'Pincode instellen'}
 
 /* ---------- gedeeld ---------- */
@@ -1145,13 +1162,17 @@ const U={belasting:uBelasting,beleggingen:()=>{uBel();uDca()},cashflow:uCash,arc
 let view='overzicht';
 $('tabs').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join('');
 function show(){const h=location.hash.slice(1);view=R[h]?h:'overzicht';VIEWS.forEach(([k])=>{$('v-'+k).hidden=k!==view;const a=document.querySelector(`[data-v="${k}"]`);k===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});document.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});R[view]();$('fab').hidden=view==='verrichtingen'}
+function linkTr(){const L=S.tx.filter(t=>t.c==='tr'&&t.ac);const ms=new Set();
+ L.forEach(t=>{if(t.pr&&S.tx.some(u=>u.id===t.pr))return;const o=L.find(u=>u!==t&&(!u.pr||!S.tx.some(z=>z.id===u.pr))&&u.ac!==t.ac&&Math.abs(+u.a + +t.a)<0.005&&Math.abs((pd(u.d)-pd(t.d))/864e5)<=3&&(!t.fr&&!t.to||[t.fr,t.to].includes(u.ac)||!t.fr||!t.to));
+  if(o){t.pr=o.id;o.pr=t.id;const out=+t.a<0?t:o,inn=out===t?o:t;[t,o].forEach(x=>{x.fr=x.fr||out.ac;x.to=x.to||inn.ac});ms.add('tx-'+t.d.slice(0,7));ms.add('tx-'+o.d.slice(0,7))}});if(ms.size)mark(...ms)}
+const trFr=t=>t.fr||(+t.a<0?t.ac:'')||'',trTo=t=>t.to||(+t.a>0?t.ac:'')||'';
 function fixTpl(){const ms=new Set();S.tx.forEach(t=>{if(P_TPL.test(String(t.n||''))){t.n=fixN(t.n,t.a);if(!t.c||t.c==='inc')t.c='tr';ms.add('tx-'+String(t.d).slice(0,7))}});if(ms.size)mark(...ms)}
-function renderAll(){SC.clear();norm();fixTpl();applyPn();$('monLbl').textContent=perLbl(cur);R[view]()}
+function renderAll(){SC.clear();norm();fixTpl();linkTr();applyPn();$('monLbl').textContent=perLbl(cur);R[view]()}
 window.addEventListener('hashchange',()=>{show();window.scrollTo({top:0})});
 new ResizeObserver(()=>{if(view==='overzicht')drawNet($('oNet'));if(view==='vermogen')drawNet($('aChart'));if(view==='prognose')uPrognose();if(view==='cashflow')uCash()}).observe(document.body);
 
 /* ---------- events ---------- */
-const NEW={inc:()=>({id:uid(),n:'',a:''}),cats:()=>({id:uid(),n:'',g:'var',b:''}),sub:()=>({id:uid(),n:'',a:'',f:'m',nx:''}),goal:()=>({id:uid(),n:'',d:'',h:'',m:'',by:''}),debt:()=>({id:uid(),n:'',s:'',r:'',m:''}),acc:()=>({id:uid(),n:'',inst:'',t:'Zichtrekening',s:''}),rules:()=>({id:uid(),k:'',min:'',max:'',c:''}),scen:()=>({id:uid(),n:'',a:'',d:today()}),dca:()=>({id:uid(),ac:S.acc.find(a=>HOLD_T.includes(a.t))?.id||'',c:'',a:'',f:'m',l:today()}),docs:()=>({id:uid(),n:'',t:'Garantie',p:'',e:'',a:'',r:''})};
+const NEW={inc:()=>({id:uid(),n:'',a:''}),cats:()=>({id:uid(),n:'',g:'var',b:''}),sub:()=>({id:uid(),n:'',a:'',f:'m',nx:''}),goal:()=>({id:uid(),n:'',d:'',h:'',m:'',by:''}),debt:()=>({id:uid(),n:'',s:'',r:'',m:''}),acc:()=>({id:uid(),n:'',inst:'',t:'Zichtrekening',s:''}),rules:()=>({id:uid(),k:'',min:'',max:'',c:''}),pay:()=>({id:uid(),n:'',nr:'',c:''}),scen:()=>({id:uid(),n:'',a:'',d:today()}),dca:()=>({id:uid(),ac:S.acc.find(a=>HOLD_T.includes(a.t))?.id||'',c:'',a:'',f:'m',l:today()}),docs:()=>({id:uid(),n:'',t:'Garantie',p:'',e:'',a:'',r:''})};
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.p){const v=num(t.value);S.proj[t.dataset.p]=v;mark('proj');uPrognose();return}
@@ -1165,9 +1186,12 @@ document.addEventListener('input',e=>{
  if(t.dataset.hid){const a=S.acc.find(x=>x.id===t.dataset.acc),c=a?.h?.find(x=>x.id===t.dataset.hid);if(!c)return;c[t.dataset.f]=t.dataset.n?num(t.value):t.value.toUpperCase().trim();mark('acc');uVermogen();return}
  const k=t.dataset.k;if(!k)return;const row=S[k].find(x=>x.id===t.dataset.id);if(!row)return;
  let v=t.dataset.b?t.checked:t.dataset.n?numIn(t.value):t.value;if(t.dataset.f==='dag'&&v!=='')v=Math.min(31,Math.max(1,Math.round(v)));if(t.dataset.f==='r'&&v!==''&&v>100)t.setCustomValidity('Rente in % per jaar');else t.setCustomValidity('');row[t.dataset.f]=v;mark(k);
- if(k==='acc'&&t.dataset.f==='nr'){const e=$('nrh-'+row.id);if(e)e.innerHTML=nrHint(row);return}U[view]&&U[view]();
+ if((k==='acc'||k==='pay')&&t.dataset.f==='nr'){const e=$('nrh-'+row.id);if(e)e.innerHTML=nrHint(row);return}
+ if(k==='pay')return;U[view]&&U[view]();
 });
-document.addEventListener('change',e=>{if(e.target.dataset.sps){const c=e.target.dataset.sps;S.sp[c]={...(S.sp[c]||{}),s:e.target.value};mark('sp');uBel();return}if(e.target.dataset.k==='acc'&&e.target.dataset.f==='nr'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a){if(ibanOk(a.nr)){a.nr=ibanFmt(a.nr);if(!String(a.inst||'').trim()&&bankOf(a.nr)){a.inst=bankOf(a.nr);toast('Instelling ingevuld: '+a.inst)}}else a.nr=String(a.nr||'').trim();const dup=a.nr&&S.acc.find(y=>y!==a&&y.nr&&ibanN(y.nr)===ibanN(a.nr));if(dup)toast('Dit nummer staat ook bij '+(dup.n||TLBL(dup.t)));mark('acc');rVermogen()}return}
+document.addEventListener('change',e=>{if(e.target.dataset.sps){const c=e.target.dataset.sps;S.sp[c]={...(S.sp[c]||{}),s:e.target.value};mark('sp');uBel();return}if(e.target.dataset.k==='pay'&&e.target.dataset.f==='nr'){const p=S.pay.find(x=>x.id===e.target.dataset.id);if(p){p.nr=ibanOk(p.nr)?ibanFmt(p.nr):String(p.nr||'').trim();const o=p.nr&&findAcc(p.nr);if(o)toast('Dit is je eigen rekening '+(o.n||'')+': die hoort niet bij begunstigden');mark('pay');rPay()}return}
+ if(e.target.dataset.k==='pay'&&(e.target.dataset.f==='c'||e.target.dataset.f==='n')){rPay();return}
+ if(e.target.dataset.k==='acc'&&e.target.dataset.f==='nr'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a){if(ibanOk(a.nr)){a.nr=ibanFmt(a.nr);if(!String(a.inst||'').trim()&&bankOf(a.nr)){a.inst=bankOf(a.nr);toast('Instelling ingevuld: '+a.inst)}}else a.nr=String(a.nr||'').trim();const dup=a.nr&&S.acc.find(y=>y!==a&&y.nr&&ibanN(y.nr)===ibanN(a.nr));if(dup)toast('Dit nummer staat ook bij '+(dup.n||TLBL(dup.t)));mark('acc');rVermogen()}return}
  if(e.target.dataset.k==='acc'&&(e.target.dataset.f==='inst'||e.target.dataset.f==='ap')){rVermogen();return}if(e.target.id==='cfN'){S.cfg.cn=+e.target.value;mark('cfg');uCash();return}if(e.target.dataset.k==='cats'&&view==='budget')uBudget();if(e.target.dataset.k==='acc'&&e.target.dataset.f==='t'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a&&HOLD_T.includes(a.t)&&!a.h)a.h=[];if(a&&(a.t==='Kindrekening'||a.t==='Gezamenlijke rekening'))a.ap=true;mark('acc');rVermogen()}if(e.target.dataset.hid&&e.target.dataset.f==='c')rPx()});
 let undo=null;
 function toast(msg,fn,label){$('toastT').textContent=msg;$('toastU').hidden=!fn;$('toastU').textContent=label||'Ongedaan maken';undo=fn;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').hidden=true;undo=null},6000)}
@@ -1563,8 +1587,10 @@ function rowTx(r,m){const g=i=>i==null||i<0?'':String(r[i]??'').trim();let n=[g(
  const d=pDate(g(m.d)),hc=m.h!=null&&m.h>=0?g(m.h):'',pool=S.acc.filter(x=>!HOLD_T.includes(x.t));
  let ac=m.ai!=null&&m.ai>=0?g(m.ai):'';if(!ac&&m.ac>=0){const v=g(m.ac);const f=findAcc(v,pool);if(f)ac=f.id;else if(ibanOk(v))ac=newAccVal(v)}
  let c=hc||(tpl?'tr':categorize(n,a===''?null:a));
- if(!hc){const cps=[g(m.cp),...ibansIn(n)].filter(Boolean);const self=ac&&!ac.startsWith('+')?ac:'';if(cps.some(x=>{const f=findAcc(x,pool);return f&&own(f)&&f.id!==self}))c='tr'}
- if(!c&&a>0)c='inc';return{d,a,n,c,ac}}
+ const cps=[g(m.cp),...ibansIn(n)].filter(Boolean),self=ac&&!ac.startsWith('+')?ac:'';let ta='',cp='';
+ for(const x of cps){const f=findAcc(x,pool);if(f&&f.id!==self){if(own(f)||!hc){ta=f.id}break}if(!f&&!cp&&ibanOk(x))cp=ibanFmt(x)}
+ if(!hc&&ta&&own(S.acc.find(z=>z.id===ta)))c='tr';else if(!hc&&!tpl&&c!=='tr'){const p=payOf(n,cps);if(p&&p.c&&(p.c!=='inc'||a>0))c=p.c}
+ if(!c&&a>0)c='inc';return{d,a,n,c,ac,ta:c==='tr'?ta:'',cp}}
 function autoAcc(text){const ib=ibansIn(text);if(!ib.length)return null;const hit=ib.map(i=>findAcc(i)).find(Boolean);if($('mAcc').dataset.touched)return hit;
  if(hit){$('mAcc').value=hit.id;return hit}const v=newAccVal(ib[0]);$('mAcc').insertAdjacentHTML('beforeend',`<option value="${esc(v)}">+ nieuwe zichtrekening ${esc(ibanFmt(ib[0]))}${bankOf(ib[0])?' ('+esc(bankOf(ib[0]))+')':''}</option>`);$('mAcc').value=v;return null}
 
@@ -1757,12 +1783,14 @@ function preview(){if(!csv)return;impRows=analyse();const c=s=>impRows.filter(x=
 $('impPv').addEventListener('change',e=>{const i=e.target.dataset.imp;if(i==null)return;const x=impRows.find(r=>r.i===+i);if(x)x.take=e.target.checked});
 $('impGo').onclick=()=>{if(!csv)return;let ok=0;const ms=new Set(),added=[];
  const merged=[];const made={};window.resolveAcc=v=>{if(!v||!v.startsWith('+'))return v||'';if(made[v])return made[v];const[,t,nm,nr]=v.split('|');const a={id:uid(),n:nm||TLBL(t),inst:bankOf(nr)||(/revolut/i.test(v)?'Revolut':''),t,s:'',nr:nr?ibanFmt(nr):'',ap:t==='Kindrekening'||t==='Gezamenlijke rekening'};S.acc.push(a);mark('acc');made[v]=a.id;return a.id};
- impRows.forEach(x=>{if(x.st==='merge'&&x.m){merged.push({t:x.m,old:{...x.m}});ms.add('tx-'+x.m.d.slice(0,7));x.m.d=x.d;x.m.n=x.n;if(!x.m.c||x.m.c==='inc'&&x.c)x.m.c=x.c||x.m.c;x.m.src='imp';ms.add('tx-'+x.d.slice(0,7));ok++;return}if(x.st==='new'||(x.st==='maybe'&&x.take)){const acId=resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value));const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...(acId?{ac:acId}:{})};S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
+ impRows.forEach(x=>{if(x.st==='merge'&&x.m){merged.push({t:x.m,old:{...x.m}});ms.add('tx-'+x.m.d.slice(0,7));x.m.d=x.d;x.m.n=x.n;if(!x.m.c||x.m.c==='inc'&&x.c)x.m.c=x.c||x.m.c;x.m.src='imp';ms.add('tx-'+x.d.slice(0,7));ok++;return}if(x.st==='new'||(x.st==='maybe'&&x.take)){const acId=resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value));const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...(acId?{ac:acId}:{}),...(x.cp?{cp:x.cp}:{})};if(t.c==='tr'){t.fr=+t.a<0?(acId||''):(x.ta||'');t.to=+t.a<0?(x.ta||''):(acId||'');t.adj=false}S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
  const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
 if($('mAcc').value){S.cfg.lacc=resolveAcc($('mAcc').value)}
- mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd · ${c('dup')} al aanwezig${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
+ linkTr();mark(...ms);$('impMsg').textContent=`${ok} geïmporteerd · ${c('dup')} al aanwezig${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
  const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('rvAcc')?.remove();$('mfBox')?.remove();$('mAcc').closest('.form').hidden=false;delete $('mAcc').dataset.touched;$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
  if(ok)toast(`${ok} verrichtingen geïmporteerd`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));merged.forEach(o=>Object.assign(o.t,o.old));mark(...ms);rVerrichtingen()})};
+$('bPaySug').onclick=rPaySug;
+$('paySug').addEventListener('click',e=>{const i=e.target.dataset.psa;if(i==null)return;const x=PS[i];if(!x)return;S.pay.push({id:uid(),n:x.n,nr:x.nr,c:x.c});mark('pay');rPay();rPaySug();toast(x.n+' toegevoegd aan je begunstigden')});
 $('bApply').onclick=()=>{let n=0;const ms=new Set();S.tx.forEach(t=>{if(!t.c||(!cat(t.c)&&t.c!=='inc')){const c=categorize(t.n,t.a);if(c){t.c=c;n++;ms.add('tx-'+t.d.slice(0,7))}}});mark(...ms);toast(`${n} verrichtingen ingedeeld`)};
 
 /* ---------- back-up ---------- */
@@ -1787,8 +1815,8 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 
 /* ---------- start ---------- */
 $('monLbl').textContent=perLbl(cur);
-fixTpl();resetForm();applyPn();show();
-window.__mf={num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,get S(){return S},mark};
+fixTpl();linkTr();resetForm();applyPn();show();
+window.__mf={num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }
