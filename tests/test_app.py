@@ -112,6 +112,38 @@ with sync_playwright() as p:
     check('geconsolideerd zonder fouten', not errs3, '; '.join(errs3))
     pg3.close()
 
+    # slimmer met data: getallen, datums, IBAN, kolommen, leren
+    pg4, errs4 = fresh(b)
+    r = pg4.evaluate('''()=>{const {num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap}=window.__mf;return({
+      n:[num('1.234,56'),num('-12,5'),num('12,50-'),num('(3,20)'),num('0,123'),num('12.000'),num('1,234.56'),num('1.234.567'),num('€ 7'),numIn('1.200'),numIn('1,5')],
+      d:[pDate('3 jan 2026'),pDate('15 maart 2026'),pDate('20260214'),pDate('46023'),pDate('31/12/2025'),pDate('2026-02-01T08:00')],
+      ib:[ibanOk('BE68 5390 0754 7034'),ibanOk('BE68 5390 0754 7035'),bankOf('BE69651012345678'),ibanFmt('be68539007547034')],
+      cm:colMap(['Volgnummer','Uitvoeringsdatum','Valutadatum','Bedrag','Valuta rekening','Rekeningnummer','Type verrichting','Tegenpartij','Naam van de tegenpartij','Mededeling'],[]),
+      ing:colMap(['Datum','Naam / Omschrijving','Rekening','Tegenrekening','Code','Af Bij','Bedrag (EUR)'],[]),
+      raw:colMap(['x','y','z'],[['12/01/2026','Colruyt Aalst','-23,40'],['13/01/2026','Delhaize','-8,10']])
+    })}''')
+    check('getallen slim gelezen', r['n'] == [1234.56, -12.5, -12.5, -3.2, 0.123, 12, 1234.56, 1234567, 7, 1200, 1.5], str(r['n']))
+    check('datums slim gelezen', r['d'] == ['2026-01-03','2026-03-15','2026-02-14','2026-01-01','2025-12-31','2026-02-01'], str(r['d']))
+    check('IBAN-controle', r['ib'] == [True, False, 'Keytrade Bank', 'BE68 5390 0754 7034'], str(r['ib']))
+    cm = r['cm']
+    check('BNP-kolommen: naam tegenpartij, eigen rekening, tegenrekening', cm['n'] == 8 and cm['ac'] == 5 and cm['cp'] == 7 and cm['d'] == 1 and cm['a'] == 3 and cm['n2'] == 9, str(cm))
+    check('ING-kolommen: af/bij, rekening, tegenrekening', r['ing']['sg'] == 5 and r['ing']['ac'] == 2 and r['ing']['cp'] == 3 and r['ing']['a'] == 6, str(r['ing']))
+    check('kolommen uit inhoud zonder koppen', r['raw']['d'] == 0 and r['raw']['a'] == 2 and r['raw']['n'] == 1, str(r['raw']))
+    # eigen overboeking via IBAN + leren uit historiek
+    r2 = pg4.evaluate('''()=>{const {rowTx,findAcc,S,mark}=window.__mf;S.acc.push({id:'z1',n:'Zicht',t:'Zichtrekening',s:0,nr:'BE68 5390 0754 7034'},{id:'s1',n:'Spaar',t:'Spaarrekening',s:0,nr:'BE71 0961 2345 6769'});
+      S.tx.push({id:'h1',d:'2026-01-02',a:-5,n:'Bakkerij Janssens 0012',c:'food'},{id:'h2',d:'2026-01-09',a:-6,n:'BAKKERIJ JANSSENS 0034',c:'food'});mark('tx');
+      const m={d:0,a:1,n:2,n2:-1,out:-1,sg:-1,ac:3,cp:4};
+      return{tr:rowTx(['01/02/2026','-100','Naar spaar','BE68539007547034','BE71 0961 2345 6769'],m),
+             hc:rowTx(['03/02/2026','-4,20','Bakkerij Janssens 0099','7034',''],m).c,
+             nw:rowTx(['03/02/2026','-4','x','BE25068200000182',''],m).ac,
+             f4:findAcc('…7034')?.id}}''')
+    check('overboeking naar eigen rekening herkend via IBAN', r2['tr']['c'] == 'tr' and r2['tr']['ac'] == 'z1', str(r2['tr']))
+    check('categorie geleerd uit eerdere verrichtingen', r2['hc'] == 'food', str(r2['hc']))
+    check('rekening op laatste 4 cijfers gevonden', r2['f4'] == 'z1', str(r2['f4']))
+    check('onbekende IBAN wordt voorstel nieuwe rekening', str(r2['nw']).startswith('+|Zichtrekening|'), str(r2['nw']))
+    check('slimme data zonder fouten', not errs4, '; '.join(errs4))
+    pg4.close()
+
     # posities: KuCoin-transacties
     pg.evaluate("location.hash='beleggingen'"); pg.wait_for_timeout(200)
     pg.select_option('#piAcc', '+c'); pg.set_input_files('#piFile', os.path.join(FX, 'kucoin.csv')); pg.wait_for_timeout(500)
