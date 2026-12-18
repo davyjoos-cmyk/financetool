@@ -32,6 +32,7 @@ def fresh(b):
     pg.wait_for_timeout(700)
     # demo bewaren zodat localStorage gevuld is
     pg.evaluate("location.hash='verrichtingen'"); pg.wait_for_timeout(150)
+    pg.click('#navAdd'); pg.wait_for_timeout(150)
     pg.fill('#fA', '1'); pg.fill('#fN', 'test'); pg.click('#fSave'); pg.wait_for_timeout(150)
     return pg, errs
 
@@ -200,6 +201,20 @@ with sync_playwright() as p:
     check('overboeking automatisch gekoppeld (IBAN in omschrijving)', r8['auto'] == ['tr','tr','a2'], str(r8))
     check('twijfelgeval wordt voorstel, niet automatisch', r8['sug'] and r8['bc'] == '', str(r8))
     check('koppeling losmaken zet categorie terug en koppelt niet opnieuw', r8['after'] == ['inc', False], str(r8))
+    # navigatie en snel invoeren
+    pg4.evaluate("location.hash='doelen'"); pg4.wait_for_timeout(200)
+    nav = pg4.evaluate("()=>({main:[...document.querySelectorAll('#tabs [data-g]')].map(a=>a.dataset.g),cur:document.querySelector('#tabs [aria-current]')?.dataset.g,sub:[...document.querySelectorAll('#subTabs a')].map(a=>a.textContent)})")
+    check('vijf hoofdtabbladen met submenu', len(nav['main']) == 5 and nav['cur'] == 'budget' and 'Doelen' in nav['sub'] and 'Abonnementen' in nav['sub'], str(nav))
+    n0 = pg4.evaluate("window.__mf.S.tx.length")
+    pg4.click('#navAdd'); pg4.wait_for_timeout(200)
+    check('invoervenster opent vanaf elk scherm', pg4.is_visible('#sheet') and pg4.evaluate("location.hash") == '#doelen')
+    pg4.fill('#fA', '4,5'); pg4.fill('#fN', 'Koffie'); pg4.click('#fSaveN'); pg4.wait_for_timeout(200)
+    check('toevoegen en nog één houdt venster open', pg4.is_visible('#sheet') and pg4.input_value('#fA') == '')
+    pg4.fill('#fA', '3'); pg4.fill('#fN', 'Krant'); pg4.click('#fSave'); pg4.wait_for_timeout(200)
+    check('opslaan sluit venster en voegt beide toe', not pg4.is_visible('#sheet') and pg4.evaluate("window.__mf.S.tx.length") == n0 + 2)
+    check('snelkeuze categorieën zichtbaar', pg4.evaluate("()=>{document.getElementById('fab').click();return document.querySelectorAll('#qCat [data-qc]').length}") >= 3)
+    pg4.keyboard.press('Escape'); pg4.wait_for_timeout(150)
+    check('escape sluit het venster', not pg4.is_visible('#sheet'))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
