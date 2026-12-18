@@ -131,10 +131,10 @@ with sync_playwright() as p:
     check('kolommen uit inhoud zonder koppen', r['raw']['d'] == 0 and r['raw']['a'] == 2 and r['raw']['n'] == 1, str(r['raw']))
     # eigen overboeking via IBAN + leren uit historiek
     r2 = pg4.evaluate('''()=>{const {rowTx,findAcc,S,mark}=window.__mf;S.acc.push({id:'z1',n:'Zicht',t:'Zichtrekening',s:0,nr:'BE68 5390 0754 7034'},{id:'s1',n:'Spaar',t:'Spaarrekening',s:0,nr:'BE71 0961 2345 6769'});
-      S.tx.push({id:'h1',d:'2026-01-02',a:-5,n:'Bakkerij Janssens 0012',c:'food'},{id:'h2',d:'2026-01-09',a:-6,n:'BAKKERIJ JANSSENS 0034',c:'food'});mark('tx');
+      S.tx.push({id:'h1',d:'2026-01-02',a:-5,n:'Broodhuis Janssens 0012',c:'food'},{id:'h2',d:'2026-01-09',a:-6,n:'BROODHUIS JANSSENS 0034',c:'food'});mark('tx');
       const m={d:0,a:1,n:2,n2:-1,out:-1,sg:-1,ac:3,cp:4};
       return{tr:rowTx(['01/02/2026','-100','Naar spaar','BE68539007547034','BE71 0961 2345 6769'],m),
-             hc:rowTx(['03/02/2026','-4,20','Bakkerij Janssens 0099','7034',''],m).c,
+             hc:rowTx(['03/02/2026','-4,20','Broodhuis Janssens 0099','7034',''],m).c,
              nw:rowTx(['03/02/2026','-4','x','BE25068200000182',''],m).ac,
              f4:findAcc('…7034')?.id}}''')
     check('overboeking naar eigen rekening herkend via IBAN', r2['tr']['c'] == 'tr' and r2['tr']['ac'] == 'z1', str(r2['tr']))
@@ -160,6 +160,21 @@ with sync_playwright() as p:
     pg4.evaluate("location.hash='instellingen'"); pg4.wait_for_timeout(300)
     check('begunstigden-lijst zichtbaar', 'Elektrabel' in pg4.inner_html('#L-pay'))
     pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(300)
+    r6 = pg4.evaluate('''()=>{const {S,monthStats,catName,mark}=window.__mf;
+      const tops=S.cats.filter(c=>!c.p).length,subs=S.cats.filter(c=>c.p).length;
+      const sm=S.cats.find(c=>c.n==='Supermarkt'),bood=S.cats.find(c=>c.id==='bood');
+      const m=new Date().toISOString().slice(0,7),st=monthStats(m);
+      const col=S.tx.filter(t=>/colruyt/i.test(t.n));
+      return{tops,subs,par:sm&&sm.p,name:sm?catName(sm.id):'',refined:col.length&&col.every(t=>t.c===sm.id),roll:Math.abs((st.by.bood||0)-((st.bd.bood||0)+(st.bd[sm.id]||0)))<0.01,exp:st.exp}}''')
+    check('veel meer categorieën met subcategorieën', r6['tops'] >= 15 and r6['subs'] >= 60, str(r6))
+    check('subcategorie onder hoofdcategorie', r6['par'] == 'bood' and r6['name'] == 'Boodschappen › Supermarkt', str(r6))
+    check('bestaande verrichtingen verfijnd naar subcategorie', bool(r6['refined']), str(r6))
+    check('uitgaven per hoofdcategorie tellen subcategorieën mee', r6['roll'], str(r6))
+    pg4.evaluate("location.hash='budget'"); pg4.wait_for_timeout(300)
+    pg4.click('[data-tog="bood"]'); pg4.wait_for_timeout(200)
+    check('subcategorieën openklappen in budget', 'Supermarkt' in pg4.eval_on_selector('#L-cats', 'e=>[...e.querySelectorAll("input")].map(i=>i.value).join(",")'))
+    pg4.evaluate("location.hash='analyse'"); pg4.wait_for_timeout(300)
+    check('analyse toont subcategorieën', '↳' in pg4.inner_text('#anL'))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
