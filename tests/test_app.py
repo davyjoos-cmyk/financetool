@@ -215,6 +215,23 @@ with sync_playwright() as p:
     check('snelkeuze categorieën zichtbaar', pg4.evaluate("()=>{document.getElementById('fab').click();return document.querySelectorAll('#qCat [data-qc]').length}") >= 3)
     pg4.keyboard.press('Escape'); pg4.wait_for_timeout(150)
     check('escape sluit het venster', not pg4.is_visible('#sheet'))
+    r9 = pg4.evaluate('''()=>{const {S,mark,stmtGaps,stmtNrs}=window.__mf;
+      S.acc.push({id:'g1',n:'Test zicht',t:'Zichtrekening',s:0});
+      const T=(id,d,a,b)=>({id,d,a,n:'x'+id,c:'ov',ac:'g1',src:'imp',x:{'Saldo na verrichting':b}});
+      S.tx.push(T('k1','2026-01-05',-10,'990,00 €'),T('k2','2026-01-05',-5,'985,00 €'),T('k3','2026-01-07',-20,'965,00 €'),
+                T('k4','2026-01-20',-30,'900,00 €'),T('k5','2026-01-21',100,'1.000,00 €'),T('k6','2026-01-22',-1,'999,00 €'));
+      for(let i=0;i<4;i++)S.tx.push({id:'m'+i,d:'2026-03-0'+(i+1),a:-2,n:'y',c:'ov',ac:'g1',src:'imp'});
+      S.imp.push({id:'i1',ac:'g1',from:'2026-01-01',to:'2026-01-31',n:6,nrs:[{nr:1,yr:'2026'}]},{id:'i2',ac:'g1',from:'2026-03-01',to:'2026-03-31',n:4,nrs:[{nr:3,yr:'2026'}]});
+      mark('tx','imp','acc');const G=stmtGaps().filter(g=>g.a.id==='g1');
+      return{G:G.map(g=>({ty:g.ty,diff:g.diff,miss:g.miss,from:g.from,to:g.to})),nr:stmtNrs(['BNP Paribas Fortis','Rekeninguittreksel nr. 12 / 2026','x']),nr2:stmtNrs(['Uittreksel 2026/007'])}}''')
+    G = r9['G']; tys = [g['ty'] for g in G]
+    sal = [g for g in G if g['ty'] == 'saldo']
+    check('ontbrekend uittreksel via saldo herkend', len(sal) == 1 and abs(sal[0]['diff'] - (-35)) < 0.01 and sal[0]['from'] == '2026-01-07' and sal[0]['to'] == '2026-01-20', str(G))
+    check('ontbrekend uittrekselnummer herkend', any(g['ty'] == 'nr' and g['miss'] == [2] for g in G), str(G))
+    check('maand zonder verrichtingen herkend', any(g['ty'] == 'maand' and g['miss'] == ['2026-02'] for g in G), str(G))
+    check('uittrekselnummer gelezen', r9['nr'] == [{'nr': 12, 'yr': '2026'}] and r9['nr2'] == [{'nr': 7, 'yr': '2026'}], str(r9['nr']) + str(r9['nr2']))
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(300)
+    check('overzicht toont ontbrekende uittreksels', 'Ontbrekende uittreksels' in pg4.inner_text('#oGaps') and pg4.is_visible('#oGaps'))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
