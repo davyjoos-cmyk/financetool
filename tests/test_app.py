@@ -141,6 +141,8 @@ with sync_playwright() as p:
     check('categorie geleerd uit eerdere verrichtingen', r2['hc'] == 'food', str(r2['hc']))
     check('rekening op laatste 4 cijfers gevonden', r2['f4'] == 'z1', str(r2['f4']))
     check('onbekende IBAN wordt voorstel nieuwe rekening', str(r2['nw']).startswith('+|Zichtrekening|'), str(r2['nw']))
+    r3 = pg4.evaluate('''()=>{const {rowTx}=window.__mf;return rowTx(['15/12/2025','25','Om {to} te sturen vanaf {from}'],{d:0,a:1,n:2,n2:-1,out:-1,sg:-1,ac:-1,cp:-1})}''')
+    check('Revolut-sjabloontekst wordt eigen overboeking', r3['c'] == 'tr' and '{' not in r3['n'], str(r3))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 

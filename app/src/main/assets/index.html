@@ -1145,7 +1145,8 @@ const U={belasting:uBelasting,beleggingen:()=>{uBel();uDca()},cashflow:uCash,arc
 let view='overzicht';
 $('tabs').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join('');
 function show(){const h=location.hash.slice(1);view=R[h]?h:'overzicht';VIEWS.forEach(([k])=>{$('v-'+k).hidden=k!==view;const a=document.querySelector(`[data-v="${k}"]`);k===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});document.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});R[view]();$('fab').hidden=view==='verrichtingen'}
-function renderAll(){SC.clear();norm();applyPn();$('monLbl').textContent=perLbl(cur);R[view]()}
+function fixTpl(){const ms=new Set();S.tx.forEach(t=>{if(P_TPL.test(String(t.n||''))){t.n=fixN(t.n,t.a);if(!t.c||t.c==='inc')t.c='tr';ms.add('tx-'+String(t.d).slice(0,7))}});if(ms.size)mark(...ms)}
+function renderAll(){SC.clear();norm();fixTpl();applyPn();$('monLbl').textContent=perLbl(cur);R[view]()}
 window.addEventListener('hashchange',()=>{show();window.scrollTo({top:0})});
 new ResizeObserver(()=>{if(view==='overzicht')drawNet($('oNet'));if(view==='vermogen')drawNet($('aChart'));if(view==='prognose')uPrognose();if(view==='cashflow')uCash()}).observe(document.body);
 
@@ -1556,19 +1557,21 @@ function colMap(H,rows){const h=H.map(x=>String(x).toLowerCase().trim());const g
  if(m.a<0){const ok=v=>/^[-+(−]?[\d.,\s€]+\)?-?$/.test(v)&&/[.,]\d{1,2}\)?-?$/.test(v)&&!pDate(v);const i=best(i=>cnt(i,ok),[m.d]);if(i>=0&&cnt(i,ok)>=half)m.a=i}
  if(m.n<0){const i=best(i=>R.reduce((s,r)=>{const v=String(r[i]??'');return s+(/[a-z]{3}/i.test(v)&&!ibansIn(v).length?v.length:0)},0),[m.d,m.a]);m.n=i}
  if(m.n2===m.n)m.n2=-1;if(m.cp===m.n)m.cp=-1;if(m.ac===m.cp||m.ac===m.n)m.ac=-1;return m}
-function rowTx(r,m){const g=i=>i==null||i<0?'':String(r[i]??'').trim();const n=[g(m.n),g(m.n2)].filter(Boolean).filter((x,i,A)=>A.indexOf(x)===i).join(' · ').replace(/\s+/g,' ').slice(0,140);
- let a=num(g(m.a));const o=m.out>=0?num(g(m.out)):'';if(o!==''&&o!==0&&(a===''||a===0))a=-Math.abs(o);
+function rowTx(r,m){const g=i=>i==null||i<0?'':String(r[i]??'').trim();let n=[g(m.n),g(m.n2)].filter(Boolean).filter((x,i,A)=>A.indexOf(x)===i).join(' · ').replace(/\s+/g,' ').slice(0,140);
+ let a=num(g(m.a));const tpl=P_TPL.test(n);if(tpl)n=fixN(n,a);const o=m.out>=0?num(g(m.out)):'';if(o!==''&&o!==0&&(a===''||a===0))a=-Math.abs(o);
  if(a!==''&&m.sg>=0){const s=g(m.sg);if(/^(af|d|db|dt|debet|debit|-|uit|out)$/i.test(s))a=-Math.abs(a);else if(/^(bij|c|cr|credit|\+|in)$/i.test(s))a=Math.abs(a)}
  const d=pDate(g(m.d)),hc=m.h!=null&&m.h>=0?g(m.h):'',pool=S.acc.filter(x=>!HOLD_T.includes(x.t));
  let ac=m.ai!=null&&m.ai>=0?g(m.ai):'';if(!ac&&m.ac>=0){const v=g(m.ac);const f=findAcc(v,pool);if(f)ac=f.id;else if(ibanOk(v))ac=newAccVal(v)}
- let c=hc||categorize(n,a===''?null:a);
+ let c=hc||(tpl?'tr':categorize(n,a===''?null:a));
  if(!hc){const cps=[g(m.cp),...ibansIn(n)].filter(Boolean);const self=ac&&!ac.startsWith('+')?ac:'';if(cps.some(x=>{const f=findAcc(x,pool);return f&&own(f)&&f.id!==self}))c='tr'}
  if(!c&&a>0)c='inc';return{d,a,n,c,ac}}
 function autoAcc(text){const ib=ibansIn(text);if(!ib.length)return null;const hit=ib.map(i=>findAcc(i)).find(Boolean);if($('mAcc').dataset.touched)return hit;
  if(hit){$('mAcc').value=hit.id;return hit}const v=newAccVal(ib[0]);$('mAcc').insertAdjacentHTML('beforeend',`<option value="${esc(v)}">+ nieuwe zichtrekening ${esc(ibanFmt(ib[0]))}${bankOf(ib[0])?' ('+esc(bankOf(ib[0]))+')':''}</option>`);$('mAcc').value=v;return null}
 
 
-const P_OWN=/opwaardering|top-?up|exchanged to|gewisseld naar|naar (eur )?spaar|to (eur )?savings|pocket|kluis|vault/i;
+const P_TPL=/\{(?:to|from|name|amount)\}/i;
+const fixN=(n,a)=>P_TPL.test(String(n||''))?(+a>0?'Ontvangen van eigen Revolut-rekening':'Verstuurd naar eigen Revolut-rekening'):n;
+const P_OWN=/\{(?:to|from)\}|opwaardering|top-?up|exchanged to|gewisseld naar|naar (eur )?spaar|to (eur )?savings|pocket|kluis|vault/i;
 function revolut(rows,hi){const H=rows[hi].map(x=>String(x).trim().toLowerCase());const f=re=>H.findIndex(x=>re.test(x));
  const iD=f(/^(started date|startdatum|begindatum|datum gestart)/),iA=f(/^(amount|bedrag)$/),iS=f(/^(state|staat|status)$/),iC=f(/^(currency|valuta|munt)$/),iN=f(/^(description|beschrijving|omschrijving)$/),iF=f(/^(fee|kosten|vergoeding)$/),iT=f(/^(type|soort)$/),iP=f(/^product$/);
  if(iD<0||iA<0||iS<0||iC<0||iN<0)return null;let skipC=0,skipS=0;const out=[];
@@ -1708,7 +1711,7 @@ Tekst:
 ${chunks[i]}`,{cache:false});
   (Array.isArray(j)?j:[]).forEach(t=>{const d=String(t.datum||'');const a=+t.bedrag;if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&a)out.push({d,a:Math.round(a*100)/100,n:String(t.omschrijving||'').slice(0,140)})})}
  return out}
-function pdfToCsv(tx,lines){const hasAc=tx.some(t=>t.ac);csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),t.n,t.h!=null?t.h:(P_OWN.test(t.n)?'tr':''),t.ac||'']),src:'pdf',lines,hint:3,acc:hasAc?4:null};$('mAcc').closest('.form').hidden=hasAc;
+function pdfToCsv(tx,lines){const hasAc=tx.some(t=>t.ac);csv={h:['Datum','Bedrag','Omschrijving','Soort'],rows:tx.map(t=>[t.d,String(t.a).replace('.',','),fixN(t.n,t.a),t.h!=null&&t.h!==''?t.h:(P_OWN.test(t.n)?'tr':''),t.ac||'']),src:'pdf',lines,hint:3,acc:hasAc?4:null};$('mAcc').closest('.form').hidden=hasAc;
  const o=['<option value="-1">—</option>',...csv.h.map((x,i)=>`<option value="${i}">${esc(x)}</option>`)].join('');MCOLS.forEach(id=>{$(id).innerHTML=o;$(id).value=-1});$('mMore').hidden=true;
  $('mD').value=0;$('mA').value=1;$('mN').value=2;$('mN2').value=-1;fillMAcc();if(lines&&!hasAc)autoAcc(lines.slice(0,40).map(l=>Array.isArray(l)?l.join(' '):(l.t||l.text||String(l))).join(' '));$('impMap').hidden=!tx.length;$('impAi').hidden=!canAsk();if(tx.length)preview()}
 async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;$('impMsg').textContent='PDF lezen…';
@@ -1784,7 +1787,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 
 /* ---------- start ---------- */
 $('monLbl').textContent=perLbl(cur);
-resetForm();applyPn();show();
+fixTpl();resetForm();applyPn();show();
 window.__mf={num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
