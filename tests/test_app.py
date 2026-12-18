@@ -191,6 +191,15 @@ with sync_playwright() as p:
     check('details domiciliëring', r7['b'].get('Soort verrichting') == 'Domiciliëring' and r7['b'].get('Mandaat') == 'ABC123456' and r7['b'].get('Schuldeiser-ID') == 'BE12ZZZ0123456789' and r7['b'].get('Mededeling') == 'factuur december', str(r7['b']))
     check('details overschrijving', r7['c'].get('IBAN tegenpartij') == 'BE69 6510 1234 5678' and r7['c'].get('Tegenpartij') == 'JAN PEETERS' and r7['c'].get('BIC') == 'KEYTBEBB' and r7['c'].get('Gestructureerde mededeling') == '+++123/4567/89012+++', str(r7['c']))
     check('alle CSV-kolommen bewaard als details', (r7['rx'] or {}).get('Type verrichting') == 'Kaartbetaling' and (r7['rx'] or {}).get('Info') == 'extra', str(r7['rx']))
+    r8 = pg4.evaluate('''()=>{const {S,mark,linkTr,trCands,unLink}=window.__mf;
+      S.tx.push({id:'a1',d:'2026-03-02',a:-200,n:'Overschrijving naar BE71 0961 2345 6769',c:'',ac:'z1'},{id:'a2',d:'2026-03-02',a:200,n:'Van zicht',c:'inc',ac:'s1'},
+                {id:'b1',d:'2026-03-05',a:-37,n:'Iets',c:'',ac:'z1'},{id:'b2',d:'2026-03-06',a:37,n:'Iemand',c:'inc',ac:'s1'});
+      mark('tx');linkTr();const g=id=>S.tx.find(t=>t.id===id);
+      const auto=[g('a1').c,g('a2').c,g('a1').pr];const sug=trCands().some(c=>c.t.id==='b1'&&c.u.id==='b2');const bc=g('b1').c;
+      unLink(g('a1'));linkTr();return{auto,sug,bc,after:[g('a2').c,!!g('a1').pr]}}''')
+    check('overboeking automatisch gekoppeld (IBAN in omschrijving)', r8['auto'] == ['tr','tr','a2'], str(r8))
+    check('twijfelgeval wordt voorstel, niet automatisch', r8['sug'] and r8['bc'] == '', str(r8))
+    check('koppeling losmaken zet categorie terug en koppelt niet opnieuw', r8['after'] == ['inc', False], str(r8))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
