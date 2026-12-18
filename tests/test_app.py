@@ -109,6 +109,12 @@ with sync_playwright() as p:
     check('gezamenlijke rekening aangemaakt en apart', len(gacc) == 1 and gacc[0].get('ap') is True, str(gacc))
     gtx = [t for t in S3['tx'] if gacc and t.get('ac') == gacc[0]['id']]
     check('2 verrichtingen op de gezamenlijke rekening', len(gtx) == 2, str(len(gtx)))
+    gx = [t for t in S3['tx'] if gacc and t.get('ac') == gacc[0]['id'] and t.get('x')]
+    check('Revolut-details bewaard (rekening en saldo)', len(gx) == 2 and gx[0]['x'].get('Rekening Revolut') == 'Gezamenlijke Rekening' and 'Saldo na verrichting' in gx[0]['x'], str(gx[:1]))
+    tid = gx[0]['id'] if gx else ''
+    pg3.evaluate(f"location.hash='verrichtingen'"); pg3.wait_for_timeout(200)
+    pg3.evaluate(f"()=>{{const m='{gx[0]['d'][:7] if gx else ''}';}}")
+    pg3.evaluate(f"editTx && 0")
     check('geconsolideerd zonder fouten', not errs3, '; '.join(errs3))
     pg3.close()
 
@@ -175,6 +181,16 @@ with sync_playwright() as p:
     check('subcategorieën openklappen in budget', 'Supermarkt' in pg4.eval_on_selector('#L-cats', 'e=>[...e.querySelectorAll("input")].map(i=>i.value).join(",")'))
     pg4.evaluate("location.hash='analyse'"); pg4.wait_for_timeout(300)
     check('analyse toont subcategorieën', '↳' in pg4.inner_text('#anL'))
+    r7 = pg4.evaluate('''()=>{const {detailsOf,rowTx}=window.__mf;
+      const a=detailsOf('BETALING MET DEBETKAART NUMMER 4871 04XX XXXX 1234 COLRUYT AALST 15/12 OM 10.23 UUR VALUTADATUM : 15/12/2026');
+      const b=detailsOf('EUROPESE DOMICILIERING MANDAAT NUMMER : ABC123456 IDENTIFICATIE SCHULDEISER : BE12ZZZ0123456789 MEDEDELING : factuur december REF. BANK : 1234567890ABC');
+      const c=detailsOf('OVERSCHRIJVING NAAR BE69 6510 1234 5678 JAN PEETERS BIC KEYTBEBB +++123/4567/89012+++');
+      const r=rowTx(['15/12/2026','-23,40','COLRUYT AALST','Kaartbetaling','extra'],{d:0,a:1,n:2,n2:-1,out:-1,sg:-1,ac:-1,cp:-1,H:['Datum','Bedrag','Omschrijving','Type verrichting','Info']});
+      return{a,b,c,rx:r.xd}}''')
+    check('details kaartbetaling', r7['a'].get('Soort verrichting') == 'Kaartbetaling' and r7['a'].get('Tegenpartij') == 'COLRUYT AALST' and r7['a'].get('Tijdstip') == '10:23' and r7['a'].get('Valutadatum') == '2026-12-15', str(r7['a']))
+    check('details domiciliëring', r7['b'].get('Soort verrichting') == 'Domiciliëring' and r7['b'].get('Mandaat') == 'ABC123456' and r7['b'].get('Schuldeiser-ID') == 'BE12ZZZ0123456789' and r7['b'].get('Mededeling') == 'factuur december', str(r7['b']))
+    check('details overschrijving', r7['c'].get('IBAN tegenpartij') == 'BE69 6510 1234 5678' and r7['c'].get('Tegenpartij') == 'JAN PEETERS' and r7['c'].get('BIC') == 'KEYTBEBB' and r7['c'].get('Gestructureerde mededeling') == '+++123/4567/89012+++', str(r7['c']))
+    check('alle CSV-kolommen bewaard als details', (r7['rx'] or {}).get('Type verrichting') == 'Kaartbetaling' and (r7['rx'] or {}).get('Info') == 'extra', str(r7['rx']))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
