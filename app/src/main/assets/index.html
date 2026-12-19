@@ -84,7 +84,7 @@ nav .navadd{display:none}
  <ol class="pbs">
   <li><b>Kopieer de opdracht.</b><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="pbCopy">Opdracht kopiëren</button><button type="button" class="btn ghost" id="pbImg" hidden>Foto bewaren</button></div><p class="mut" id="pbImgNote" hidden style="font-size:13px;margin:0">Voeg in de AI-app ook de foto van het bonnetje toe.</p><details><summary class="mut" style="font-size:13px;cursor:pointer">Opdracht bekijken</summary><textarea id="pbQ" readonly rows="6"></textarea></details></li>
   <li><b>Plak ze in Gemini, ChatGPT of Claude</b> en verstuur. <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></li>
-  <li><b>Kopieer het hele antwoord en plak het hier.</b><textarea id="pbA" rows="6" placeholder="Plak hier het antwoord van de AI"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="pbPaste">Plakken</button><button type="button" class="btn" id="pbGo">Verwerken</button></div><p class="mut" id="pbMsg" style="font-size:14px"></p></li>
+  <li><b>Tik in de AI-app op de kopieerknop van het codeblok en plak het hier.</b><textarea id="pbA" rows="6" placeholder="Plak hier het antwoord van de AI"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="pbPaste">Plakken</button><button type="button" class="btn" id="pbGo">Verwerken</button></div><p class="mut" id="pbMsg" style="font-size:14px"></p></li>
  </ol></div></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheetBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab" aria-hidden="true"></div>
  <div class="sh-top"><h3 id="shT">Nieuwe verrichting</h3><button type="button" class="sh-x" id="shX" aria-label="Sluiten">×</button></div>
@@ -555,7 +555,8 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
    <h3>Gegevens aanvullen</h3>
    <p class="mut" style="margin-top:0">Zoekt rekeningnummers voor je rekeningen in wat al geïmporteerd is, en laat de AI tegenpartij, IBAN, soort en mededeling invullen bij verrichtingen waar die nog ontbreken. Bestaande gegevens worden nooit overschreven.</p>
    <div class="form"><label>Hoe vraagt de app het aan een AI?<small class="hint">bij kopiëren en plakken heb je geen sleutel nodig</small><select id="aiProv"></select></label></div>
-   <div class="btns"><button class="btn" id="bFill">Nu aanvullen</button></div><p class="mut" id="fillMsg" style="font-size:14px"></p>
+   <div class="btns"><button class="btn" id="bFill">Nu aanvullen</button><button class="btn ghost" id="bLook">Rekeningnummers opzoeken</button></div>
+   <p class="mut" style="font-size:13px;margin:4px 0 0">Opzoeken: de AI zoekt online van welk bedrijf of welke organisatie de rekeningnummers van je tegenpartijen zijn. Privépersonen worden niet opgezocht.</p><p class="mut" id="fillMsg" style="font-size:14px"></p>
   </div>
   <div class="card" id="apiCard" hidden>
    <h3>AI voor bonnetjes, afschriften en details</h3>
@@ -969,7 +970,8 @@ function showLk(t){const el=$('fLk');if(!t){el.hidden=true;el.innerHTML='';retur
  el.onclick=e=>{const b=e.target.closest('[data-lk]');if(!b)return;const c=C[+b.dataset.lk];doLink(c.t,c.u);toast('Gekoppeld als eigen overboeking');resetForm();rVerrichtingen()}}
 function showX(t){showLk(t);const x=t&&t.x,ks=x?Object.keys(x):[];$('fXd').hidden=!ks.length;if(!ks.length){$('fXl').innerHTML='';return}
  const fv=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?pd(v).toLocaleDateString('nl-BE'):v;
- $('fXl').innerHTML=ks.map((k,i)=>k==='Originele tekst'?`<dt class="full">${esc(k)}</dt><dd class="full raw">${esc(x[k])}</dd>`:`<dt>${esc(k)}</dt><dd class="${/bedrag|saldo|kosten|koers/i.test(k)?'v':''}">${esc(fv(x[k]))} ${k==='Tegenpartij'?`<button type="button" data-xn="${i}" title="Gebruik als omschrijving">Als omschrijving</button>`:/iban|referentie|mededeling|mandaat|schuldeiser/i.test(k)?`<button type="button" data-xc="${i}" aria-label="Kopieer ${esc(k)}">Kopieer</button>`:''}</dd>`).join('');
+ const RL=k=>k==='Tegenpartij'?(+t.a>0?'Opdrachtgever':'Begunstigde'):k==='IBAN tegenpartij'?(+t.a>0?'IBAN opdrachtgever':'IBAN begunstigde'):k;
+ $('fXl').innerHTML=ks.map((k,i)=>k==='Originele tekst'?`<dt class="full">${esc(k)}</dt><dd class="full raw">${esc(x[k])}</dd>`:`<dt>${esc(RL(k))}</dt><dd class="${/bedrag|saldo|kosten|koers/i.test(k)?'v':''}">${esc(fv(x[k]))} ${k==='Tegenpartij'?`<button type="button" data-xn="${i}" title="Gebruik als omschrijving">Als omschrijving</button>`:/iban|referentie|mededeling|mandaat|schuldeiser/i.test(k)?`<button type="button" data-xc="${i}" aria-label="Kopieer ${esc(k)}">Kopieer</button>`:''}</dd>`).join('');
  $('fXl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=x[ks[+(b.dataset.xn??b.dataset.xc)]];if(b.dataset.xn!=null){$('fN').value=v;toast('Omschrijving aangepast, vergeet niet op te slaan')}else{navigator.clipboard?.writeText(v).then(()=>toast('Gekopieerd'),()=>toast(v))}}}
 function editTx(id){const t=S.tx.find(x=>x.id===id);if(!t)return;editId=id;clearRc();setType(t.c==='tr'?'tr':t.a>0?'in':'out');$('fA').value=String(Math.abs(t.a)).replace('.',',');$('fD').value=t.d;if(t.c!=='tr')$('fC').value=t.c;else{$('fF').value=trFr(t)||'';$('fT').value=trTo(t)||'';$('fAdj').checked=!!t.adj}$('fN').value=t.n;$('fNt').value=t.nt||'';showX(t);$('fSave').textContent='Opslaan';$('fCancel').hidden=$('fDel').hidden=false;
  spRows=(t.sp||[]).map(s=>({...s}));$('fSpOn').checked=!!spRows.length;rSp();$('fShOn').checked=!!t.sh;$('fSh').hidden=!t.sh;if(t.sh){$('fShBy').value=t.sh.by;$('fShP').value=String(t.sh.p).replace('.',',')}
@@ -1899,6 +1901,21 @@ async function aiFillDetails(onp){const L=S.tx.filter(t=>t.src==='imp'&&!(t.x&&t
   (Array.isArray(r)?r:[]).forEach(o=>{const t=B[+o.i];if(!t)return;const ib=ibanOk(o.iban)?ibanFmt(o.iban):'';const so=String(o.soort||'').trim();const add={'Tegenpartij':String(o.tegenpartij||'').trim().slice(0,70),'IBAN tegenpartij':ib,'Soort verrichting':so&&so!=='andere'?so[0].toUpperCase()+so.slice(1):'','Mededeling':String(o.mededeling||'').trim().slice(0,200)};
    if(!Object.values(add).some(Boolean))return;t.x=mergeX(t.x||{},add,{'Aangevuld door':aiName()});if(ib&&!t.cp&&!findAcc(ib))t.cp=ib;done++;ms.add('tx-'+t.d.slice(0,7))})}
  if(ms.size)mark(...ms);return{done,tot:L.length}}
+function ibanTodo(){const pool=S.acc.filter(a=>!HOLD_T.includes(a.t)),G={};
+ S.tx.forEach(t=>{if(t.c==='tr')return;const ib=ibanN(t.cp||t.x?.['IBAN tegenpartij']||'');if(!ibanOk(ib)||findAcc(ib,pool))return;const p=S.pay.find(q=>q.nr&&ibanN(q.nr)===ib);if(p&&p.n)return;const g=G[ib]=G[ib]||{ib,n:0,in:0,out:0,names:{},tx:[]};g.n++;+t.a>0?g.in++:g.out++;const nm=t.x?.['Tegenpartij'];if(nm)g.names[nm]=(g.names[nm]||0)+1;g.tx.push(t)});
+ return Object.values(G).sort((a,b)=>b.n-a.n).slice(0,60)}
+async function aiLookupIbans(){const L=ibanTodo();if(!L.length)return{done:0,tot:0};
+ const r=await askJSON(`Hieronder staan IBAN-nummers van tegenpartijen uit mijn eigen bankafschriften (België), met de naam zoals die op het afschrift stond als die er was. Zoek online van welk bedrijf, welke overheidsdienst of organisatie elk rekeningnummer is (bijvoorbeeld via facturen, websites of betaalinstructies) en wat ze doen. Zoek niet naar privépersonen: is het rekeningnummer van een particulier of vind je niets betrouwbaars, laat naam dan leeg. Verzin niets.
+Geef een JSON-lijst: [{"iban":"BE…","naam":"","soort":"bedrijf | overheid | organisatie | onbekend","activiteit":"korte omschrijving, bv. energieleverancier","bron":"website waar je het vond"}]
+
+`+L.map(g=>`${ibanFmt(g.ib)}${Object.keys(g.names).length?' · op afschrift: '+Object.keys(g.names).slice(0,2).join(' / '):''} · ${g.out?g.out+'× betaald':''}${g.in&&g.out?', ':''}${g.in?g.in+'× ontvangen':''}`).join('\n'),{webSearch:true,cache:false});
+ let done=0;const ms=new Set();(Array.isArray(r)?r:[]).forEach(o=>{const ib=ibanN(o.iban||'');const g=L.find(x=>x.ib===ib);const nm=String(o.naam||'').trim().slice(0,70);if(!g||!nm||/onbekend|particulier|privé/i.test(nm))return;
+  let p=S.pay.find(q=>q.nr&&ibanN(q.nr)===ib);if(!p){p={id:uid(),n:nm,nr:ibanFmt(ib),c:categorize(nm,g.out>=g.in?-1:1)||''};S.pay.push(p)}else if(!p.n)p.n=nm;
+  g.tx.forEach(t=>{t.x=mergeX(t.x||{},{'Tegenpartij':nm,'IBAN tegenpartij':ibanFmt(ib)},{'Opgezocht':[o.activiteit,o.bron].filter(Boolean).join(' · ').slice(0,200)});if(!t.cp)t.cp=ibanFmt(ib);ms.add('tx-'+t.d.slice(0,7))});done++});
+ if(done){mark('pay',...ms)}return{done,tot:L.length}}
+$('bLook').onclick=async()=>{const b=$('bLook');b.disabled=true;const n=ibanTodo().length;if(!n){$('fillMsg').textContent='Er zijn geen rekeningnummers van tegenpartijen zonder naam.';b.disabled=false;return}
+ $('fillMsg').textContent=aiMode()==='paste'?`Kopieer de opdracht met ${n} rekeningnummer${n===1?'':'s'} naar Gemini (die zoekt online).`:`${aiName()} zoekt ${n} rekeningnummer${n===1?'':'s'} online op…`;
+ try{const r=await aiLookupIbans();$('fillMsg').textContent=`${r.done} van ${r.tot} rekeningnummers herkend als bedrijf of organisatie en bij je begunstigden gezet.`}catch(e){$('fillMsg').textContent=e?.code==='cancelled'?'Opzoeken geannuleerd.':'Opzoeken lukte niet: '+(e?.message||'onbekende fout')}b.disabled=false};
 $('bFill').onclick=async()=>{const b=$('bFill');b.disabled=true;const n=learnNrs();let msg=n?`${n} rekeningnummer${n===1?'':'s'} gevonden. `:'Geen nieuwe rekeningnummers gevonden in je gegevens. ';
  if(canAsk()){try{const r=await aiFillDetails((i,t,bs)=>{$('fillMsg').textContent=msg+(aiMode()==='paste'?`Kopieer de opdracht voor verrichting ${i+1}–${Math.min(i+bs,t)} van ${t} naar je AI-app.`:`${aiName()} bekijkt verrichting ${i+1}–${Math.min(i+bs,t)} van ${t}…`)});msg+=r.tot?`${r.done} van ${r.tot} verrichtingen aangevuld door ${aiName()}.${aiMode()==='paste'&&r.tot>120?' Tik nog eens op Nu aanvullen voor de volgende reeks.':''}`:'Alle geïmporteerde verrichtingen hebben al details.'}catch(e){msg+=e?.code==='cancelled'?'AI-aanvulling geannuleerd.':`${aiName()} kon niet gebruikt worden: ${e?.message||'onbekende fout'}.`}}
  $('fillMsg').textContent=msg;b.disabled=false;learnNrs();linkTr()};
@@ -1919,18 +1936,23 @@ function stmtGaps(){const out=[],N=S.cfg.gapNo||{},td=today();
    if(prev){const diff=Math.round((st-prev.b)*100)/100;if(Math.abs(diff)>=0.01)push(a.id+'|s|'+prev.d+'|'+d,{ty:'saldo',from:prev.d,to:d,diff})}prev={d,b:Math.round((st+sm)*100)/100}});
   // 2. uittrekselnummers
   const byY={};L.forEach(e=>(e.nrs||[]).forEach(o=>{const y=o.yr||(e.to||'').slice(0,4);(byY[y]=byY[y]||new Set()).add(o.nr)}));
-  Object.entries(byY).forEach(([y,s])=>{const v=[...s].sort((p,q)=>p-q),miss=[];for(let i=v[0];i<v[v.length-1]&&miss.length<24;i++)if(!s.has(i))miss.push(i);if(miss.length)push(a.id+'|n|'+y+'|'+miss.join(','),{ty:'nr',yr:y,miss})});
+  const span={};L.forEach(e=>(e.nrs||[]).forEach(o=>{const y=o.yr||(e.to||'').slice(0,4),k=y+'|'+o.nr;const c=span[k]||{from:e.from,to:e.to};if(e.from<c.from)c.from=e.from;if(e.to>c.to)c.to=e.to;span[k]=c}));
+  const addD=(d,n)=>ymd(new Date(pd(d).getTime()+Math.round(n)*864e5));
+  Object.entries(byY).forEach(([y,s])=>{const v=[...s].sort((p,q)=>p-q),miss=[];for(let i=v[0];i<v[v.length-1]&&miss.length<24;i++)if(!s.has(i))miss.push(i);if(!miss.length)return;
+   const est=miss.map(m=>{const lo=v.filter(x=>x<m).pop(),hi=v.find(x=>x>m),A=span[y+'|'+lo],B=span[y+'|'+hi];if(!A||!B)return{nr:m};const gap=(pd(B.from)-pd(A.to))/864e5-1,per=gap/(hi-lo-1);if(per<1)return{nr:m,from:addD(A.to,1),to:addD(B.from,-1)};return{nr:m,from:addD(A.to,1+(m-lo-1)*per),to:addD(A.to,(m-lo)*per)}});
+   push(a.id+'|n|'+y+'|'+miss.join(','),{ty:'nr',yr:y,miss,est})});
   // 3. maanden zonder verrichtingen
   if(T.length){const ms=new Set(T.map(t=>t.d.slice(0,7)));const sorted=[...ms].sort();const span=(()=>{let n=0,m=sorted[0];while(m<=sorted[sorted.length-1]&&n<240){n++;m=addM(m,1)}return n})();
    if(T.length/Math.max(1,ms.size)>=3){let m=sorted[0];const miss=[];while(m<sorted[sorted.length-1]){if(!ms.has(m)&&!L.some(e=>e.from.slice(0,7)<=m&&e.to.slice(0,7)>=m))miss.push(m);m=addM(m,1)}if(miss.length)push(a.id+'|m|'+miss.join(','),{ty:'maand',miss})}
    // 4. nog niet bijgewerkt
    const last=[...T.map(t=>t.d),...L.map(e=>e.to)].sort().pop();const age=(pd(td)-pd(last))/864e5;if(span>=2&&age>40)push(a.id+'|o|'+last.slice(0,7),{ty:'oud',last})}});
  return out}
-function gapTxt(g){const n=esc(accLbl(g.a));const ML=m=>esc(mLbl(m));
- if(g.ty==='saldo')return`<b>${n}</b>: tussen ${esc(dLbl(g.from))} en ${esc(dLbl(g.to))} ontbreken ${g.diff<0?'uitgaven':'inkomsten'} voor ${esc(f2(Math.abs(g.diff)))} (netto). Het saldo sluit daar niet aan.`;
- if(g.ty==='nr')return`<b>${n}</b>: uittreksel ${g.miss.join(', ')}${g.yr?' van '+esc(g.yr):''} ${g.miss.length===1?'ontbreekt':'ontbreken'}.`;
- if(g.ty==='maand')return`<b>${n}</b>: geen verrichtingen in ${g.miss.map(ML).join(', ')}. Afschrift vergeten?`;
- return`<b>${n}</b>: ingelezen tot ${esc(dLbl(g.last))}. De afschriften daarna ontbreken nog.`}
+function gapTxt(g){const n=esc(accLbl(g.a));const ML=m=>esc(mLbl(m));const D=d=>esc(pd(d).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'}));const Z=(a,b)=>`<br><small class="hint">🔎 Zoek in je bankapp: ${D(a)} – ${D(b)}</small>`;
+ const lastDay=m=>ymd(new Date(+m.slice(0,4),+m.slice(5,7),0));
+ if(g.ty==='saldo'){const a=ymd(new Date(pd(g.from).getTime()+864e5)),b=ymd(new Date(pd(g.to).getTime()-864e5));return`<b>${n}</b>: tussen ${esc(dLbl(g.from))} en ${esc(dLbl(g.to))} ontbreken ${g.diff<0?'uitgaven':'inkomsten'} voor ${esc(f2(Math.abs(g.diff)))} (netto). Het saldo sluit daar niet aan.`+(a<=b?Z(a,b):Z(g.from,g.to))}
+ if(g.ty==='nr')return`<b>${n}</b>: uittreksel ${g.miss.join(', ')}${g.yr?' van '+esc(g.yr):''} ${g.miss.length===1?'ontbreekt':'ontbreken'}.`+(g.est||[]).filter(x=>x.from).map(x=>`<br><small class="hint">🔎 Uittreksel ${x.nr}: ongeveer ${D(x.from)} – ${D(x.to)}</small>`).join('');
+ if(g.ty==='maand')return`<b>${n}</b>: geen verrichtingen in ${g.miss.map(ML).join(', ')}. Afschrift vergeten?`+g.miss.map(m=>Z(m+'-01',lastDay(m))).join('');
+ const a=ymd(new Date(pd(g.last).getTime()+864e5));return`<b>${n}</b>: ingelezen tot ${esc(dLbl(g.last))}. De afschriften daarna ontbreken nog.`+Z(a,today())}
 function rGaps(el,max){const G=stmtGaps();el.hidden=!G.length;if(!G.length){el.innerHTML='';return}
  el.innerHTML=`<h3>Ontbrekende uittreksels <a href="#verrichtingen" data-openimp="1">Importeren</a></h3>`+G.slice(0,max||8).map((g,i)=>`<div class="gap"><p>${gapTxt(g)}</p><button class="lnk" data-gapno="${esc(g.k)}">Klopt, negeren</button></div>`).join('')+(G.length>(max||8)?`<p class="mut" style="font-size:13px">en nog ${G.length-(max||8)} andere.</p>`:'')}
 function covTxt(){const A=S.acc.filter(a=>!HOLD_T.includes(a.t)&&(S.imp.some(e=>e.ac===a.id)||S.tx.some(t=>t.ac===a.id&&t.src==='imp')));if(!A.length)return'';
@@ -1999,7 +2021,7 @@ const aiMode=()=>{const m=lsG('mf-ai');if(m==='paste')return'paste';if(window.MF
 const canAsk=()=>true,autoAI=()=>aiMode()==='sample';
 function pJSON(t){t=String(t||'').replace(/```(?:json)?/gi,'');const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'invalid_json'};try{return JSON.parse(m[0])}catch(e){try{return JSON.parse(m[0].replace(/,\s*([\]}])/g,'$1').replace(/[“”]/g,'"'))}catch(e2){throw{code:'invalid_json'}}}}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=$('pbQ');ta.closest('details').open=true;ta.value=t;ta.select();try{return document.execCommand('copy')}catch(e2){return false}}}
-function pasteAsk(prompt,opts){opts=opts||{};const q=prompt+'\n\nAntwoord met alleen de JSON, zonder uitleg of opmaak.';return new Promise((res,rej)=>{
+function pasteAsk(prompt,opts){opts=opts||{};const q=prompt+'\n\nBELANGRIJK voor je antwoord: zet het volledige resultaat in één enkel codeblok dat begint met ```json en eindigt met ```, zodat ik het met de kopieerknop van het codeblok in één keer kan kopiëren. Schrijf geen tekst voor of na het codeblok.';return new Promise((res,rej)=>{
  const box=$('pasteBox');$('pbQ').value=q;$('pbA').value='';$('pbMsg').textContent='';const img=opts.images&&[].concat(opts.images)[0];$('pbImg').hidden=!img;$('pbImgNote').hidden=!img;
  box.hidden=false;document.body.classList.add('sheet-open');
  const done=(ok,v)=>{box.hidden=true;if($('sheet').hidden)document.body.classList.remove('sheet-open');ok?res(v):rej(v)};
@@ -2109,7 +2131,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 $('monLbl').textContent=perLbl(cur);
 $('shSlot').append($('rcBox'),$('txForm'));$('shT').tabIndex=-1;
 fixTpl();linkTr();migCats();resetForm();applyPn();show();
-window.__mf={aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }

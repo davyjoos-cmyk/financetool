@@ -223,11 +223,13 @@ with sync_playwright() as p:
       for(let i=0;i<4;i++)S.tx.push({id:'m'+i,d:'2026-03-0'+(i+1),a:-2,n:'y',c:'ov',ac:'g1',src:'imp'});
       S.imp.push({id:'i1',ac:'g1',from:'2026-01-01',to:'2026-01-31',n:6,nrs:[{nr:1,yr:'2026'}]},{id:'i2',ac:'g1',from:'2026-03-01',to:'2026-03-31',n:4,nrs:[{nr:3,yr:'2026'}]});
       mark('tx','imp','acc');const G=stmtGaps().filter(g=>g.a.id==='g1');
-      return{G:G.map(g=>({ty:g.ty,diff:g.diff,miss:g.miss,from:g.from,to:g.to})),nr:stmtNrs(['BNP Paribas Fortis','Rekeninguittreksel nr. 12 / 2026','x']),nr2:stmtNrs(['Uittreksel 2026/007'])}}''')
+      return{G:G.map(g=>({ty:g.ty,diff:g.diff,miss:g.miss,from:g.from,to:g.to,est:g.est})),nr:stmtNrs(['BNP Paribas Fortis','Rekeninguittreksel nr. 12 / 2026','x']),nr2:stmtNrs(['Uittreksel 2026/007'])}}''')
     G = r9['G']; tys = [g['ty'] for g in G]
     sal = [g for g in G if g['ty'] == 'saldo']
     check('ontbrekend uittreksel via saldo herkend', len(sal) == 1 and abs(sal[0]['diff'] - (-35)) < 0.01 and sal[0]['from'] == '2026-01-07' and sal[0]['to'] == '2026-01-20', str(G))
     check('ontbrekend uittrekselnummer herkend', any(g['ty'] == 'nr' and g['miss'] == [2] for g in G), str(G))
+    est = [g for g in G if g['ty'] == 'nr'][0].get('est') or [{}]
+    check('geschatte datum ontbrekend uittreksel', est[0].get('from') == '2026-02-01' and est[0].get('to', '')[:7] == '2026-02', str(est))
     check('maand zonder verrichtingen herkend', any(g['ty'] == 'maand' and g['miss'] == ['2026-02'] for g in G), str(G))
     check('uittrekselnummer gelezen', r9['nr'] == [{'nr': 12, 'yr': '2026'}] and r9['nr2'] == [{'nr': 7, 'yr': '2026'}], str(r9['nr']) + str(r9['nr2']))
     pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(300)
@@ -257,6 +259,14 @@ with sync_playwright() as p:
     still = pg4.is_visible('#pasteBox') and 'geen bruikbare JSON' in pg4.inner_text('#pbMsg')
     pg4.click('#pbX'); pg4.wait_for_timeout(100)
     check('kopiëren en plakken: fout antwoord en annuleren', still and pg4.evaluate("window.__pe2") == 'cancelled')
+    pg4.evaluate("()=>{const {S,mark}=window.__mf;S.tx.push({id:'lk1',d:'2026-05-02',a:-60,n:'Domiciliering',c:'',ac:'z1',src:'imp',cp:'BE69 6510 1234 5678'});mark('tx')}")
+    pg4.evaluate("()=>{window.__mf.aiLookupIbans().then(v=>window.__lk=v)}"); pg4.wait_for_timeout(200)
+    q = pg4.input_value('#pbQ')
+    pg4.fill('#pbA', '```json\n[{"iban":"BE69 6510 1234 5678","naam":"Testbedrijf NV","soort":"bedrijf","activiteit":"energieleverancier","bron":"testbedrijf.be"}]\n```')
+    pg4.click('#pbGo'); pg4.wait_for_timeout(200)
+    lk = pg4.evaluate("()=>({r:window.__lk,p:window.__mf.S.pay.find(p=>p.n==='Testbedrijf NV'),t:window.__mf.S.tx.find(t=>t.id==='lk1').x})")
+    check('opdracht vraagt een kopieerbaar codeblok en online opzoeken', '```json' in q and 'online' in q and 'BE69 6510 1234 5678' in q, q[:200])
+    check('opgezochte naam bij begunstigden en verrichting', lk['p'] and lk['t'].get('Tegenpartij') == 'Testbedrijf NV', str(lk))
     pg4.evaluate("localStorage.removeItem('mf-ai')")
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
