@@ -79,6 +79,13 @@ nav .navadd{display:none}
 <nav id="mainNav" aria-label="Hoofdmenu"><div class="wrap" id="tabs"></div></nav>
 <div class="subnav" id="subNav" hidden><div class="wrap scroll" id="subTabs"></div></div>
 <button class="fab" id="fab" aria-label="Nieuwe verrichting">+ Verrichting</button>
+<div class="sheet" id="pasteBox" hidden style="z-index:30"><div class="sheet-bg" id="pbBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="pbT"><div class="grab" aria-hidden="true"></div>
+ <div class="sh-top"><h3 id="pbT">Vraag het aan je AI-app</h3><button type="button" class="sh-x" id="pbX" aria-label="Sluiten">×</button></div>
+ <ol class="pbs">
+  <li><b>Kopieer de opdracht.</b><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="pbCopy">Opdracht kopiëren</button><button type="button" class="btn ghost" id="pbImg" hidden>Foto bewaren</button></div><p class="mut" id="pbImgNote" hidden style="font-size:13px;margin:0">Voeg in de AI-app ook de foto van het bonnetje toe.</p><details><summary class="mut" style="font-size:13px;cursor:pointer">Opdracht bekijken</summary><textarea id="pbQ" readonly rows="6"></textarea></details></li>
+  <li><b>Plak ze in Gemini, ChatGPT of Claude</b> en verstuur. <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></li>
+  <li><b>Kopieer het hele antwoord en plak het hier.</b><textarea id="pbA" rows="6" placeholder="Plak hier het antwoord van de AI"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="pbPaste">Plakken</button><button type="button" class="btn" id="pbGo">Verwerken</button></div><p class="mut" id="pbMsg" style="font-size:14px"></p></li>
+ </ol></div></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheetBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab" aria-hidden="true"></div>
  <div class="sh-top"><h3 id="shT">Nieuwe verrichting</h3><button type="button" class="sh-x" id="shX" aria-label="Sluiten">×</button></div>
  <div id="shSlot"></div></div></div>
@@ -189,6 +196,7 @@ svg text{fill:var(--mut);font:12px "Hanken Grotesk",sans-serif}
 body.sheet-open{overflow:hidden}
 .gaps{border-color:#ffd27a66}.gaps h3{display:flex;justify-content:space-between;align-items:center;gap:10px}.gaps h3 a{font-size:14px;font-weight:500}.gap{border-top:1px solid var(--line);padding:6px 0}.gap p{margin:4px 0;font-size:14.5px}.gap .lnk{font-size:13px;min-height:30px;padding:2px 0}
 .cov{margin:8px 0 4px;font-size:14.5px}.cov .hb{padding:6px 0;border-top:1px solid var(--line)}
+.pbs{padding-left:20px;margin:4px 0}.pbs li{margin:0 0 14px}.pbs textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:var(--in,#0e2f52);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
 .form label.chk{display:flex;align-items:center;gap:10px;min-height:44px;grid-column:span 2}
 .chk input{width:22px;min-height:22px;height:22px;accent-color:var(--sky)}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--bg3);color:var(--sky);margin-left:6px;vertical-align:1px}
@@ -263,7 +271,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
     <label>Kolom tegenrekening<small class="hint">IBAN tegenpartij: herkent overboekingen naar jezelf</small><select id="mCp"></select></label>
    </div></details>
    <div class="scroll"><table class="pv" id="impPv"></table></div>
-   <div class="btns"><button class="btn" id="impGo">Importeren</button><button class="btn ghost" id="impAi" hidden>Laat Claude het afschrift lezen</button></div>
+   <div class="btns"><button class="btn" id="impGo">Importeren</button><button class="btn ghost" id="impAi" hidden>Laat een AI het afschrift lezen</button></div>
   </div>
   <p id="impMsg" class="mut"></p>
  </details>
@@ -423,7 +431,7 @@ button.lnk{background:none;border:0;color:var(--sky);font:inherit;font-size:14px
    <div class="scroll"><table class="pv" id="piPv"></table></div>
    <div class="form" style="margin-top:8px"><label>Bestaande posities<select id="piMode"><option value="r">Vervangen door deze</option><option value="a">Aanvullen</option></select></label></div>
   </div>
-  <div class="btns"><button class="btn" id="piGo" hidden>Posities overnemen</button><button class="btn ghost" id="piAi" hidden>Laat Claude het bestand lezen</button></div>
+  <div class="btns"><button class="btn" id="piGo" hidden>Posities overnemen</button><button class="btn ghost" id="piAi" hidden>Laat een AI het bestand lezen</button></div>
   <p class="mut" id="piMsg" style="font-size:13px;margin-bottom:0"></p>
  </div>
 </section>
@@ -546,12 +554,12 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
   <div class="card" id="fillCard">
    <h3>Gegevens aanvullen</h3>
    <p class="mut" style="margin-top:0">Zoekt rekeningnummers voor je rekeningen in wat al geïmporteerd is, en laat de AI tegenpartij, IBAN, soort en mededeling invullen bij verrichtingen waar die nog ontbreken. Bestaande gegevens worden nooit overschreven.</p>
+   <div class="form"><label>Hoe vraagt de app het aan een AI?<small class="hint">bij kopiëren en plakken heb je geen sleutel nodig</small><select id="aiProv"></select></label></div>
    <div class="btns"><button class="btn" id="bFill">Nu aanvullen</button></div><p class="mut" id="fillMsg" style="font-size:14px"></p>
   </div>
   <div class="card" id="apiCard" hidden>
    <h3>AI voor bonnetjes, afschriften en details</h3>
    <p class="mut" style="margin-top:0">In de Android-app leest een AI je bonnetjes en moeilijke afschriften, en vult ze ontbrekende gegevens aan. Dat kan met je eigen sleutel van Claude (console.anthropic.com, betalend per gebruik) of van Gemini (aistudio.google.com, met een gratis tegoed). De tekst van je afschriften gaat dan naar die dienst. Sleutels blijven alleen op dit toestel en zitten niet in je back-up.</p>
-   <div class="form"><label>Gebruik<small class="hint">welke AI de app vraagt</small><select id="aiProv"><option value="claude">Claude</option><option value="gemini">Gemini</option></select></label></div>
    <div class="form"><label>Claude API-sleutel<small class="hint" id="apiSt">niet ingesteld</small><input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label></div>
    <div class="btns"><button class="btn ghost" id="apiSave">Opslaan</button><button class="btn warn" id="apiDel">Verwijderen</button></div>
    <div class="form"><label>Gemini API-sleutel<small class="hint" id="gemSt">niet ingesteld</small><input id="gemKey" type="password" autocomplete="off" placeholder="AIza…"></label></div>
@@ -980,7 +988,8 @@ function renderRcInfo(){if(!rc)return;const it=rc.items||[],sp=(rc.splits||[]).f
  $('rcInfo').innerHTML=`${rc.reading?'<p class="mut" style="margin:0">Bonnetje lezen…</p>':''}${rc.err?`<p class="neg" style="margin:0">${esc(rc.err)}</p>`:''}${it.length?`<b style="font-size:14px">${it.length} artikelen</b><ul>${it.slice(0,60).map(i=>`<li>${esc(i.n)} <span class="mut">${f2(i.a)}</span></li>`).join('')}</ul>`:''}${sp.length>1?`<p style="font-size:14px;margin:6px 0">Verdeling: ${sp.map(s=>esc(catName(s.c))+' '+f2(s.a)).join(' · ')} — overgenomen in ‘Opsplitsen’ hieronder.</p>`:''}${!rc.reading&&!it.length&&!rc.err?'<p class="mut" style="margin:0">Foto bijgevoegd.</p>':''}<p class="mut" style="font-size:12px;margin:6px 0 0">${rc.asset?'Foto wordt bewaard bij de verrichting.':assetsNs?'Foto opslaan…':'Foto kan hier niet bewaard worden.'}</p>`}
 async function onReceipt(file){if(!file)return;if($('sheet').hidden){resetForm();openSheet()}clearRc();rc={url:URL.createObjectURL(file),items:[],splits:[]};showRc(rc.url);const mine=rc;
  if(assetsNs){assetsNs.upload(file).then(r=>{if(rc===mine){rc.asset=r.id;renderRcInfo()}}).catch(()=>{if(rc===mine){rc.assetErr=1;$('rcMsg').textContent='Foto opslaan mislukt'}})}
- if(!sampleImg){renderRcInfo();$('rcMsg').textContent=window.MF_APK?'Vul de gegevens zelf in, of voeg een API-sleutel toe onder Instellingen om bonnetjes te laten lezen.':'Vul de gegevens zelf in.';return}
+ if(aiMode()==='paste'){renderRcInfo();$('rcMsg').innerHTML='Vul de gegevens zelf in, of <button type="button" class="lnk" id="rcPaste">laat je AI-app het bonnetje lezen</button>.';await new Promise(r=>$('rcPaste').onclick=r);if(rc!==mine)return}
+ else if(!sampleImg){renderRcInfo();$('rcMsg').textContent='Vul de gegevens zelf in.';return}
  rc.reading=true;renderRcInfo();$('rcMsg').textContent='';
  const cats=S.cats.filter(c=>catG(c.id)!=='spaar').map(c=>`${c.id} = ${catName(c.id)}`).join('\n');
  const prompt=`Je leest een foto van een kassabon of factuur (België/Nederland). Haal de gegevens eruit.
@@ -993,7 +1002,7 @@ Antwoord met alleen JSON in deze vorm:
 - artikelen: elke regel met prijs (kortingen als negatief bedrag); laat weg als onleesbaar.
 - opsplitsing: som per categorie, samen gelijk aan het totaal.
 - Is het geen kassabon, geef dan {"fout":"korte uitleg"}.`;
- try{const j=await sampleFn.json(prompt,{images:[file]});if(rc!==mine)return;rc.reading=false;
+ try{const j=await askJSON(prompt,{images:[file]});if(rc!==mine)return;rc.reading=false;
   if(!j||j.fout){rc.err=j?.fout?String(j.fout):'Kon het bonnetje niet lezen.';renderRcInfo();return}
   const ok=id=>S.cats.some(c=>c.id===id)?id:'';
   rc.items=(Array.isArray(j.artikelen)?j.artikelen:[]).map(i=>({n:String(i.naam||'').slice(0,80),a:+num(String(i.bedrag))||0,c:ok(i.categorie)})).filter(i=>i.n).slice(0,80);
@@ -1557,18 +1566,18 @@ function piAgg(){if(!pi)return[];if(pi.pos)return pi.pos;const g=id=>{const i=+$
   else{const raw=+num(String(r[iQ]))||0;if(raw<0)sg=-1}
   const p=P[c]=P[c]||{c,q:0,k:0};p.q+=sg*q;p.k+=kc*k;if(kc&&k&&rd)TRS.push({d:rd,c,w:kc>0?'B':'S',v:Math.round(k*100)/100});if(/dividend/.test(t)&&k&&rd)DVS.push({d:rd,c,a:Math.round(k*100)/100})});pi.lt=lt;pi.trs=TRS;pi.dvs=DVS;
  return Object.values(P).map(p=>({c:p.c,q:Math.round(p.q*1e8)/1e8,k:p.k>0?Math.round(p.k*100)/100:''})).filter(p=>Math.abs(p.q)>1e-9)}
-function piPreview(){const P=piAgg();$('piPv').innerHTML='<tr><th>Symbool</th><th class="num">Aantal</th><th class="num">Kostprijs</th></tr>'+P.slice(0,40).map(p=>`<tr><td>${esc(p.c)}</td><td class="num">${esc(String(p.q).replace('.',','))}</td><td class="num">${p.k===''?'—':esc(f2(p.k))}</td></tr>`).join('')+(P.length>40?`<tr><td colspan="3" class="mut">… en ${P.length-40} meer</td></tr>`:'');$('piMsg').textContent=P.length?`${P.length} posities gevonden${pi.pos?' door Claude':''}. Controleer en neem over.`:'Kies de kolommen voor symbool en aantal.'}
+function piPreview(){const P=piAgg();$('piPv').innerHTML='<tr><th>Symbool</th><th class="num">Aantal</th><th class="num">Kostprijs</th></tr>'+P.slice(0,40).map(p=>`<tr><td>${esc(p.c)}</td><td class="num">${esc(String(p.q).replace('.',','))}</td><td class="num">${p.k===''?'—':esc(f2(p.k))}</td></tr>`).join('')+(P.length>40?`<tr><td colspan="3" class="mut">… en ${P.length-40} meer</td></tr>`:'');$('piMsg').textContent=P.length?`${P.length} posities gevonden${pi.pos?' door '+aiName():''}. Controleer en neem over.`:'Kies de kolommen voor symbool en aantal.'}
 ['piS','piQ','piK','piT','piD','piFrom'].forEach(id=>$(id).addEventListener('change',()=>{if(pi)pi.pos=null;if(id==='piFrom'&&$('piFrom').value)$('piMode').value='a';piPreview()}));
 $('piFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;$('piMap').hidden=true;$('piGo').hidden=true;$('piAi').hidden=true;$('piMsg').textContent='Bestand lezen…';
- try{let rows;if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const L=await pdfLines(await file.arrayBuffer());pi={H:[],rows:[],name:file.name,text:L.filter(l=>l!=='<<pagina>>').join('\n')};$('piMap').hidden=true;$('piAi').hidden=!canAsk();$('piMsg').textContent=canAsk()?'Een pdf met posities laat je best door Claude lezen.':'Een pdf met posities kan alleen Claude lezen'+(window.MF_APK?' (API-sleutel onder Instellingen).':'.');if(canAsk())piAi();return}
+ try{let rows;if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const L=await pdfLines(await file.arrayBuffer());pi={H:[],rows:[],name:file.name,text:L.filter(l=>l!=='<<pagina>>').join('\n')};$('piMap').hidden=true;$('piAi').hidden=!canAsk();$('piMsg').textContent='Een pdf met posities laat je best door een AI lezen.';if(autoAI())piAi();return}
   if(/\.xlsx?$/i.test(file.name)||/spreadsheet|ms-excel/.test(file.type))rows=await xlsxRows(file);
   else{const t=(await file.text()).replace(/^\uFEFF/,'');const tt=t.trim();if(tt.startsWith('[')||tt.startsWith('{')){const j=JSON.parse(tt);const arr=Array.isArray(j)?j:(j.data||j.items||j.balances||j.positions||[]);const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];rows=[keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))]}else rows=parseCSV(t)}
   if(!rows||rows.length<2){$('piMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
   $('dlBox')?.remove();const dl=deltaParse(rows,file.name);if(dl){pi={H:[],rows:[],name:file.name};deltaShow(dl);return}
   pi=null;piSetup(rows,file.name);pi.text=rows.slice(0,400).map(r=>r.join(' ; ')).join('\n')}
  catch(err){$('piMsg').textContent='Dit bestand kan niet gelezen worden.'}});
-async function piAi(){if(!pi?.text)return;$('piAi').disabled=true;$('piMsg').textContent='Claude leest het bestand…';
- try{const j=await sampleFn.json(`Hieronder staat een export van een beleggingsplatform, bank of cryptobeurs (bestand: ${pi.name}). Bepaal de huidige posities. Is het een lijst met transacties (aankopen, verkopen, stortingen, opnames), tel ze dan op tot het huidige aantal per symbool en de netto kostprijs in euro. Antwoord met alleen JSON:
+async function piAi(){if(!pi?.text)return;$('piAi').disabled=true;$('piMsg').textContent=aiMode()==='paste'?'Kopieer de opdracht naar je AI-app…':'Claude leest het bestand…';
+ try{const j=await askJSON(`Hieronder staat een export van een beleggingsplatform, bank of cryptobeurs (bestand: ${pi.name}). Bepaal de huidige posities. Is het een lijst met transacties (aankopen, verkopen, stortingen, opnames), tel ze dan op tot het huidige aantal per symbool en de netto kostprijs in euro. Antwoord met alleen JSON:
 [{"symbool":"VWCE.DE of BTC","aantal":1.5,"kostprijs":1234.56}]
 Gebruik voor effecten het beurssymbool (of de ISIN als er geen symbool is), voor crypto het muntsymbool. Laat kostprijs leeg ("") als die onbekend is. Cash in euro als symbool "EUR".
 Inhoud:
@@ -1593,6 +1602,7 @@ async function geckoPx(cs){if(!cs.length)return'';const b=$('pxFetch');b.disable
  catch(e){b.disabled=false;return'Cryptokoersen ophalen lukte niet — controleer je internetverbinding.'}}
 if(window.MF_APK){$('pxFetch').hidden=false;$('apiCard').hidden=false}
 setTimeout(()=>{try{aiSt()}catch(e){}},400);
+
 
 /* ---------- app-updates (Android) ---------- */
 const REPO='davyjoos-cmyk/financetool';
@@ -1629,11 +1639,11 @@ if(window.MF_APK&&window.Android){setTimeout(()=>window.__shared(),700);$('upd')
 $('apiSave').onclick=()=>{const v=$('apiKey').value.trim();if(!/^sk-ant-/.test(v)){toast('Dat lijkt geen Claude API-sleutel');return}try{localStorage.setItem('mf-api-key',v)}catch(e){}$('apiKey').value='';toast('Sleutel opgeslagen op dit toestel');refreshCaps().then(aiSt)};
 $('apiDel').onclick=()=>{try{localStorage.removeItem('mf-api-key')}catch(e){}toast('Sleutel verwijderd');refreshCaps();aiSt()};
 const lsG=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
-function aiSt(){$('apiSt').textContent=lsG('mf-api-key')?'ingesteld ✓':'niet ingesteld';$('gemSt').textContent=lsG('mf-gemini-key')?'ingesteld ✓':'niet ingesteld';$('aiProv').value=lsG('mf-ai')||(lsG('mf-api-key')?'claude':lsG('mf-gemini-key')?'gemini':'claude');$('fillCard').hidden=!canAsk()&&!S.acc.some(a=>!a.nr)}
-const aiName=()=>window.MF_APK&&window.MF_PROV?(window.MF_PROV()==='gemini'?'Gemini':'Claude'):'Claude';
+function aiSt(){const o=window.MF_APK?[['paste','Kopiëren en plakken in je AI-app'],['gemini','Gemini met sleutel'],['claude','Claude met sleutel']]:[['auto','Ingebouwde Claude'],['paste','Kopiëren en plakken in je AI-app']];$('aiProv').innerHTML=o.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');$('apiSt').textContent=lsG('mf-api-key')?'ingesteld ✓':'niet ingesteld';$('gemSt').textContent=lsG('mf-gemini-key')?'ingesteld ✓':'niet ingesteld';$('aiProv').value=lsG('mf-ai')||(window.MF_APK?(lsG('mf-api-key')?'claude':lsG('mf-gemini-key')?'gemini':'paste'):'auto');if(!$('aiProv').value)$('aiProv').value=window.MF_APK?'paste':'auto'}
+const aiName=()=>aiMode()==='paste'?'je AI-app':window.MF_APK&&window.MF_PROV?(window.MF_PROV()==='gemini'?'Gemini':'Claude'):'Claude';
 $('gemSave').onclick=()=>{const v=$('gemKey').value.trim();if(!/^AIza[\w-]{20,}$/.test(v)){toast('Dat lijkt geen Gemini API-sleutel (begint met AIza)');return}try{localStorage.setItem('mf-gemini-key',v);if(!lsG('mf-api-key'))localStorage.setItem('mf-ai','gemini')}catch(e){}$('gemKey').value='';toast('Gemini-sleutel opgeslagen op dit toestel');refreshCaps().then(aiSt)};
 $('gemDel').onclick=()=>{try{localStorage.removeItem('mf-gemini-key')}catch(e){}toast('Gemini-sleutel verwijderd');refreshCaps().then(aiSt)};
-$('aiProv').onchange=()=>{try{localStorage.setItem('mf-ai',$('aiProv').value)}catch(e){}refreshCaps().then(aiSt);toast(($('aiProv').value==='gemini'?'Gemini':'Claude')+' wordt gebruikt'+(($('aiProv').value==='gemini'?lsG('mf-gemini-key'):lsG('mf-api-key'))?'':' zodra je een sleutel invult'))};
+$('aiProv').onchange=()=>{const v=$('aiProv').value;try{v==='auto'?localStorage.removeItem('mf-ai'):localStorage.setItem('mf-ai',v)}catch(e){}refreshCaps().then(aiSt);toast(v==='paste'?'Je kopieert de opdracht zelf naar je AI-app':v==='auto'?'De ingebouwde Claude wordt gebruikt':(v==='gemini'?'Gemini':'Claude')+' wordt gebruikt'+((v==='gemini'?lsG('mf-gemini-key'):lsG('mf-api-key'))?'':' zodra je hieronder een sleutel invult'))};
 $('bFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('io').value=await f.text();$('bLoad').click()});
 
 /* ---------- automatische back-up (Android) ---------- */
@@ -1880,18 +1890,17 @@ function stmtNrs(L){const t=(Array.isArray(L)?L:[]).slice(0,120).filter(l=>l!=='
  while((m=re.exec(t))&&out.length<6){const nr=+(m[2]||m[3]),yr=m[1]||m[4]||'';if(nr>0&&nr<1000&&!out.some(o=>o.nr===nr&&o.yr===yr))out.push({nr,yr})}return out}
 const balOf=t=>{const v=t.x&&t.x['Saldo na verrichting'];if(!v)return null;const n=num(String(v).replace(/[^\d,.\-−]/g,''));return n===''?null:+n};
 async function aiHeader(lines){if(!canAsk()||!lines||!lines.length)return null;const txt=lines.filter(l=>l!=='<<pagina>>').slice(0,80).join('\n').slice(0,7000);
- try{const r=await sampleFn.json(`Dit is het begin van een bankafschrift. Geef alleen JSON: {"iban":"","rekeningnummer":"","bank":"","uittreksel":"","jaar":"","van":"YYYY-MM-DD","tot":"YYYY-MM-DD"}. iban en rekeningnummer zijn van de rekening waarvan dit het afschrift is (niet van tegenpartijen). Laat leeg wat er niet staat.\n\n${txt}`);
+ try{const r=await askJSON(`Dit is het begin van een bankafschrift. Geef alleen JSON: {"iban":"","rekeningnummer":"","bank":"","uittreksel":"","jaar":"","van":"YYYY-MM-DD","tot":"YYYY-MM-DD"}. iban en rekeningnummer zijn van de rekening waarvan dit het afschrift is (niet van tegenpartijen). Laat leeg wat er niet staat.\n\n${txt}`);
   const ib=ibanOk(r?.iban)?ibanN(r.iban):(beOld(r?.rekeningnummer||'')||'');return{ib,nr:+r?.uittreksel>0?{nr:+r.uittreksel,yr:String(r.jaar||String(r.tot||'').slice(0,4)||'')}:null}}catch(e){return null}}
-async function aiHeaderIf(lines){if(impMeta?.ib||ibansIn(lines.slice(0,60).join(' ')).length||!canAsk())return;const was=$('impMsg').textContent;$('impMsg').textContent=was+` ${aiName()} zoekt het rekeningnummer…`;
- const r=await aiHeader(lines);$('impMsg').textContent=was;if(!r)return;if(r.nr&&impMeta&&!impMeta.nrs.length)impMeta.nrs=[r.nr];if(r.ib){autoAcc('IBAN '+r.ib);$('impMsg').textContent=was+` Rekeningnummer ${ibanFmt(r.ib)} gevonden door ${aiName()}.`;if(csv)preview()}}
+async function aiHeaderIf(lines,force){if(impMeta?.ib||ibansIn(lines.slice(0,60).join(' ')).length)return;if(!autoAI()&&!force){$('impMsg').insertAdjacentHTML('beforeend',' <button type="button" class="lnk" id="impNr">Rekeningnummer laten zoeken door je AI-app</button>');$('impNr').onclick=()=>aiHeaderIf(lines,true);return}const was=$('impMsg').textContent;$('impMsg').textContent=was+` ${aiName()} zoekt het rekeningnummer…`;
+ let r=null;try{r=await aiHeader(lines)}catch(e){}$('impMsg').textContent=was;if(!r)return;if(r.nr&&impMeta&&!impMeta.nrs.length)impMeta.nrs=[r.nr];if(r.ib){autoAcc('IBAN '+r.ib);$('impMsg').textContent=was+` Rekeningnummer ${ibanFmt(r.ib)} gevonden door ${aiName()}.`;if(csv)preview()}}
 async function aiFillDetails(onp){const L=S.tx.filter(t=>t.src==='imp'&&!(t.x&&t.x['Tegenpartij']&&t.x['Soort verrichting'])&&!(t.x&&t.x['Aangevuld door'])&&String((t.x&&t.x['Originele tekst'])||t.n||'').length>=12).slice(-240);let done=0,ms=new Set();
- for(let i=0;i<L.length;i+=40){const B=L.slice(i,i+40);onp&&onp(i,L.length);let r;try{r=await sampleFn.json(`Hieronder staan omschrijvingen van bankverrichtingen (België). Haal per regel de gegevens eruit. Geef alleen JSON: [{"i":0,"tegenpartij":"","iban":"","soort":"kaartbetaling | overschrijving | domiciliëring | geldopname | storting | terugbetaling | kosten | rente | andere","mededeling":""}]. Laat leeg wat er niet staat; verzin niets.\n\n`+B.map((t,j)=>`${j}: ${String((t.x&&t.x['Originele tekst'])||t.n).slice(0,300)}`).join('\n'))}catch(e){if(e&&e.code==='not_granted')throw e;continue}
+ const BS=aiMode()==='paste'?120:40;for(let i=0;i<L.length;i+=BS){if(aiMode()==='paste'&&i>0)break;const B=L.slice(i,i+BS);onp&&onp(i,L.length,BS);let r;try{r=await askJSON(`Hieronder staan omschrijvingen van bankverrichtingen (België). Haal per regel de gegevens eruit. Geef alleen JSON: [{"i":0,"tegenpartij":"","iban":"","soort":"kaartbetaling | overschrijving | domiciliëring | geldopname | storting | terugbetaling | kosten | rente | andere","mededeling":""}]. Laat leeg wat er niet staat; verzin niets.\n\n`+B.map((t,j)=>`${j}: ${String((t.x&&t.x['Originele tekst'])||t.n).slice(0,300)}`).join('\n'))}catch(e){if(e&&(e.code==='not_granted'||e.code==='cancelled'))throw e;continue}
   (Array.isArray(r)?r:[]).forEach(o=>{const t=B[+o.i];if(!t)return;const ib=ibanOk(o.iban)?ibanFmt(o.iban):'';const so=String(o.soort||'').trim();const add={'Tegenpartij':String(o.tegenpartij||'').trim().slice(0,70),'IBAN tegenpartij':ib,'Soort verrichting':so&&so!=='andere'?so[0].toUpperCase()+so.slice(1):'','Mededeling':String(o.mededeling||'').trim().slice(0,200)};
    if(!Object.values(add).some(Boolean))return;t.x=mergeX(t.x||{},add,{'Aangevuld door':aiName()});if(ib&&!t.cp&&!findAcc(ib))t.cp=ib;done++;ms.add('tx-'+t.d.slice(0,7))})}
  if(ms.size)mark(...ms);return{done,tot:L.length}}
 $('bFill').onclick=async()=>{const b=$('bFill');b.disabled=true;const n=learnNrs();let msg=n?`${n} rekeningnummer${n===1?'':'s'} gevonden. `:'Geen nieuwe rekeningnummers gevonden in je gegevens. ';
- if(canAsk()){try{const r=await aiFillDetails((i,t)=>{$('fillMsg').textContent=msg+`${aiName()} bekijkt verrichting ${i+1}–${Math.min(i+40,t)} van ${t}…`});msg+=r.tot?`${r.done} van ${r.tot} verrichtingen aangevuld door ${aiName()}.`:'Alle geïmporteerde verrichtingen hebben al details.'}catch(e){msg+=`${aiName()} kon niet gebruikt worden: ${e?.message||'onbekende fout'}.`}}
- else msg+=window.MF_APK?'Voor details via AI: stel hieronder een Claude- of Gemini-sleutel in.':'';
+ if(canAsk()){try{const r=await aiFillDetails((i,t,bs)=>{$('fillMsg').textContent=msg+(aiMode()==='paste'?`Kopieer de opdracht voor verrichting ${i+1}–${Math.min(i+bs,t)} van ${t} naar je AI-app.`:`${aiName()} bekijkt verrichting ${i+1}–${Math.min(i+bs,t)} van ${t}…`)});msg+=r.tot?`${r.done} van ${r.tot} verrichtingen aangevuld door ${aiName()}.${aiMode()==='paste'&&r.tot>120?' Tik nog eens op Nu aanvullen voor de volgende reeks.':''}`:'Alle geïmporteerde verrichtingen hebben al details.'}catch(e){msg+=e?.code==='cancelled'?'AI-aanvulling geannuleerd.':`${aiName()} kon niet gebruikt worden: ${e?.message||'onbekende fout'}.`}}
  $('fillMsg').textContent=msg;b.disabled=false;learnNrs();linkTr()};
 function learnNrs(){const pool=S.acc.filter(a=>!HOLD_T.includes(a.t)),miss=pool.filter(a=>!a.nr&&a.t!=='Ander bezit');if(!miss.length)return 0;let n=0;const OWNK=/^(rekening|rekeningnummer|rekening ?nr\.?|eigen rekening|account|account number|iban|rekening opdrachtgever)$/i;
  miss.forEach(a=>{const C={};const add=(ib,w)=>{ib=ibanN(ib);if(ibanOk(ib))C[ib]=(C[ib]||0)+w};
@@ -1986,10 +1995,23 @@ function showRvAccounts(accs,lines){const main=accs.find(a=>/persoonlijke rekeni
  $('rvAcc')?.remove();$('impMap').before(box);
  const upd=()=>{const sel=accs.map((a,i)=>({a,on:box.querySelector(`[data-rva="${i}"]`).checked,t:box.querySelector(`[data-rvt="${i}"]`).value})).filter(x=>x.on);sel.forEach(x=>{if(x.a.iban&&!x.t.startsWith('+'))learnNr[x.t]=x.a.iban});const tx=sel.flatMap(x=>x.a.tx.map(t=>({...t,ac:x.t})));pdfToCsv(tx,lines);$('impMsg').textContent=`${tx.length} verrichtingen uit ${sel.length} rekening${sel.length===1?'':'en'}. Controleer het voorbeeld en importeer.`};
  box.addEventListener('change',upd);upd()}
-const canAsk=()=>!!sampleFn&&(!window.MF_APK||sampleImg);
-async function pdfViaClaude(lines){const pages=lines.join('\n').split('<<pagina>>');const chunks=[];let c='';pages.forEach(p=>{if((c+p).length>14000&&c){chunks.push(c);c=''}c+=p+'\n--- volgende pagina ---\n'});if(c.trim())chunks.push(c);
- const out=[];for(let i=0;i<chunks.length;i++){$('impMsg').textContent=`Claude leest het afschrift… deel ${i+1} van ${chunks.length}`;
-  const j=await sampleFn.json(`Hieronder staat de tekst van een Belgisch rekeningafschrift. Geef alle verrichtingen terug als JSON-array, en niets anders:
+const aiMode=()=>{const m=lsG('mf-ai');if(m==='paste')return'paste';if(window.MF_APK)return window.MF_PROV&&window.MF_PROV()?'sample':'paste';return sampleFn?'sample':'paste'};
+const canAsk=()=>true,autoAI=()=>aiMode()==='sample';
+function pJSON(t){t=String(t||'').replace(/```(?:json)?/gi,'');const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'invalid_json'};try{return JSON.parse(m[0])}catch(e){try{return JSON.parse(m[0].replace(/,\s*([\]}])/g,'$1').replace(/[“”]/g,'"'))}catch(e2){throw{code:'invalid_json'}}}}
+async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=$('pbQ');ta.closest('details').open=true;ta.value=t;ta.select();try{return document.execCommand('copy')}catch(e2){return false}}}
+function pasteAsk(prompt,opts){opts=opts||{};const q=prompt+'\n\nAntwoord met alleen de JSON, zonder uitleg of opmaak.';return new Promise((res,rej)=>{
+ const box=$('pasteBox');$('pbQ').value=q;$('pbA').value='';$('pbMsg').textContent='';const img=opts.images&&[].concat(opts.images)[0];$('pbImg').hidden=!img;$('pbImgNote').hidden=!img;
+ box.hidden=false;document.body.classList.add('sheet-open');
+ const done=(ok,v)=>{box.hidden=true;if($('sheet').hidden)document.body.classList.remove('sheet-open');ok?res(v):rej(v)};
+ $('pbCopy').onclick=async()=>{const ok=await copyTxt(q);toast(ok?'Opdracht gekopieerd. Plak ze in je AI-app.':'Kopiëren lukte niet: selecteer de tekst zelf')};
+ $('pbImg').onclick=async()=>{try{const d=await claude.use('downloads');await d.save({filename:'bonnetje-'+today()+'.jpg',data:img});toast('Foto bewaard bij je downloads')}catch(e){toast('Bewaren lukte niet')}};
+ $('pbPaste').onclick=async()=>{try{$('pbA').value=await navigator.clipboard.readText()}catch(e){toast('Houd je vinger in het vak en kies Plakken');$('pbA').focus()}};
+ $('pbGo').onclick=()=>{try{done(true,pJSON($('pbA').value))}catch(e){$('pbMsg').textContent='Dit antwoord bevat geen bruikbare JSON. Kopieer het volledige antwoord, of vraag de AI het antwoord alleen als JSON te geven.'}};
+ $('pbX').onclick=$('pbBg').onclick=()=>done(false,{code:'cancelled',message:'Geannuleerd'})})}
+async function askJSON(prompt,opts){if(aiMode()==='sample')return sampleFn.json(prompt,opts);return pasteAsk(prompt,opts)}
+async function pdfViaClaude(lines){const pages=lines.join('\n').split('<<pagina>>');const chunks=[];let c='';pages.forEach(p=>{if((c+p).length>(aiMode()==='paste'?60000:14000)&&c){chunks.push(c);c=''}c+=p+'\n--- volgende pagina ---\n'});if(c.trim())chunks.push(c);
+ const out=[];for(let i=0;i<chunks.length;i++){$('impMsg').textContent=`${aiName()==='je AI-app'?'Wacht op het antwoord van je AI-app…':'Claude leest het afschrift…'} deel ${i+1} van ${chunks.length}`;
+  const j=await askJSON(`Hieronder staat de tekst van een Belgisch rekeningafschrift. Geef alle verrichtingen terug als JSON-array, en niets anders:
 [{"datum":"YYYY-MM-DD","bedrag":-12.34,"omschrijving":"tegenpartij en korte mededeling","details":{"soort":"kaartbetaling, overschrijving, domiciliëring…","tegenpartij":"","iban":"","mededeling":"","referentie":""}}]
 - details: alleen velden die echt op het afschrift staan, laat de rest leeg.
 - bedrag: negatief voor uitgaven/debet, positief voor inkomsten/credit, in euro.
@@ -2008,8 +2030,8 @@ async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi
  if(isRevolutPdf(lines)){const accs=parseRevolutPdf(lines);if(accs.length){showRvAccounts(accs,lines);return}}
  const r=parsePdf(lines);
  if(!r.tx.length){if(canAsk())return aiPdf(lines);$('impMsg').textContent='Geen verrichtingen herkend in deze pdf.'+(window.MF_APK?' Met een Claude API-sleutel (Instellingen) kan Claude het afschrift lezen.':'');return}
- pdfToCsv(r.tx,lines);setTimeout(()=>aiHeaderIf(lines),0);$('impMsg').textContent=`${r.tx.length} verrichtingen gevonden in de pdf${r.amb?` (bij ${r.amb} stond geen + of −; die zijn geschat)`:''}. Controleer het voorbeeld${canAsk()?' — klopt het niet, laat Claude het afschrift lezen':''}.`}
-async function aiPdf(lines){$('impAi').disabled=true;try{const tx=await pdfViaClaude(lines);pdfToCsv(tx,lines);$('impMsg').textContent=tx.length?`Claude vond ${tx.length} verrichting${tx.length===1?"":"en"}. Controleer het voorbeeld en importeer.`:'Claude vond geen verrichtingen in deze pdf.'}
+ pdfToCsv(r.tx,lines);setTimeout(()=>aiHeaderIf(lines),0);$('impMsg').textContent=`${r.tx.length} verrichtingen gevonden in de pdf${r.amb?` (bij ${r.amb} stond geen + of −; die zijn geschat)`:''}. Controleer het voorbeeld${canAsk()?' — klopt het niet, laat een AI het afschrift lezen':''}.`}
+async function aiPdf(lines){$('impAi').disabled=true;try{const tx=await pdfViaClaude(lines);pdfToCsv(tx,lines);$('impMsg').textContent=tx.length?`${aiMode()==='paste'?'De AI':'Claude'} vond ${tx.length} verrichting${tx.length===1?"":"en"}. Controleer het voorbeeld en importeer.`:(aiMode()==='paste'?'De AI':'Claude')+' vond geen verrichtingen in deze pdf.'}
  catch(e){$('impMsg').textContent=e?.code==='not_granted'?'Claude mag het afschrift niet lezen.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':'Claude kon het afschrift niet lezen; probeer opnieuw.'}finally{$('impAi').disabled=false}}
 $('impAi').onclick=()=>{if(csv?.lines)aiPdf(csv.lines)};
 $('mAcc').addEventListener('change',()=>{$('mAcc').dataset.touched='1';if(!$('mAcc').value.startsWith('+'))S.cfg.lacc=$('mAcc').value;if(csv)preview()});
@@ -2087,7 +2109,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 $('monLbl').textContent=perLbl(cur);
 $('shSlot').append($('rcBox'),$('txForm'));$('shT').tabIndex=-1;
 fixTpl();linkTr();migCats();resetForm();applyPn();show();
-window.__mf={beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }
