@@ -67,8 +67,11 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
   Google-back-up.
 - Exports komen in `Downloads/Mijn financien`, camerafoto's van bonnetjes ook in
   `Afbeeldingen/Mijn financien`.
-- De API-sleutel voor bonnetjes blijft op het toestel en zit niet in je back-up.
-  Bonnetjes worden dan naar de Claude API gestuurd; elke scan kost een paar eurocent.
+- De API-sleutels (Claude of Gemini) blijven op het toestel en zitten niet in je back-up.
+  Bonnetjes en afschrifttekst gaan dan naar de gekozen dienst: Claude kost een paar eurocent
+  per scan, Gemini heeft een gratis tegoed (aistudio.google.com).
+- Rekeningnummers worden herkend uit afschriften (IBAN en oud formaat 000-0000000-00),
+  uit CSV-kolommen en uit gekoppelde overboekingen; lukt dat niet, dan zoekt de AI ze.
 - Koersen worden opgehaald bij CoinGecko (alleen de muntsymbolen worden verstuurd).
 
 ## Overzetten vanuit de webversie in Claude

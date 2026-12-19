@@ -232,6 +232,17 @@ with sync_playwright() as p:
     check('uittrekselnummer gelezen', r9['nr'] == [{'nr': 12, 'yr': '2026'}] and r9['nr2'] == [{'nr': 7, 'yr': '2026'}], str(r9['nr']) + str(r9['nr2']))
     pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(300)
     check('overzicht toont ontbrekende uittreksels', 'Ontbrekende uittreksels' in pg4.inner_text('#oGaps') and pg4.is_visible('#oGaps'))
+    r10 = pg4.evaluate('''()=>{const {beOld,learnNrs,S,mark,ibanOk}=window.__mf;
+      const old=beOld('001-2345678-03'),bad=beOld('001-2345678-04'),okI=ibanOk(old);
+      S.acc.push({id:'n1',n:'Zicht Belfius',t:'Zichtrekening',s:0,inst:'Belfius'},{id:'n2',n:'Spaar Belfius',t:'Spaarrekening',s:0});
+      S.tx.push({id:'w1',d:'2026-04-01',a:-5,n:'a',c:'ov',ac:'n1',src:'imp',x:{'Rekening':'BE68 5390 0754 7034'}});
+      S.tx.push({id:'w2',d:'2026-04-02',a:-50,n:'naar spaar',c:'tr',ac:'n1',src:'imp',pr:'w3',x:{'IBAN tegenpartij':'BE25 0682 0000 0182'}},{id:'w3',d:'2026-04-02',a:50,n:'van zicht',c:'tr',ac:'n2',src:'imp',pr:'w2'});
+      S.acc.filter(a=>a.nr==='BE68 5390 0754 7034'&&a.id!=='n1').forEach(a=>a.nr='');S.pay=S.pay.filter(p=>!p.nr||p.nr.replace(/ /g,'')!=='BE25068200000182');
+      mark('tx','acc');const n=learnNrs();return{old,okI,bad,n,nr1:S.acc.find(a=>a.id==='n1').nr,nr2:S.acc.find(a=>a.id==='n2').nr}}''')
+    check('oud Belgisch rekeningnummer omgezet naar IBAN', r10['okI'] and r10['old'].endswith('001234567803'), str(r10))
+    check('ongeldig oud rekeningnummer genegeerd', r10['bad'] == '', str(r10))
+    check('rekeningnummer eigen rekening geleerd uit kolom', r10['nr1'] == 'BE68 5390 0754 7034', str(r10))
+    check('rekeningnummer spaarrekening geleerd uit gekoppelde overboeking', r10['nr2'] == 'BE25 0682 0000 0182', str(r10))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 

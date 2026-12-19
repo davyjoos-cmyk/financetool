@@ -42,8 +42,40 @@ window.MF_APK = true;
     delete: async function () {}
   };
   function key() { try { return localStorage.getItem('mf-api-key') || ''; } catch (e) { return ''; } }
+  function gkey() { try { return localStorage.getItem('mf-gemini-key') || ''; } catch (e) { return ''; } }
+  function prov() { var p = ''; try { p = localStorage.getItem('mf-ai') || ''; } catch (e) {} if (p === 'gemini' && gkey()) return 'gemini'; if (key()) return 'claude'; if (gkey()) return 'gemini'; return ''; }
+  window.MF_PROV = prov;
+  async function callGemini(input, opts, model) {
+    opts = opts || {};
+    var k = gkey();
+    var parts = [];
+    var imgs = opts.images ? [].concat(Array.from(opts.images.length != null && !(opts.images instanceof Blob) ? opts.images : [opts.images])) : [];
+    for (var i = 0; i < imgs.length; i++) {
+      var b = await shrink(imgs[i]);
+      parts.push({ inline_data: { mime_type: b.type || 'image/jpeg', data: await toB64(b) } });
+    }
+    parts.push({ text: typeof input === 'string' ? input : input.map(function (m) { return m.content; }).join('\n\n') });
+    var m = model || localStorage.getItem('mf-gmodel') || 'gemini-flash-latest';
+    var r;
+    try {
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': k },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.2, maxOutputTokens: 8192 } })
+      });
+    } catch (e) { throw { code: 'upstream_error', message: 'Geen verbinding met Gemini' }; }
+    if (r.status === 404 && !model) return callGemini(input, opts, 'gemini-3.5-flash');
+    if (r.status === 401 || r.status === 403) throw { code: 'not_granted', message: 'Ongeldige Gemini-sleutel' };
+    if (r.status === 400) { var t = await r.text(); if (/API_KEY|api key/i.test(t)) throw { code: 'not_granted', message: 'Ongeldige Gemini-sleutel' }; throw { code: 'upstream_error', message: 'Gemini: fout 400' }; }
+    if (r.status === 429) throw { code: 'rate_limited', message: 'Te veel aanvragen bij Gemini' };
+    if (!r.ok) throw { code: 'upstream_error', message: 'Gemini: fout ' + r.status };
+    var j = await r.json();
+    var c = (j.candidates || [])[0];
+    return ((c && c.content && c.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
+  }
   async function call(input, opts) {
     opts = opts || {};
+    if (prov() === 'gemini') return callGemini(input, opts);
     var k = key();
     if (!k) throw { code: 'not_granted', message: 'Geen API-sleutel' };
     var content = [];
@@ -76,7 +108,7 @@ window.MF_APK = true;
       try { return JSON.parse(m[0]); } catch (e) { throw { code: 'invalid_json', text: t }; }
     };
     f.limits = async function () {
-      return key() ? { maxPromptBytes: 262144, images: { maxCount: 5, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } } : { maxPromptBytes: 262144 };
+      return prov() ? { maxPromptBytes: 262144, images: { maxCount: 5, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } } : { maxPromptBytes: 262144 };
     };
     return f;
   }
