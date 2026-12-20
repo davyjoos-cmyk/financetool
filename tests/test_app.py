@@ -312,6 +312,13 @@ with sync_playwright() as p:
     pg4.click('#navAdd'); pg4.wait_for_timeout(150); pg4.click('#fGem'); pg4.fill('#gemA', json.dumps(two)); pg4.click('#gemGo'); pg4.wait_for_timeout(200)
     tw = pg4.evaluate("window.__mf.S.tx.filter(t=>/^TESTWINKEL/.test(t.n)).map(t=>[t.n,t.a,(t.it||[]).length])")
     check('bonnetje via Gemini: opdracht en JSON plakken, geen dubbels', 'bonnetjes' in q and sorted(tw) == [['TESTWINKEL', -7.5, 2], ['TESTWINKEL2', -3, 1]], str(tw))
+    pg4.evaluate("()=>{const {S,mark}=window.__mf;const it=[{n:'COLA',a:2},{n:'KIP',a:5}];S.tx.push({id:'dp1',d:'2026-12-01',a:-7,n:'COLRUYT',c:'bood',it:it.map(x=>({...x})),x:{'Winkel (bonnetje)':'COLRUYT'}},{id:'dp2',d:'2026-12-01',a:-7,n:'COLRUYT',c:'bood',it:it.map(x=>({...x})),nt:'garantie'});mark('tx');location.hash='overzicht';setTimeout(()=>location.hash='verrichtingen',50)}")
+    pg4.wait_for_timeout(300)
+    dvis = pg4.is_visible('#dupBox')
+    btn = pg4.query_selector('#dupL [data-dpk]')
+    if btn: btn.click(); pg4.wait_for_timeout(200)
+    left = pg4.evaluate("window.__mf.S.tx.filter(t=>t.id==='dp1'||t.id==='dp2').map(t=>[t.id,t.nt||''])")
+    check('dubbel bonnetje gevonden en verwijderd, notitie behouden', dvis and len(left) == 1 and left[0][1] == 'garantie', str(left))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
