@@ -268,6 +268,23 @@ with sync_playwright() as p:
     check('opdracht vraagt een kopieerbaar codeblok en online opzoeken', '```json' in q and 'online' in q and 'BE69 6510 1234 5678' in q, q[:200])
     check('opgezochte naam bij begunstigden en verrichting', lk['p'] and lk['t'].get('Tegenpartij') == 'Testbedrijf NV', str(lk))
     pg4.evaluate("localStorage.removeItem('mf-ai')")
+    r11 = pg4.evaluate('''()=>{const {S,mark,linkRf,rfCands,monthStats}=window.__mf;
+      const dok=S.cats.find(c=>c.n==='Dokter en specialist'),kl=S.cats.find(c=>c.n==='Kleding');
+      S.tx.push({id:'rf1',d:'2026-06-03',a:-120,n:'ZARA ANTWERPEN',c:kl.id,src:'imp'},{id:'rf2',d:'2026-06-10',a:120,n:'ZARA ANTWERPEN terugbetaling',c:'inc',src:'imp'},
+                {id:'rf3',d:'2026-06-04',a:-45,n:'Dr. Peeters',c:dok.id,src:'imp'},{id:'rf4',d:'2026-06-20',a:30,n:'CM terugbetaling',c:'inc',src:'imp'},{id:'rf5',d:'2026-06-21',a:40,n:'Loon',c:'inc',src:'imp'});
+      mark('tx');linkRf();const g=id=>S.tx.find(t=>t.id===id);return{z:[g('rf2').c,g('rf2').rf],cm:[g('rf4').c,g('rf4').rf],loon:[g('rf5').c,!!g('rf5').rf]}}''')
+    check('terugbetaling winkel automatisch gekoppeld', r11['z'][1] == 'rf1' and r11['z'][0] != 'inc', str(r11))
+    check('terugbetaling ziekenfonds gekoppeld aan doktersbezoek', r11['cm'][1] == 'rf3', str(r11))
+    check('gewoon inkomen niet als terugbetaling gezien', r11['loon'] == ['inc', False], str(r11))
+    pg4.evaluate("()=>{const {S,mark}=window.__mf;S.tx.push({id:'bk1',d:'2026-06-15',a:-23.4,n:'BETALING COLRUYT AALST',c:'',src:'imp'});mark('tx')}")
+    pg4.click('#navAdd'); pg4.wait_for_timeout(150)
+    pg4.evaluate("()=>{window.__mf.setRc({url:'',items:[{n:'Brood',a:2.4,c:''}],splits:[]})}")
+    pg4.fill('#fA', '23,40'); pg4.fill('#fD', '2026-06-15'); pg4.dispatch_event('#fA','change'); pg4.wait_for_timeout(100)
+    vis = pg4.is_visible('#rcMatchBox')
+    dbg = pg4.evaluate("()=>[window.__mf.rcMatch(),document.getElementById('rcMatchBox').hidden,document.getElementById('sheet').hidden,document.getElementById('fA').value,document.getElementById('fD').value]")
+    if vis: pg4.click('#rcLk'); pg4.wait_for_timeout(150)
+    bk = pg4.evaluate("window.__mf.S.tx.find(t=>t.id==='bk1')")
+    check('bonnetje gekoppeld aan bestaande betaling', vis and bk.get('it') and bk['it'][0]['n'] == 'Brood', str(bk)+str(dbg))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
