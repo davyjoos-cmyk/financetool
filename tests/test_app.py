@@ -409,6 +409,16 @@ with sync_playwright() as p:
     pg4.fill('#fA', '7,5+2,5'); pg4.fill('#fN', 'Labeltest'); pg4.fill('#fTg', 'vakantie 2026, Alana'); pg4.click('#fSave'); pg4.wait_for_timeout(250)
     lt = pg4.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.n==='Labeltest');return t&&{a:t.a,tg:t.tg}})()")
     check('labels en rekenmachine bij invoer', lt and lt['a'] == -10 and lt['tg'] == ['vakantie 2026', 'Alana'], str(lt))
+    ib = pg4.evaluate("""()=>{const {S,mark,ibanSplit,ibanIn}=window.__mf;const t={id:'ibx1',d:'2026-12-14',a:-20,n:'Uw doorlopende opdracht BE68 5390 0754 7034',c:'',src:'imp'};S.tx.push(t);ibanSplit(t);mark('tx-2026-12');
+      return{n:t.n,on:t.on,ib:t.x['IBAN tegenpartij'],b:ibanIn('Overschrijving BE68539007547034 JAN PEETERS'),c:ibanIn('Colruyt Aalst 1234')}}""")
+    check('rekeningnummer uit omschrijving naar apart veld', ib['n'].startswith('Uw doorlopende opdracht') and '7034' not in ib['n'] and ib['ib'] == 'BE68 5390 0754 7034' and ib['on'].endswith('7034') and ib['b']['ib'] == 'BE68 5390 0754 7034' and ib['c'] is None, str(ib))
+    pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(200)
+    pg4.click('#navAdd'); pg4.wait_for_timeout(200)
+    pg4.fill('#fA', '15'); pg4.fill('#fN', 'Gift BE68 5390 0754 7034'); pg4.press('#fN', 'Tab'); pg4.wait_for_timeout(100)
+    fv = pg4.evaluate("({n:document.getElementById('fN').value,ib:document.getElementById('fIb').value,h:document.getElementById('fIbH').textContent})")
+    pg4.click('#fSave'); pg4.wait_for_timeout(250)
+    sv = pg4.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.n==='Gift');return t&&t.x&&t.x['IBAN tegenpartij']})()")
+    check('invoerveld rekeningnummer tegenpartij', fv['n'] == 'Gift' and fv['ib'] == 'BE68 5390 0754 7034' and fv['h'].startswith('✓') and sv == 'BE68 5390 0754 7034', str(fv) + str(sv))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
