@@ -522,6 +522,7 @@ button.lnk{background:none;border:0;color:var(--sky);font:inherit;font-size:14px
 </section>
 
 <section class="view" id="v-loon" hidden>
+ <div class="card gaps" id="lbGaps" hidden style="margin-bottom:20px"></div>
  <div class="card" id="lbX" hidden style="margin-bottom:20px"></div>
  <div class="sh"><div><h2>Loon</h2><p>Je loonbrieven: bruto, inhoudingen, netto, premies, afwezigheden en tellers. Lees ze in via Gemini.</p></div></div>
  <details class="card" id="lbAdd"><summary style="cursor:pointer;color:var(--sky);font-weight:600">＋ Loonbrief toevoegen via Gemini</summary>
@@ -1868,6 +1869,7 @@ function scheduleNotifs(){if(!APKB||!S.cfg.nt||S.demo)return;const L=[];
  S.goal.filter(g=>g.by).forEach(g=>{const x=pd(g.by+'-01');x.setDate(x.getDate()-14);L.push({id:hid('g'+g.id),at:at9(x),t:'Streefdatum nadert',b:`${g.n}: nog ${f((+g.d||0)-(+g.h||0))}`})});
  {const now=new Date();for(let k=0;k<3;k++){const d=new Date(now.getFullYear(),now.getMonth()+k,3);if(d.getTime()<Date.now())continue;L.push({id:hid('imp'+ymd(d)),at:at9(d),t:'Afschriften inlezen',b:`Lees je afschriften van ${mLbl(ymd(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7))} in, dan blijft je overzicht volledig.`})}}
  {const now=new Date();for(let k=0;k<3;k++){const d=new Date(now);d.setDate(d.getDate()+((7-d.getDay())%7)+7*k);d.setHours(19,0,0,0);if(d.getTime()<Date.now())continue;L.push({id:hid('wk'+ymd(d)),at:d.getTime(),t:'Je week in cijfers',b:'Bekijk wat je deze week uitgaf tegenover je budget.'})}}
+ {const now=new Date();for(let k=0;k<3;k++){const d=new Date(now.getFullYear(),now.getMonth()+k,8);if(d.getTime()<Date.now()||!S.lb.length||S.lb.some(l=>l.per===ym(new Date(d.getFullYear(),d.getMonth()-1,1))))continue;L.push({id:hid('lb'+ymd(d)),at:at9(d),t:'Loonbrief inlezen',b:'Deel je loonbrief van vorige maand met de app.'})}}
  plOf('war').filter(w=>w.to).forEach(w=>{const x=pd(w.to);x.setDate(x.getDate()-30);L.push({id:hid('war'+w.id),at:at9(x),t:'Garantie loopt af over 30 dagen',b:w.n||'Garantie'})});
  plOf('mt').filter(m=>m.d&&+m.iv).forEach(m=>{const x=pd(xAddMo(m.d,+m.iv));x.setDate(x.getDate()-7);L.push({id:hid('mt'+m.id+m.d),at:at9(x),t:`Onderhoud ${m.o||''}`.trim(),b:`${m.n||'Onderhoud'} over een week`})});
  plOf('tax').filter(x=>x.st!=='ok'&&x.d&&+x.a<0).forEach(x=>{const d=pd(x.d);d.setDate(d.getDate()-7);L.push({id:hid('tax'+x.id),at:at9(d),t:'Belasting betalen',b:`${f2(-x.a)} uiterlijk op ${dLbl(x.d)}`})});
@@ -2911,7 +2913,25 @@ function rBelX(){const el=$('bvX');if(!el)return;const P=positions().filter(p=>p
  <h3 style="margin-top:18px">Dividendkalender</h3>${D.length?`<p class="mut" style="font-size:13px;margin-top:0">Verwacht de komende 12 maanden, op basis van wat je het afgelopen jaar ontving: <b>${esc(f2(sum(nx,v=>v)))}</b></p>${nx.map((v,i)=>{const d=new Date(pd(td));d.setDate(1);d.setMonth(d.getMonth()+1+i);return xbar(d.toLocaleDateString('nl-BE',{month:'short',year:'numeric'}),v,mx,v?esc(f2(v)):'·')}).join('')}`:'<p class="mut">Nog geen dividenden. Ze komen mee bij een import van je broker.</p>'}</div>`}
 
 /* ---------- loon: fietsvergoeding ---------- */
-function rLoonX(){const el=$('lbX');if(!el)return;const L=S.lb.filter(l=>l.fiets&&(+l.fiets.km||+l.fiets.a)).sort((a,b)=>a.per<b.per?-1:1);if(!L.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;const y=today().slice(0,4),Y=L.filter(l=>String(l.per).startsWith(y)),mx=Math.max(1,...L.slice(-12).map(l=>+l.fiets.a||0));
+
+/* ---------- ontbrekende loonbrieven ---------- */
+function lbGaps(){const out=[],N=S.cfg.lbNo||{},td=today();const M=S.lb.filter(l=>l.per&&(!l.soort||l.soort==='maandloon')),have=new Set(M.map(l=>l.per));if(!M.length)return out;const push=(k,o)=>{if(!N[k])out.push({k,...o})};
+ const ps=[...have].sort(),first=ps[0],last=ps[ps.length-1];
+ // 1. gat tussen eerste en laatste loonbrief
+ {let m=first;const miss=[];while(m<last&&miss.length<36){if(!have.has(m))miss.push(m);m=addM(m,1)}miss.forEach(m=>push('m|'+m,{ty:'gat',per:m}))}
+ // 2. laatste loonbrief ontbreekt nog
+ {const cm=td.slice(0,7),day=+td.slice(8,10);const due=day>=8?addM(cm,-1):addM(cm,-2);let m=addM(last,1);while(m<=due){push('m|'+m,{ty:'nieuw',per:m});m=addM(m,1)}}
+ // 3. loon ontvangen zonder loonbrief
+ {const wg=[...new Set(S.lb.map(l=>String(l.wg||'').toLowerCase().replace(/\b(nv|bv|bvba|sa|srl|cvba)\b/g,'').trim().split(/\s+/)[0]).filter(w=>w&&w.length>=3))];const linked=new Set(S.lb.map(l=>l.id));
+  S.tx.forEach(t=>{if(+t.a<=0||t.d<first+'-01')return;const txt=(String(t.n||'')+' '+Object.values(t.x||{}).join(' ')).toLowerCase();const isSal=(t.lb&&linked.has(t.lb))?false:(wg.some(w=>txt.includes(w))&&/loon|salaris|wedde|salaire|voorschot|netto|remuneration|bezoldiging/i.test(txt))||(t.c==='inc'&&wg.some(w=>txt.includes(w)));if(!isSal)return;const day=+t.d.slice(8,10),per=day<=10?addM(t.d.slice(0,7),-1):t.d.slice(0,7);if(have.has(per)||have.has(t.d.slice(0,7)))return;push('t|'+t.id,{ty:'betaald',per,t})})}
+ // 4. eindejaarspremie
+ {const ys=[...new Set(ps.filter(p=>p.endsWith('-12')).map(p=>p.slice(0,4)))];const ej=new Set(S.lb.filter(l=>l.soort==='eindejaarspremie').map(l=>String(l.per||'').slice(0,4)));if(ej.size)ys.forEach(y=>{if(!ej.has(y)&&td>=y+'-12-31')push('e|'+y,{ty:'premie',per:y+'-12'})})}
+ const seen=new Set();return out.filter(g=>{const k=g.ty==='betaald'?'p'+g.per:g.k;if(g.ty!=='betaald'){seen.add('p'+g.per);return true}if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.per<b.per?-1:1)}
+function lbGapTxt(g){const P=esc(mLbl(g.per.slice(0,7)));if(g.ty==='gat')return`Loonbrief van <b>${P}</b> ontbreekt.`;if(g.ty==='nieuw')return`Loonbrief van <b>${P}</b> is er nog niet. Normaal krijg je die rond het begin van de maand erna.`;if(g.ty==='betaald')return`Op ${esc(dLbl(g.t.d))} kreeg je ${esc(f2(g.t.a))} van je werkgever (${esc(titleOf(g.t))}), maar er is geen loonbrief van <b>${P}</b>.`;return`De eindejaarspremie van <b>${esc(g.per.slice(0,4))}</b> staat er niet bij; vorig jaar had je er wel een.`}
+function rLbGaps(el,max){if(!el)return;const G=lbGaps();el.hidden=!G.length;if(!G.length){el.innerHTML='';return}
+ el.innerHTML=`<h3>Ontbrekende loonbrieven</h3>`+G.slice(0,max||8).map(g=>`<div class="gap"><p>${lbGapTxt(g)}</p><button class="lnk" data-lbno="${esc(g.k)}">Klopt, negeren</button></div>`).join('')+(G.length>(max||8)?`<p class="mut" style="font-size:13px">en nog ${G.length-(max||8)} andere.</p>`:'')+`<p class="mut" style="font-size:13px;margin-bottom:0">Deel de pdf met de app, of voeg hem toe via Gemini.</p>`;
+ el.onclick=e=>{const b=e.target.closest('[data-lbno]');if(!b)return;S.cfg.lbNo=S.cfg.lbNo||{};S.cfg.lbNo[b.dataset.lbno]=1;mark('cfg');rLbGaps(el,max);toast('Genegeerd',()=>{delete S.cfg.lbNo[b.dataset.lbno];mark('cfg');rLbGaps(el,max)})}}
+function rLoonX(){try{rLbGaps($('lbGaps'))}catch(e){console.warn(e)}const el=$('lbX');if(!el)return;const L=S.lb.filter(l=>l.fiets&&(+l.fiets.km||+l.fiets.a)).sort((a,b)=>a.per<b.per?-1:1);if(!L.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;const y=today().slice(0,4),Y=L.filter(l=>String(l.per).startsWith(y)),mx=Math.max(1,...L.slice(-12).map(l=>+l.fiets.a||0));
  el.innerHTML=`<h3>🚲 Fietsvergoeding woon-werk</h3><div class="kpis">${xk([['Dit jaar',f2(sum(Y,l=>+l.fiets.a||0)),sum(Y,l=>+l.fiets.km||0)+' km'],['Per maand gemiddeld',f2(sum(L,l=>+l.fiets.a||0)/L.length),Math.round(sum(L,l=>+l.fiets.km||0)/L.length)+' km'],['Per km',L[L.length-1].fiets.pk?f2(L[L.length-1].fiets.pk):'–','laatste loonbrief']])}</div>${L.slice(-12).map(l=>xbar(mLbl(l.per),+l.fiets.a||0,mx,esc(f2(+l.fiets.a||0))+' <small class="mut">'+(+l.fiets.km||0)+' km</small>')).join('')}`}
 
 /* ---------- belasting: aanslagbiljet ---------- */
@@ -2931,6 +2951,7 @@ function rOvX(){const el=$('oX');if(!el)return;const td=today(),H=[];
  {const W=plOf('war').filter(w=>w.to&&w.to>=td&&xDays(td,w.to)<=30);if(W.length)H.push(`<div class="card"><h3>🛡️ Garantie loopt af</h3>${W.map(w=>`<p style="margin:4px 0">${esc(w.n)}: nog ${xDays(td,w.to)} dagen (tot ${esc(dLbl(w.to))})</p>`).join('')}</div>`)}
  {const O=plOf('mt').filter(m=>m.d&&+m.iv&&xAddMo(m.d,+m.iv)<=xAddD(td,14));if(O.length)H.push(`<div class="card"><h3>🔧 Onderhoud</h3>${O.map(m=>`<p style="margin:4px 0">${esc(m.o)}: ${esc(m.n||'onderhoud')} ${xAddMo(m.d,+m.iv)<td?'is te laat':'komt eraan'} (${esc(dLbl(xAddMo(m.d,+m.iv)))})</p>`).join('')}</div>`)}
  H.push(xCloseCard(true));
+ {const G=lbGaps();if(G.length)H.push(`<div class="card gaps"><h3>Ontbrekende loonbrieven</h3>${G.slice(0,3).map(g=>`<div class="gap"><p>${lbGapTxt(g)}</p></div>`).join('')}<a class="mut" style="font-size:13px" href="#loon">Naar Loon →</a></div>`)}
  el.innerHTML=H.join('');const g=$('xSbGo');if(g)g.onclick=()=>{const goal=S.goal.find(x=>x.id===$('xSbG').value);if(!goal)return;goal.h=(+goal.h||0)+(+g.dataset.v);mark('goal');S.cfg.sbNo=addM(curPer(),-1);mark('cfg');toast(`${f(+g.dataset.v)} bij ${goal.n}. Vergeet de overschrijving naar je spaarrekening niet.`);rOvX()};const n=$('xSbNo');if(n)n.onclick=()=>{S.cfg.sbNo=addM(curPer(),-1);mark('cfg');rOvX()};const c=$('xCloseGo');if(c)c.onclick=()=>{S.cfg.closed=S.cfg.closed||{};S.cfg.closed[addM(curPer(),-1)]=today();mark('cfg');toast('Maand afgesloten');rOvX()}}
 
 /* ---------- instellingen: kleur en icoon ---------- */
@@ -2941,7 +2962,7 @@ let xDay='';function xDaily(){const td=today();if(xDay===td)return;xDay=td;try{r
 function postImp(){let n=0;try{ibanSplitAll()}catch(e){console.warn(e)}try{txTidyAll()}catch(e){console.warn(e)}try{n+=applyActs(false)}catch(e){console.warn(e)}try{xFillPayees()}catch(e){}try{xCash()}catch(e){}try{xGoals()}catch(e){}return n}
 
 document.addEventListener('change',e=>{if(e.target.dataset.k==='goal'&&e.target.dataset.f==='ac'){xGoals();rDoelen()}if(e.target.dataset.k==='cats'&&(e.target.dataset.f==='col'||e.target.dataset.f==='ic'))SC.clear();if(e.target.id==='inP')rInz();if(e.target.id==='inY')rYear()});
-window.__mf={xDetails,xStrip,txTidy,txTidyAll,placeSplit,ibanIn,ibanSplit,ibanSplitAll,xSafe,xRecOcc,runRec,applyActs,xFillPayees,xCash,xChq,xGroups,xMand,xWarCands,unitOf,xYearly,xExtra,xTg,xPayday,xNextPay,xShort,xCloseItems,postImp,rPlanner,rInz,calc,priceRises,budProp,parsePayslip,isPayslip,importPayslips,lbSave,lbNorm,stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={lbGaps,xDetails,xStrip,txTidy,txTidyAll,placeSplit,ibanIn,ibanSplit,ibanSplitAll,xSafe,xRecOcc,runRec,applyActs,xFillPayees,xCash,xChq,xGroups,xMand,xWarCands,unitOf,xYearly,xExtra,xTg,xPayday,xNextPay,xShort,xCloseItems,postImp,rPlanner,rInz,calc,priceRises,budProp,parsePayslip,isPayslip,importPayslips,lbSave,lbNorm,stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }

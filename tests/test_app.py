@@ -437,6 +437,12 @@ with sync_playwright() as p:
     pg4.fill('[data-xe="Plaats"]', 'Erembodegem'); pg4.fill('[data-xe="Mededeling"]', 'kerstinkopen'); pg4.click('#fSave'); pg4.wait_for_timeout(250)
     sx = pg4.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.id==='xd1');return{pl:t.x['Plaats'],m:t.x['Mededeling'],k:t.x['Kaart'],n:t.n}})()")
     check('gegevens bewerkbaar in het formulier', fx['pl'] == 'Aalst' and fx['k'] == '•••• 1234' and '(' in fx['s'] and sx == {'pl': 'Erembodegem', 'm': 'kerstinkopen', 'k': '•••• 1234', 'n': 'Colruyt'}, str(fx) + str(sx))
+    lg = pg4.evaluate("""()=>{const {S,mark,lbGaps}=window.__mf;S.lb=S.lb.filter(l=>!['2025-03','2025-04','2025-05','2025-06'].includes(l.per));
+      const base={...JSON.parse(JSON.stringify(S.lb[0])),wg:'Testbedrijf nv',soort:'maandloon'};['2025-03','2025-04','2025-06'].forEach((p,i)=>S.lb.push({...base,id:'lg'+i,per:p}));
+      S.tx.push({id:'lgt',d:'2025-06-02',a:1500,n:'Testbedrijf nv loon mei',c:'inc',src:'imp'});mark('lb','tx-2025-06');const G=lbGaps();return G.map(g=>g.ty+':'+g.per)}""")
+    check('ontbrekende loonbrief herkend (met loonbetaling)', 'gat:2025-05' in lg and not any(x == 'betaald:2025-05' for x in lg), str(lg))
+    pg4.evaluate("location.hash='loon'"); pg4.wait_for_timeout(300)
+    check('kaart ontbrekende loonbrieven op Loon', 'mei 2025' in pg4.inner_text('#lbGaps'), pg4.inner_text('#lbGaps')[:200])
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
