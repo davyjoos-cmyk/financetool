@@ -49,3 +49,11 @@ Gepland voor Mijn financiën:
 - [ ] **Aanslagbiljet bijhouden** — terug te krijgen of bij te betalen, en wanneer.
 - [ ] **Kosten per gezinslid** — via labels.
 - [ ] **Schoolkosten-kalender** — start schooljaar en schoolfacturen.
+- [ ] **Domiciliëringen-overzicht** — alle actieve mandaten met schuldeiser, melding bij een nieuw mandaat.
+- [ ] **Saldo-afstemming** — saldo in de app tegenover dat van de bank, hulp om het verschil te vinden.
+- [ ] **Saldo eind van de maand voorspellen** — per rekening, met geplande betalingen.
+- [ ] **Eenheidsprijs uit de artikelnaam** — bv. "6X1,5L" wordt prijs per liter.
+- [ ] **Pensioenoverzicht** — wettelijk pensioen (mypension.be) en groepsverzekering in het vermogen.
+- [ ] **Spaarbonus** — onder budget gebleven? Voorstel om het verschil te sparen.
+- [ ] **Eigen kleur en icoon per categorie**
+- [ ] **Begunstigde automatisch aanvullen** — uit de mededeling of gestructureerde mededeling van eerdere betalingen.
