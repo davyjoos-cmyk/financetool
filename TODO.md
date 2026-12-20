@@ -57,3 +57,4 @@ Gepland voor Mijn financiën:
 - [ ] **Spaarbonus** — onder budget gebleven? Voorstel om het verschil te sparen.
 - [ ] **Eigen kleur en icoon per categorie**
 - [ ] **Begunstigde automatisch aanvullen** — uit de mededeling of gestructureerde mededeling van eerdere betalingen.
+- [ ] **Maandafsluiting** — korte checklist: alles ingedeeld, afschriften ingelezen, budget nagekeken.
