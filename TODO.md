@@ -38,3 +38,14 @@ Gepland voor Mijn financiën:
 - [ ] **Widget "veilig te besteden"** — op het startscherm.
 - [ ] **Fietsvergoeding** — woon-werk per maand bijhouden.
 - [ ] **Uitdagingen met reeksen** — geen-uitgavendag, week zonder afhaal.
+- [ ] **Rekenmachine in het bedragveld** — bv. "12,40+3,15" uitrekenen.
+- [ ] **Boodschappenlijst uit bonnetjes** — vaak gekochte producten klaar als lijst.
+- [ ] **Leeggoed-saldo** — betaald en teruggekregen statiegeld.
+- [ ] **Onderhoudsplanner auto en e-bike** — met kosten per beurt.
+- [ ] **Eindafrekening energie voorspellen** — voorschotten tegenover echt verbruik.
+- [ ] **Loonbrief ontleden** — bruto, netto, inhoudingen en premies per maand.
+- [ ] **Kalender voor extra inkomen** — vakantiegeld, eindejaarspremie, syndicale premie met verwachte datum.
+- [ ] **Maaltijd- en ecocheques** — aparte rekening met saldo en vervaldatum (Pluxee, Edenred).
+- [ ] **Aanslagbiljet bijhouden** — terug te krijgen of bij te betalen, en wanneer.
+- [ ] **Kosten per gezinslid** — via labels.
+- [ ] **Schoolkosten-kalender** — start schooljaar en schoolfacturen.
