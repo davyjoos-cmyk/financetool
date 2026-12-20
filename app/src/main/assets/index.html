@@ -2114,9 +2114,9 @@ function stmtMeta(L){const T=(Array.isArray(L)?L:[]).filter(l=>l!=='<<pagina>>')
 function metaCheck(m,tx){if(m.b0==null||m.b1==null)return null;const s=Math.round(tx.reduce((a,t)=>a+(+t.a||0),0)*100)/100,diff=Math.round((m.b1-m.b0-s)*100)/100;return{s,diff,ok:Math.abs(diff)<0.01}}
 function metaTxt(m,tx){if(!m||!Object.keys(m).length)return'';const P=[];if(m.from&&m.to)P.push(`${dLbl(m.from)} – ${dLbl(m.to)}`);if(m.b0!=null)P.push(`beginsaldo ${f2(m.b0)}`);if(m.b1!=null)P.push(`eindsaldo ${f2(m.b1)}`);
  const c=tx&&metaCheck(m,tx);let s=P.join(' · ');if(c)s+=c.ok?' · ✓ alle verrichtingen gevonden':` · ⚠ verschil ${f2(c.diff)}: er ontbreken verrichtingen of de app las er een verkeerd`;if(m.rb)s+=` · rente ${m.rb}%${m.rg?' + '+m.rg+'% getrouwheidspremie':''}`;return s}
-function stmtNrs(L){const t=(Array.isArray(L)?L:[]).slice(0,120).filter(l=>l!=='<<pagina>>').join('\n'),out=[];
+function stmtNrs(L){const t=(Array.isArray(L)?L:[]).filter(l=>l!=='<<pagina>>').join('\n'),out=[];
  const re=/(?:rekening)?(?:uittreksel|afschrift|extrait|statement)\s*(?:nr\.?|nummer|n[°o]\.?|no\.?|#)?\s*:?\s*(?:(20\d{2})\s*[\/-]\s*(\d{1,4})|(\d{1,4})\s*(?:[\/-]\s*(20\d{2}))?)(?!\d)/gi;let m;
- while((m=re.exec(t))&&out.length<6){const nr=+(m[2]||m[3]),yr=m[1]||m[4]||'';if(nr>0&&nr<1000&&!out.some(o=>o.nr===nr&&o.yr===yr))out.push({nr,yr})}return out}
+ while((m=re.exec(t))&&out.length<400){const nr=+(m[2]||m[3]),yr=m[1]||m[4]||'';if(nr>0&&nr<1000&&!out.some(o=>o.nr===nr&&o.yr===yr))out.push({nr,yr})}return out}
 const balOf=t=>{const v=t.x&&t.x['Saldo na verrichting'];if(!v)return null;const n=num(String(v).replace(/[^\d,.\-−]/g,''));return n===''?null:+n};
 async function aiHeader(lines){if(!canAsk()||!lines||!lines.length)return null;const txt=lines.filter(l=>l!=='<<pagina>>').slice(0,80).join('\n').slice(0,7000);
  try{const r=await askJSON(`Dit is het begin van een bankafschrift. Geef alleen JSON: {"iban":"","rekeningnummer":"","bank":"","uittreksel":"","jaar":"","van":"YYYY-MM-DD","tot":"YYYY-MM-DD"}. iban en rekeningnummer zijn van de rekening waarvan dit het afschrift is (niet van tegenpartijen). Laat leeg wat er niet staat.\n\n${txt}`);
@@ -2168,7 +2168,7 @@ function rImpRem(){const el=$('oImp'),td=today(),m=td.slice(0,7),pm=addM(m,-1);c
 function rRises(el){const R=priceRises();el.hidden=!R.length;if(!R.length){el.innerHTML='';return}
  el.innerHTML=`<h3>📈 Duurder geworden</h3>`+R.slice(0,8).map((r,i)=>`<div class="gap"><p><b>${esc(r.name)}</b>: ${esc(f2(r.p0))} → ${esc(f2(r.la))} per ${r.per} (+${Math.round(r.pct)}%), dat is ${esc(f(r.yr))} per jaar meer. <span class="mut">Sinds ${esc(dLbl(r.d))}.</span></p><div class="btns" style="margin:4px 0">${r.sub&&Math.abs((+r.sub.a||0)-r.la)>0.005?`<button class="btn ghost" data-pru="${i}">Bedrag bij ${esc(r.sub.n)} aanpassen</button>`:''}<button class="lnk" data-prn="${i}">Gezien</button></div></div>`).join('');
  el.onclick=e=>{const b=e.target.closest('[data-pru],[data-prn]');if(!b)return;const r=R[+(b.dataset.pru??b.dataset.prn)];if(b.dataset.pru!=null){r.sub.a=r.la;mark('sub');toast(`${r.sub.n} staat nu op ${f2(r.la)}`)}S.cfg.prNo=S.cfg.prNo||{};S.cfg.prNo[r.key]=1;mark('cfg');rRises(el)}}
-function stmtGaps(){const out=[],N=S.cfg.gapNo||{},td=today();
+function stmtGaps(){const out=[],N=S.cfg.gapNo||{},td=today();const addDy=(d,n)=>ymd(new Date(pd(d).getTime()+n*864e5));
  S.acc.filter(a=>!HOLD_T.includes(a.t)).forEach(a=>{const T=S.tx.filter(t=>t.ac===a.id&&t.src==='imp');const L=S.imp.filter(e=>e.ac===a.id);if(!T.length&&!L.length)return;
   const push=(k,o)=>{if(!N[k])out.push({a,k,...o})};
   // 1. saldo sluit niet aan tussen twee dagen
@@ -2177,11 +2177,13 @@ function stmtGaps(){const out=[],N=S.cfg.gapNo||{},td=today();
    const st=D.map((t,i)=>Math.round((B[i]-(+t.a))*100)/100).find(s=>B.some(b=>Math.abs(b-(s+sm))<0.005));if(st==null){prev=null;return}
    if(prev){const diff=Math.round((st-prev.b)*100)/100;if(Math.abs(diff)>=0.01)push(a.id+'|s|'+prev.d+'|'+d,{ty:'saldo',from:prev.d,to:d,diff})}prev={d,b:Math.round((st+sm)*100)/100}});
   // 2. uittrekselnummers
-  const byY={};L.forEach(e=>(e.nrs||[]).forEach(o=>{const y=o.yr||(e.to||'').slice(0,4);(byY[y]=byY[y]||new Set()).add(o.nr)}));
-  const span={};L.forEach(e=>(e.nrs||[]).forEach(o=>{const y=o.yr||(e.to||'').slice(0,4),k=y+'|'+o.nr;const c=span[k]||{from:e.from,to:e.to};if(e.from<c.from)c.from=e.from;if(e.to>c.to)c.to=e.to;span[k]=c}));
+  const yOf=(o,e)=>{if(o.yr)return o.yr;const fy=(e.from||e.to||'').slice(0,4),ty=(e.to||'').slice(0,4);return fy&&ty&&fy!==ty&&o.nr>=26?fy:ty};const cov=[...L.map(e=>[e.from,e.to]),...(()=>{const ds=T.map(t=>t.d).sort();const r=[];let s=null,p=null;ds.forEach(d=>{if(!s){s=p=d;return}if((pd(d)-pd(p))/864e5<=10)p=d;else{r.push([s,p]);s=p=d}});if(s)r.push([s,p]);return r})()].filter(x=>x[0]&&x[1]).sort((x,y)=>x[0]<y[0]?-1:1);const covered=(a0,b0)=>{let c=a0;for(const[x,y]of cov){if(x>addDy(c,3))break;if(y>=c)c=addDy(y,1);if(c>b0)return true}return c>b0};
+  const byY={};L.forEach(e=>(e.nrs||[]).forEach(o=>{const y=yOf(o,e);(byY[y]=byY[y]||new Set()).add(o.nr)}));
+  const span={};L.forEach(e=>(e.nrs||[]).forEach(o=>{const y=yOf(o,e),k=y+'|'+o.nr;const c=span[k]||{from:e.from,to:e.to};if(e.from<c.from)c.from=e.from;if(e.to>c.to)c.to=e.to;span[k]=c}));
   const addD=(d,n)=>ymd(new Date(pd(d).getTime()+Math.round(n)*864e5));
   Object.entries(byY).forEach(([y,s])=>{const v=[...s].sort((p,q)=>p-q),miss=[];for(let i=v[0];i<v[v.length-1]&&miss.length<24;i++)if(!s.has(i))miss.push(i);if(!miss.length)return;
    const est=miss.map(m=>{const lo=v.filter(x=>x<m).pop(),hi=v.find(x=>x>m),A=span[y+'|'+lo],B=span[y+'|'+hi];if(!A||!B)return{nr:m};const gap=(pd(B.from)-pd(A.to))/864e5-1,per=gap/(hi-lo-1);if(per<1)return{nr:m,from:addD(A.to,1),to:addD(B.from,-1)};return{nr:m,from:addD(A.to,1+(m-lo-1)*per),to:addD(A.to,(m-lo)*per)}});
+   const still=est.filter(x=>!(x.from&&x.to&&covered(x.from,x.to)));if(!still.length)return;miss.length=0;still.forEach(x=>miss.push(x.nr));est.length=0;est.push(...still);
    push(a.id+'|n|'+y+'|'+miss.join(','),{ty:'nr',yr:y,miss,est})});
   // 2b. beginsaldo sluit niet aan op eindsaldo vorig uittreksel
   {const E=L.filter(e=>e.b0!=null&&e.b1!=null).sort((x,y)=>x.from<y.from?-1:1);for(let i=1;i<E.length;i++){const p=E[i-1],c=E[i];const diff=Math.round((c.b0-p.b1)*100)/100;if(Math.abs(diff)>=0.01&&c.from>p.to)push(a.id+'|b|'+p.id+'|'+c.id,{ty:'stand',from:p.to,to:c.from,diff,pb:p.b1,cb:c.b0})}}
@@ -2189,7 +2191,7 @@ function stmtGaps(){const out=[],N=S.cfg.gapNo||{},td=today();
   if(T.length){const ms=new Set(T.map(t=>t.d.slice(0,7)));const sorted=[...ms].sort();const span=(()=>{let n=0,m=sorted[0];while(m<=sorted[sorted.length-1]&&n<240){n++;m=addM(m,1)}return n})();
    if(T.length/Math.max(1,ms.size)>=3){let m=sorted[0];const miss=[];while(m<sorted[sorted.length-1]){if(!ms.has(m)&&!L.some(e=>e.from.slice(0,7)<=m&&e.to.slice(0,7)>=m))miss.push(m);m=addM(m,1)}if(miss.length)push(a.id+'|m|'+miss.join(','),{ty:'maand',miss})}
    // 4. nog niet bijgewerkt
-   const last=[...T.map(t=>t.d),...L.map(e=>e.to)].sort().pop();const age=(pd(td)-pd(last))/864e5;if(span>=2&&age>40)push(a.id+'|o|'+last.slice(0,7),{ty:'oud',last})}});
+   const last=[...T.map(t=>t.d),...L.map(e=>e.to)].sort().pop();const age=(pd(td)-pd(last))/864e5;const dens=T.filter(t=>t.d>=addDy(last,-180)).length/6;if(span>=2&&age>40&&dens>=2)push(a.id+'|o|'+last.slice(0,7),{ty:'oud',last})}});
  return out}
 function gapTxt(g){const n=esc(accLbl(g.a));const ML=m=>esc(mLbl(m));const D=d=>esc(pd(d).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'}));const Z=(a,b)=>`<br><small class="hint">🔎 Zoek in je bankapp: ${D(a)} – ${D(b)}</small>`;
  const lastDay=m=>ymd(new Date(+m.slice(0,4),+m.slice(5,7),0));
@@ -2540,7 +2542,7 @@ $('impGo').onclick=()=>{if(!csv)return;let ok=0;const ms=new Set(),added=[];
  let enr=0;impRows.forEach(x=>{if(x.st==='dup'&&x.enr&&x.xd&&!x.enr.x){x.enr.x=x.xd;enr++;ms.add('tx-'+x.enr.d.slice(0,7));return}if(x.st==='merge'&&x.m){merged.push({t:x.m,old:{...x.m}});ms.add('tx-'+x.m.d.slice(0,7));const hadRc=!!(x.m.r||(x.m.it&&x.m.it.length));x.m.d=x.d;if(!hadRc)x.m.n=x.n;if(!x.m.ac){const ai=resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value));if(ai)x.m.ac=ai}if(x.cp&&!x.m.cp)x.m.cp=x.cp;if(x.xd)x.m.x=mergeX(x.xd,x.m.x&&Object.fromEntries(Object.entries(x.m.x).filter(([k])=>k!=='Originele tekst')));if(!x.m.c||x.m.c==='inc'&&x.c)x.m.c=x.c||x.m.c;x.m.src='imp';ms.add('tx-'+x.d.slice(0,7));ok++;return}if(x.st==='new'||(x.st==='maybe'&&x.take)){const acId=resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value));const t={id:uid(),d:x.d,a:x.a,n:x.n,c:x.c,src:'imp',...(acId?{ac:acId}:{}),...(x.cp?{cp:x.cp}:{}),...(x.xd?{x:x.xd}:{})};if(t.c==='tr'){t.fr=+t.a<0?(acId||''):(x.ta||'');t.to=+t.a<0?(x.ta||''):(acId||'');t.adj=false}S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
  const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
 if($('mAcc').value){S.cfg.lacc=resolveAcc($('mAcc').value)}
- {let balUp=0;const add=(ac,T,name,nrs,mt)=>{if(!ac||!T.length)return;const ds=T.map(t=>t.d).sort();mt=mt||{};S.imp.push({id:uid(),ac,from:mt.from||ds[0],to:mt.to||ds[ds.length-1],n:T.length,f:String(name||'').slice(0,80),nrs:(nrs||[]).slice(0,12),at:today(),...(impMeta?.ib?{ib:impMeta.ib}:{}),...(mt.b0!=null?{b0:mt.b0}:{}),...(mt.b1!=null?{b1:mt.b1}:{})});
+ {let balUp=0;const add=(ac,T,name,nrs,mt)=>{if(!ac||!T.length)return;const ds=T.map(t=>t.d).sort();mt=mt||{};S.imp.push({id:uid(),ac,from:mt.from||ds[0],to:mt.to||ds[ds.length-1],n:T.length,f:String(name||'').slice(0,80),nrs:(nrs||[]).slice(0,400),at:today(),...(impMeta?.ib?{ib:impMeta.ib}:{}),...(mt.b0!=null?{b0:mt.b0}:{}),...(mt.b1!=null?{b1:mt.b1}:{})});
    const a=S.acc.find(x=>x.id===ac);if(a&&mt.b1!=null&&!HOLD_T.includes(a.t)){const d=mt.b1d||mt.to||ds[ds.length-1];if(!a.sd||d>=a.sd){a.s=mt.b1;a.sd=d;balUp++}}if(a&&mt.rb){a.rente=mt.rb+(mt.rg?'+'+mt.rg:'')}if(a&&mt.bic&&!a.bic)a.bic=mt.bic;if(a&&(mt.b1!=null||mt.rb))mark('acc')};
   const R0=impRows.filter(x=>x.st!=='bad'&&x.d).map(x=>({d:x.d,a:+x.a,ac:x.st==='dup'?(x.enr?.ac||resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value))):resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value))}));
   if($('mfBox')&&mfRes.length){mfRes.forEach(r=>{const ac=resolveAcc(r.ac);const keep=impMeta.ib;impMeta.ib=r.ib||'';add(ac,r.tx.map(t=>({d:t.d})),r.name,r.nrs,r.meta);impMeta.ib=keep})}
