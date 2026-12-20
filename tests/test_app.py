@@ -335,6 +335,20 @@ with sync_playwright() as p:
     check('uittreksel: begin- en eindsaldo, periode, rente en BIC gelezen', m.get('b0') == 1234.56 and m.get('b1') == 1100.06 and m.get('from') == '2026-11-01' and m.get('to') == '2026-11-30' and m.get('rb') == '0,75' and m.get('rg') == '1,25' and m.get('bic') == 'GEBABEBB', str(m))
     check('uittreksel: controle volledigheid', r14['ok']['ok'] and not r14['bad']['ok'] and abs(r14['bad']['diff'] - 65.5) < 0.01, str(r14))
     check('uittreksel: Franse labels en negatief saldo', r14['m2'].get('b0') == 500 and r14['m2'].get('b1') == -250, str(r14['m2']))
+    lbj = {"loonbrieven":[{"werkgever":"Testbedrijf NV","periode_van":"2026-10-01","periode_tot":"2026-10-31","opgesteld_op":"2026-10-24","soort":"maandloon","statuut":"arbeider","paritair_comite":"111.02","basisloon":15.5,"basisloon_per":"uur","uurrooster":"38:00/38:00",
+      "lijnen":[{"omschrijving":"Gepresteerde dagen en uren","soort":"bruto","dagen":20,"uren":"152:00","eenheid":15.5,"bedrag":2356},{"omschrijving":"Ploegpremie","soort":"bruto","dagen":20,"uren":"152:00","bedrag":150},{"omschrijving":"Economische werkloosheid","soort":"info","dagen":2,"uren":"15:12","bedrag":0},{"omschrijving":"Werknemersbijdrage RSZ","soort":"rsz","bedrag":-327.53},{"omschrijving":"Bedrijfsvoorheffing","soort":"voorheffing","bedrag":-300},{"omschrijving":"Maaltijdcheques","soort":"diverse_netto","dagen":20,"bedrag":-21.8},{"omschrijving":"Woon-werkverkeer per fiets","soort":"diverse_netto","bedrag":10},{"omschrijving":"Voorschot","soort":"financieel","bedrag":-400}],
+      "totalen":{"bruto":2506,"rsz":-327.53,"belastbaar":2178.47,"voorheffing":-300,"bijzondere_bijdrage":-40,"diverse_netto":-11.8,"netto":1826.67,"financieel":-400,"finaal_netto":1426.67},
+      "uitbetaling":{"iban":"BE00","bedrag":1426.67},"werkgever":[{"omschrijving":"Werkgeversbijdrage RSZ","bedrag":700}],"tellers":[{"omschrijving":"Wettelijke vakantie","beginwaarde":"152:00 u","opgenomen":"40:00 u","te_nemen":"112:00 u"}],
+      "maaltijdcheques":{"aantal":20,"werknemer":-21.8,"werkgever":78.2},"fietsvergoeding":{"km":40,"per_km":0.25,"bedrag":10}}]}
+    pg4.evaluate("()=>{const {S,mark}=window.__mf;S.tx.push({id:'ln1',d:'2026-11-03',a:1426.67,n:'Overschrijving loon',c:'',src:'imp'},{id:'ln2',d:'2026-10-15',a:400,n:'Voorschot',c:'',src:'imp'});mark('tx');location.hash='loon'}")
+    pg4.wait_for_timeout(300)
+    pg4.fill('#lbA', '```json\n' + json.dumps(lbj) + '\n```'); pg4.click('#lbGo'); pg4.wait_for_timeout(300)
+    lbr = pg4.evaluate("()=>({n:window.__mf.S.lb.length,l1:window.__mf.S.tx.find(t=>t.id==='ln1').lb,l2:window.__mf.S.tx.find(t=>t.id==='ln2').lb,k:document.getElementById('lbK').innerText})")
+    check('loonbrief via Gemini ingelezen en loon + voorschot gekoppeld', lbr['n'] >= 1 and lbr['l1'] and lbr['l2'] and '2.506' in lbr['k'], str(lbr)[:300])
+    pg4.evaluate("document.getElementById('lbAdd').open=true"); pg4.fill('#lbA', json.dumps(lbj)); pg4.click('#lbGo'); pg4.wait_for_timeout(200)
+    check('loonbrief niet dubbel', pg4.evaluate("window.__mf.S.lb.length") == lbr['n'])
+    pg4.click('#lbMon tr[data-lb]'); pg4.wait_for_timeout(200)
+    check('loonbrief detail toont alle regels', 'Economische werkloosheid' in pg4.inner_text('#lbDet') and 'Ploegpremie' in pg4.inner_text('#lbEl'))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 

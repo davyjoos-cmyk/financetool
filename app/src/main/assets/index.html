@@ -512,6 +512,34 @@ button.lnk{background:none;border:0;color:var(--sky);font:inherit;font-size:14px
  </div>
 </section>
 
+<section class="view" id="v-loon" hidden>
+ <div class="sh"><div><h2>Loon</h2><p>Je loonbrieven: bruto, inhoudingen, netto, premies, afwezigheden en tellers. Lees ze in via Gemini.</p></div></div>
+ <details class="card" id="lbAdd"><summary style="cursor:pointer;color:var(--sky);font-weight:600">＋ Loonbrief toevoegen via Gemini</summary>
+  <p style="margin:10px 0 4px"><b>1.</b> Deel je loonbrief (pdf of foto) met Gemini en plak er deze opdracht bij. Meerdere loonbrieven tegelijk mag.</p>
+  <textarea id="lbQ" readonly rows="4" class="gemta"></textarea>
+  <div class="btns" style="margin:6px 0"><button type="button" class="btn" id="lbCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
+  <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p>
+  <textarea id="lbA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea>
+  <div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="lbPaste">Plakken</button><button type="button" class="btn" id="lbGo">Verwerken</button></div>
+  <p class="mut" id="lbMsg" style="font-size:14px;margin:0"></p>
+ </details>
+ <div id="lbEmpty" class="card" hidden><p style="margin:0">Nog geen loonbrieven. Open hierboven <b>Loonbrief toevoegen via Gemini</b>.</p></div>
+ <div id="lbBody">
+  <div class="bonf"><label>Jaar<select id="lbY"></select></label></div>
+  <div class="kpis" id="lbK"></div>
+  <div class="grid">
+   <div class="card"><h3>Van bruto naar netto</h3><div id="lbSplit"></div></div>
+   <div class="card"><h3>Loonelementen</h3><p class="mut" style="font-size:13px;margin-top:0">Wat in je brutoloon zit, opgeteld over het jaar.</p><div id="lbEl"></div></div>
+   <div class="card"><h3>Dagen en uren</h3><div id="lbDays"></div></div>
+   <div class="card"><h3>Voordelen en vergoedingen</h3><div id="lbAdv"></div></div>
+   <div class="card"><h3>Tellers</h3><div id="lbCnt"></div></div>
+   <div class="card"><h3>Wat je werkgever betaalt</h3><div id="lbEmp"></div></div>
+   <div class="card" style="grid-column:1/-1"><h3>Per maand</h3><div class="scroll"><table class="pv" id="lbMon"></table></div><p class="mut" style="font-size:13px">Tik op een maand voor de volledige loonbrief.</p></div>
+   <div class="card" style="grid-column:1/-1" id="lbDet" hidden></div>
+  </div>
+ </div>
+</section>
+
 <section class="view" id="v-belasting" hidden>
  <div class="sh"><div><h2>Belasting</h2><p>Overzicht per jaar om je aangifte voor te bereiden: pensioensparen, rente, dividenden en een schatting van de beurstaks. Dit is een rekenhulp, geen fiscaal advies; vergelijk met de bedragen en vrijstellingen van dat aanslagjaar.</p></div>
   <label class="mut" style="display:grid;gap:4px;font-size:13px">Jaar<select id="txY"></select></label></div>
@@ -668,14 +696,14 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
 <script>
 {
 const LKEY='mijn-financien-v2',OLD='mijn-financien-v1';
-const NAVG=[['overzicht','Overzicht',['overzicht'],'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'],['verrichtingen','Verrichtingen',['verrichtingen'],'M4 6h16M4 12h16M4 18h10'],['budget','Budget',['budget','abonnementen','doelen','schulden','cashflow','prognose'],'M4 20V10M10 20V4M16 20v-7M22 20H2'],['vermogen','Vermogen',['vermogen','beleggingen'],'M3 7h18v12H3zM3 11h18M7 15h3'],['meer','Meer',['analyse','bonnetjes','belasting','gedeeld','archief','instellingen'],'M5 12h.01M12 12h.01M19 12h.01']];
-const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Cashflow'],['abonnementen','Abonnementen'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['beleggingen','Beleggingen'],['analyse','Analyse'],['bonnetjes','Bonnetjes'],['belasting','Belasting'],['gedeeld','Gedeeld'],['archief','Archief'],['prognose','Prognose'],['instellingen','Instellingen']];
+const NAVG=[['overzicht','Overzicht',['overzicht'],'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'],['verrichtingen','Verrichtingen',['verrichtingen'],'M4 6h16M4 12h16M4 18h10'],['budget','Budget',['budget','abonnementen','doelen','schulden','cashflow','prognose'],'M4 20V10M10 20V4M16 20v-7M22 20H2'],['vermogen','Vermogen',['vermogen','beleggingen'],'M3 7h18v12H3zM3 11h18M7 15h3'],['meer','Meer',['analyse','bonnetjes','loon','belasting','gedeeld','archief','instellingen'],'M5 12h.01M12 12h.01M19 12h.01']];
+const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Cashflow'],['abonnementen','Abonnementen'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['beleggingen','Beleggingen'],['analyse','Analyse'],['bonnetjes','Bonnetjes'],['loon','Loon'],['belasting','Belasting'],['gedeeld','Gedeeld'],['archief','Archief'],['prognose','Prognose'],['instellingen','Instellingen']];
 const PAL=['#8fd3ff','#ff5c8a','#4f8fc0','#ffb3c8','#c9e9ff','#2f6aa0','#ffd27a','#7fe0c2','#b49cff','#ff8f6b','#6fb7e8','#e07fb0','#9db8d3'];
 const TYPES=['Zichtrekening','Spaarrekening','ETF / aandelen','Crypto','Pensioensparen','Ander bezit'];
 const TCOL={'Zichtrekening':'#c9e9ff','Spaarrekening':'#8fd3ff','ETF / aandelen':'#4f8fc0','Effectenrekening':'#4f8fc0','Cold wallet':'#b49cff','Kindrekening':'#7fe0c2','Gezamenlijke rekening':'#b49cff','Crypto-exchange':'#ff5c8a','Crypto':'#ff5c8a','Pensioensparen':'#ffb3c8','Ander bezit':'#2f6aa0'};
 const FR={m:['per maand',1,1],k:['per kwartaal',1/3,3],j:['per jaar',1/12,12],w:['per week',52/12,0]};
 const GRP={vast:'Vaste kosten',var:'Variabel',spaar:'Sparen en beleggen'};
-const SECS=['inc','cats','sub','goal','debt','acc','hist','rules','pay','imp','proj','px','cfg','docs','scen','sp','dca'];
+const SECS=['inc','cats','sub','goal','debt','acc','hist','rules','pay','imp','lb','proj','px','cfg','docs','scen','sp','dca'];
 const HOLD_T=['ETF / aandelen','Crypto','Cold wallet'];const isCx=t=>t==='Crypto'||t==='Cold wallet';
 const INSTS=['Keytrade Bank','BNP Paribas Fortis','Revolut','Revolut X','BUX','Finst','KuCoin','Bitvavo','Crypto.com','Bitpanda','Kraken','Binance','Coinbase','Ledger','Trezor','Cold wallet'];
 const SOORT=['Aandeel','ETF','Fonds','Obligatie','Crypto','Cash'];
@@ -786,7 +814,7 @@ function demo(){
   docs:[{id:uid(),n:'Wasmachine',t:'Garantie',p:'Krefel',e:ymd(new Date(t0.getFullYear(),t0.getMonth()+1,t0.getDate()+10)),a:649,r:''},{id:uid(),n:'Brandverzekering woning',t:'Verzekeringspolis',p:'Verzekeraar',e:ymd(new Date(t0.getFullYear()+1,2,1)),a:420,r:''},{id:uid(),n:'Energiecontract',t:'Contract',p:'Energieleverancier',e:ymd(new Date(t0.getFullYear(),t0.getMonth()+4,1)),a:'',r:''}],
   scen:[{id:uid(),n:'Autokeuring en onderhoud',a:-380,d:ymd(new Date(t0.getFullYear(),t0.getMonth()+1,18))},{id:uid(),n:'Eindejaarspremie',a:900,d:ymd(new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+6))}]};
 }
-const blank=()=>({inc:[],cats:[{id:'sub',n:'Abonnementen',g:'vast',auto:1},{id:'ov',n:'Overig',g:'var',b:0},{id:'sav',n:'Sparen en beleggen',g:'spaar',auto:1}],tx:[],sub:[],goal:[],debt:[],acc:[],hist:[],rules:[],pay:[],imp:[],proj:{s:'',m:'',r:6,i:2,y:20},px:{},sp:{},cfg:{...CFG0},docs:[],scen:[]});
+const blank=()=>({inc:[],cats:[{id:'sub',n:'Abonnementen',g:'vast',auto:1},{id:'ov',n:'Overig',g:'var',b:0},{id:'sav',n:'Sparen en beleggen',g:'spaar',auto:1}],tx:[],sub:[],goal:[],debt:[],acc:[],hist:[],rules:[],pay:[],imp:[],lb:[],proj:{s:'',m:'',r:6,i:2,y:20},px:{},sp:{},cfg:{...CFG0},docs:[],scen:[]});
 
 /* ---------- laden / migreren ---------- */
 let S=null;
@@ -801,7 +829,7 @@ if(!S||!S.cats){
   (o.acc||[]).forEach(x=>+x.s<0?S.debt.push({id:uid(),n:x.n,s:-x.s,r:0,m:0}):S.acc.push({id:uid(),n:x.n,t:TYPES.includes(x.t)?x.t:'Ander bezit',s:x.s}));
  }else S=demo();
 }
-function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['docs','scen','rules','pay','imp','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
+function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['docs','scen','rules','pay','imp','lb','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
 norm();
 const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}};
 
@@ -1398,7 +1426,7 @@ $('bXlsx').onclick=async()=>{toast('Excel-bestand maken…');try{const X=await l
  const out=X.write(wb,{type:'array',bookType:'xlsx'});await dl(`financien-${today()}.xlsx`,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Excel kan hier niet gedownload worden; gebruik de CSV- of back-upknop.')}catch(e){toast('Excel maken lukte niet')}};
 
 /* ---------- render ---------- */
-const R={belasting:rBelasting,beleggingen:rBel,overzicht:rOverzicht,verrichtingen:rVerrichtingen,budget:rBudget,cashflow:rCash,analyse:rAnalyse,bonnetjes:rBon,gedeeld:rShared,archief:rDocs,abonnementen:rAbon,doelen:rDoelen,schulden:rSchulden,vermogen:rVermogen,prognose:rPrognose,instellingen:rInst};
+const R={belasting:rBelasting,beleggingen:rBel,overzicht:rOverzicht,verrichtingen:rVerrichtingen,budget:rBudget,cashflow:rCash,analyse:rAnalyse,bonnetjes:rBon,loon:rLoon,gedeeld:rShared,archief:rDocs,abonnementen:rAbon,doelen:rDoelen,schulden:rSchulden,vermogen:rVermogen,prognose:rPrognose,instellingen:rInst};
 const U={belasting:uBelasting,beleggingen:()=>{uBel();uDca()},cashflow:uCash,archief:()=>{},gedeeld:rShared,budget:uBudget,abonnementen:uAbon,doelen:uDoelen,schulden:uSchulden,vermogen:uVermogen,prognose:uPrognose,overzicht:rOverzicht};
 let view='overzicht';
 const vLbl=k=>(VIEWS.find(v=>v[0]===k)||[,k])[1];const grpOf=v=>NAVG.find(g=>g[2].includes(v))||NAVG[0];const lastIn={};
@@ -2114,6 +2142,74 @@ function covTxt(){const A=S.acc.filter(a=>!HOLD_T.includes(a.t)&&(S.imp.some(e=>
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gapno]');if(b){S.cfg.gapNo=S.cfg.gapNo||{};S.cfg.gapNo[b.dataset.gapno]=1;mark('cfg');R[view]();toast('Genegeerd',()=>{delete S.cfg.gapNo[b.dataset.gapno];mark('cfg');R[view]()});return}
  const o=e.target.closest('[data-openimp]');if(o){setTimeout(()=>{$('impBox').open=true;$('impBox').scrollIntoView({block:'start'})},120)}});
 
+/* ---------- loonbrieven ---------- */
+function lbPrompt(){return`Je krijgt één of meer Belgische loonbrieven (pdf of foto). Haal ALLE informatie eruit, regel per regel, zonder iets weg te laten of te verzinnen.
+Laat deze persoonsgegevens WEG: rijksregisternummer, geboortedatum en adres van de werknemer.
+Bedragen als getal in euro (punt als decimaal), inhoudingen als negatief getal zoals op de loonbrief. Uren als tekst "uu:mm". Datums als YYYY-MM-DD.
+Geef JSON in deze vorm, met één object per loonbrief:
+{"loonbrieven":[{
+ "werkgever":"","ondernemingsnummer":"","sociaal_secretariaat":"","periode_van":"","periode_tot":"","opgesteld_op":"","soort":"maandloon | eindejaarspremie | vakantiegeld | andere",
+ "statuut":"arbeider | bediende","functie":"","paritair_comite":"","loongroep":"","afdeling":"","contract":"","datum_in_dienst":"","uurrooster":"","basisloon":0,"basisloon_per":"uur | maand","fiscale_situatie":"","personen_ten_laste":"",
+ "lijnen":[{"omschrijving":"","soort":"bruto | rsz | belastbaar | voorheffing | bijzondere_bijdrage | diverse_netto | financieel | totaal | info","dagen":0,"uren":"","eenheid":0,"percentage":0,"bedrag":0}],
+ "totalen":{"bruto":0,"rsz":0,"belastbaar":0,"voorheffing":0,"bijzondere_bijdrage":0,"diverse_netto":0,"netto":0,"financieel":0,"finaal_netto":0},
+ "uitbetaling":{"iban":"","bedrag":0},
+ "werkgever":[{"omschrijving":"","bedrag":0}],
+ "tellers":[{"omschrijving":"","beginwaarde":"","opgenomen":"","te_nemen":""}],
+ "maaltijdcheques":{"aantal":0,"werknemer":0,"werkgever":0},
+ "fietsvergoeding":{"km":0,"per_km":0,"bedrag":0},
+ "extra":{"label":"waarde"}
+}]}
+- lijnen: elke regel uit de berekening, ook regels zonder bedrag (bv. economische werkloosheid of vakantie met alleen dagen/uren). Zet totaalregels met soort "totaal".
+- werkgever: bijdragen en verminderingen die de werkgever betaalt (werkgeversbijdrage RSZ, structurele vermindering, patronale tussenkomst …).
+- extra: alles wat nergens anders past.
+
+BELANGRIJK: zet het volledige resultaat in één codeblok dat begint met \`\`\`json en eindigt met \`\`\`, zodat ik het met de kopieerknop in één keer kan kopiëren. Geen tekst voor of na het codeblok.`}
+const hm=s=>{const m=String(s||'').match(/(\d+):(\d{2})/);return m?+m[1]+(+m[2])/60:(+String(s||'').replace(',','.')||0)};
+function lbNorm(o){const N=v=>{const x=+num(String(v??''));return isNaN(x)||x===''?0:+x};const T=o.totalen||{};const per=(o.periode_tot||o.periode_van||o.opgesteld_op||'').slice(0,7);
+ const L=(Array.isArray(o.lijnen)?o.lijnen:[]).map(l=>({o:String(l.omschrijving||'').slice(0,90),s:String(l.soort||'info').toLowerCase(),d:N(l.dagen),u:String(l.uren||''),e:N(l.eenheid),p:N(l.percentage),a:N(l.bedrag)})).filter(l=>l.o);
+ const lb={id:uid(),per,from:o.periode_van||'',to:o.periode_tot||'',dt:o.opgesteld_op||'',soort:String(o.soort||'maandloon'),wg:String(o.werkgever||''),ondnr:String(o.ondernemingsnummer||''),ss:String(o.sociaal_secretariaat||''),
+  st:String(o.statuut||''),fn:String(o.functie||''),pc:String(o.paritair_comite||''),lg:String(o.loongroep||''),afd:String(o.afdeling||''),ct:String(o.contract||''),ind:String(o.datum_in_dienst||''),ur:String(o.uurrooster||''),bl:N(o.basisloon),blp:String(o.basisloon_per||''),fs:String(o.fiscale_situatie||''),tl:String(o.personen_ten_laste||''),
+  L,bruto:N(T.bruto),rsz:N(T.rsz),bel:N(T.belastbaar),bv:N(T.voorheffing),bbsz:N(T.bijzondere_bijdrage),div:N(T.diverse_netto),net:N(T.netto),fin:N(T.financieel),fnet:N(T.finaal_netto),
+  iban:String(o.uitbetaling?.iban||''),uit:N(o.uitbetaling?.bedrag),wgr:(Array.isArray(o.werkgever)?o.werkgever:[]).map(w=>({o:String(w.omschrijving||''),a:N(w.bedrag)})).filter(w=>w.o),
+  tel:(Array.isArray(o.tellers)?o.tellers:[]).map(t=>({o:String(t.omschrijving||''),b:String(t.beginwaarde||''),g:String(t.opgenomen||''),r:String(t.te_nemen||'')})).filter(t=>t.o),
+  mc:{n:N(o.maaltijdcheques?.aantal),w:N(o.maaltijdcheques?.werknemer),g:N(o.maaltijdcheques?.werkgever)},fiets:{km:N(o.fietsvergoeding?.km),pk:N(o.fietsvergoeding?.per_km),a:N(o.fietsvergoeding?.bedrag)},x:o.extra&&typeof o.extra==='object'?o.extra:{}};
+ if(!lb.bruto)lb.bruto=sum(L.filter(l=>l.s==='bruto'),l=>l.a);if(!lb.fnet)lb.fnet=lb.uit||lb.net+lb.fin;delete lb.x.rijksregisternummer;return lb}
+function lbLink(lb){const ms=new Set();let n=0;const end=lb.to||lb.per+'-28',pos=S.tx.filter(t=>+t.a>0&&!t.lb);
+ const near=(amt,from,to)=>pos.filter(t=>Math.abs(+t.a-amt)<0.01&&t.d>=from&&t.d<=to).sort((a,b)=>Math.abs(pd(a.d)-pd(end))-Math.abs(pd(b.d)-pd(end)))[0];
+ const addD=(d,k)=>ymd(new Date(pd(d).getTime()+k*864e5));const lbl=mLbl(lb.per);
+ const m=lb.fnet>0&&near(lb.fnet,addD(end,-10),addD(end,20));if(m){m.lb=lb.id;if(!m.c||m.c==='ov')m.c='inc';m.x=mergeX(m.x||{},{'Loonbrief':`${lb.soort!=='maandloon'?lb.soort+' ':''}${lbl}`,'Brutoloon':f2(lb.bruto)});ms.add('tx-'+m.d.slice(0,7));n++}
+ (lb.L||[]).filter(l=>l.s==='financieel'&&l.a<0).forEach(l=>{const v=near(-l.a,lb.from||lb.per+'-01',end);if(v){v.lb=lb.id;if(!v.c||v.c==='ov')v.c='inc';v.x=mergeX(v.x||{},{'Loonbrief':`${l.o} ${lbl}`});ms.add('tx-'+v.d.slice(0,7));n++}});
+ if(ms.size)mark(...ms);return n}
+function lbSave(list){let nw=0,dup=0,lk=0;list.forEach(o=>{if(!o||o.fout)return;const lb=lbNorm(o);if(!lb.per)return;const ex=S.lb.find(x=>x.per===lb.per&&x.soort===lb.soort&&Math.abs(x.fnet-lb.fnet)<0.01);if(ex){dup++;return}S.lb.push(lb);nw++;lk+=lbLink(lb)});S.lb.sort((a,b)=>a.per<b.per?-1:1);if(nw)mark('lb');return{nw,dup,lk}}
+let lbSel='';
+function rLoon(){$('lbQ').value=lbPrompt();const L=S.lb;$('lbEmpty').hidden=!!L.length;$('lbBody').hidden=!L.length;if(!L.length){$('lbAdd').open=true;return}
+ const ys=[...new Set(L.map(x=>x.per.slice(0,4)))].sort().reverse();const cy=$('lbY').value&&ys.includes($('lbY').value)?$('lbY').value:ys[0];$('lbY').innerHTML=ys.map(y=>`<option${y===cy?' selected':''}>${y}</option>`).join('');
+ const Y=L.filter(x=>x.per.startsWith(cy)),S2=k=>sum(Y,x=>+x[k]||0);const bruto=S2('bruto'),rsz=S2('rsz'),bv=S2('bv'),bbsz=S2('bbsz'),div=S2('div'),net=S2('net'),fnet=S2('fnet');
+ const hrs=sum(Y,x=>sum(x.L.filter(l=>/gepresteerd/i.test(l.o)),l=>hm(l.u))),last=Y[Y.length-1];
+ $('lbK').innerHTML=[['Bruto',f2(bruto),`${Y.length} loonbrie${Y.length===1?'f':'ven'}`],['Netto',f2(net),`gemiddeld ${f2(Y.length?net/Y.length:0)} per brief`],['Ingehouden',f2(-(rsz+bv+bbsz)),bruto?`${Math.round(-(rsz+bv+bbsz)/bruto*100)}% van je bruto`:''],['Bedrijfsvoorheffing',f2(-bv),'voor je belastingaangifte'],['Basisloon',last&&last.bl?f2(last.bl)+(last.blp==='maand'?' per maand':' per uur'):'—',last?`${last.pc?'PC '+last.pc+' · ':''}${last.fn||last.st||''}`:''],['Gepresteerd',hrs?Math.round(hrs)+' uur':'—','gewerkte uren dit jaar']].map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${esc(c)}</small></div>`).join('');
+ $('lbSplit').innerHTML=hb([{l:'Brutoloon',v:bruto,c:'#9aa8b8'},{l:'RSZ werknemer',v:-rsz,p:bruto?Math.round(-rsz/bruto*100):0,c:'#ff8fa8'},{l:'Bedrijfsvoorheffing',v:-bv,p:bruto?Math.round(-bv/bruto*100):0,c:'#ff5c8a'},{l:'Bijzondere bijdrage soc. zekerheid',v:-bbsz,p:bruto?Math.round(-bbsz/bruto*100):0,c:'#ffd27a'},{l:'Diverse netto (cheques, fiets …)',v:div,c:'#c9a7ff'},{l:'Netto',v:net,p:bruto?Math.round(net/bruto*100):0,c:'#7fe0c2'}]);
+ const el={},days={};Y.forEach(x=>x.L.forEach(l=>{if(l.s==='bruto'&&l.a){el[l.o]=(el[l.o]||0)+l.a}if(l.d||l.u){const k=l.o;const r=days[k]=days[k]||{d:0,h:0};r.d+=l.d;r.h+=hm(l.u)}}));
+ $('lbEl').innerHTML=hb(Object.entries(el).sort((a,b)=>b[1]-a[1]).map(([o,v])=>({l:o,v,p:bruto?Math.round(v/bruto*100):0})))||'<p class="mut">—</p>';
+ $('lbDays').innerHTML=Object.entries(days).filter(([o])=>!/^ploeg/i.test(o)).sort((a,b)=>b[1].d-a[1].d).map(([o,r])=>`<div class="bl"><span>${esc(o)}</span><span>${r.d?String(r.d).replace('.',',')+' d':''}${r.h?' · '+Math.round(r.h)+' u':''}</span></div>`).join('')||'<p class="mut">—</p>';
+ const mcN=sum(Y,x=>x.mc.n),mcW=sum(Y,x=>Math.abs(x.mc.w)),mcG=sum(Y,x=>Math.abs(x.mc.g)),fkm=sum(Y,x=>x.fiets.km),fa=sum(Y,x=>x.fiets.a);
+ $('lbAdv').innerHTML=[mcN?`<div class="bl"><span>Maaltijdcheques</span><span>${mcN} stuks</span><small>${mcW+mcG?`waarde ${f2(mcW+mcG)} · ${f2((mcW+mcG)/mcN)} per cheque · jouw bijdrage ${f2(mcW)}, werkgever ${f2(mcG)}`:''}</small></div>`:'',fa?`<div class="bl"><span>Fietsvergoeding woon-werk</span><span>${esc(f2(fa))}</span><small>${fkm?Math.round(fkm)+' km':''}${fkm&&fa?' · '+f2(fa/fkm)+' per km':''}</small></div>`:'',...Object.entries(Y.reduce((o,x)=>{x.L.filter(l=>l.s==='diverse_netto'&&!/maaltijd|fiets/i.test(l.o)).forEach(l=>o[l.o]=(o[l.o]||0)+l.a);return o},{})).map(([o,v])=>`<div class="bl"><span>${esc(o)}</span><span>${esc(f2(v))}</span></div>`)].join('')||'<p class="mut">—</p>';
+ $('lbCnt').innerHTML=last&&last.tel.length?`<p class="mut" style="font-size:13px;margin-top:0">Volgens de loonbrief van ${esc(mLbl(last.per))}.</p>`+last.tel.map(t=>`<div class="bl"><span>${esc(t.o)}</span><span>${esc(t.r||'')} over</span><small>begin ${esc(t.b)} · opgenomen ${esc(t.g)}</small></div>`).join(''):'<p class="mut">Geen tellers op je laatste loonbrief.</p>';
+ const wg={};Y.forEach(x=>x.wgr.forEach(w=>wg[w.o]=(wg[w.o]||0)+w.a));const wgRsz=sum(Object.entries(wg).filter(([o])=>/werkgeversbijdrage|patronale bijdrage|loonmatiging/i.test(o)),([,v])=>v);
+ $('lbEmp').innerHTML=Object.entries(wg).map(([o,v])=>`<div class="bl"><span>${esc(o)}</span><span>${esc(f2(v))}</span></div>`).join('')+(wgRsz?`<div class="bl"><span><b>Loonkost (bruto + werkgeversbijdragen)</b></span><span><b>${esc(f2(bruto+wgRsz))}</b></span><small>Ruwe schatting: zonder vakantiegeld en verzekeringen die niet op de loonbrief staan.</small></div>`:'')||'<p class="mut">—</p>';
+ $('lbMon').innerHTML='<tr><th>Maand</th><th style="text-align:right">Bruto</th><th style="text-align:right">RSZ</th><th style="text-align:right">Voorheffing</th><th style="text-align:right">Netto</th><th style="text-align:right">Uitbetaald</th></tr>'+Y.map(x=>`<tr data-lb="${x.id}" style="cursor:pointer"><td>${esc(mLbl(x.per,{month:'short',year:'numeric'}))}${x.soort!=='maandloon'?' <small class="mut">'+esc(x.soort)+'</small>':''}</td><td style="text-align:right">${esc(f2(x.bruto))}</td><td style="text-align:right">${esc(f2(x.rsz))}</td><td style="text-align:right">${esc(f2(x.bv))}</td><td style="text-align:right">${esc(f2(x.net))}</td><td style="text-align:right"><b>${esc(f2(x.fnet))}</b>${S.tx.some(t=>t.lb===x.id)?' ✓':''}</td></tr>`).join('')+`<tr><td><b>Totaal</b></td><td style="text-align:right"><b>${esc(f2(bruto))}</b></td><td style="text-align:right">${esc(f2(rsz))}</td><td style="text-align:right">${esc(f2(bv))}</td><td style="text-align:right">${esc(f2(net))}</td><td style="text-align:right"><b>${esc(f2(fnet))}</b></td></tr>`;
+ const d=S.lb.find(x=>x.id===lbSel);$('lbDet').hidden=!d;if(d){const kv=(k,v)=>v?`<div class="bl"><span class="mut">${k}</span><span>${esc(v)}</span></div>`:'';
+  $('lbDet').innerHTML=`<h3>Loonbrief ${esc(mLbl(d.per))}${d.soort!=='maandloon'?' · '+esc(d.soort):''}</h3>`+kv('Werkgever',d.wg)+kv('Periode',d.from&&d.to?dLbl(d.from)+' – '+dLbl(d.to):'')+kv('Opgesteld op',d.dt?dLbl(d.dt):'')+kv('Statuut en functie',[d.st,d.fn].filter(Boolean).join(' · '))+kv('Paritair comité',d.pc)+kv('Loongroep',d.lg)+kv('Uurrooster',d.ur)+kv('Basisloon',d.bl?f2(d.bl)+(d.blp==='maand'?' per maand':' per uur'):'')+kv('Fiscale situatie',d.fs)+kv('Personen ten laste',d.tl)+kv('In dienst sinds',d.ind?dLbl(d.ind):'')+kv('Contract',d.ct)+kv('Sociaal secretariaat',d.ss)+
+   `<div class="scroll"><table class="pv" style="margin-top:10px"><tr><th>Omschrijving</th><th style="text-align:right">Dagen</th><th style="text-align:right">Uren</th><th style="text-align:right">Eenheid</th><th style="text-align:right">Bedrag</th></tr>${d.L.map(l=>`<tr${l.s==='totaal'?' style="font-weight:600"':''}><td>${esc(l.o)}</td><td style="text-align:right">${l.d?String(l.d).replace('.',','):''}</td><td style="text-align:right">${esc(l.u)}</td><td style="text-align:right">${l.e?String(l.e).replace('.',','):''}</td><td style="text-align:right">${l.a?esc(f2(l.a)):''}</td></tr>`).join('')}</table></div>`+
+   (Object.keys(d.x||{}).length?'<h3 style="margin-top:14px">Extra</h3>'+Object.entries(d.x).map(([k,v])=>kv(esc(k),typeof v==='object'?JSON.stringify(v):String(v))).join(''):'')+`<div class="btns"><button class="btn warn" id="lbDel">Loonbrief verwijderen</button></div>`;
+  $('lbDel').onclick=()=>{if(!confirm('Deze loonbrief verwijderen?'))return;S.tx.forEach(t=>{if(t.lb===d.id){delete t.lb;mark('tx-'+t.d.slice(0,7))}});S.lb=S.lb.filter(x=>x!==d);lbSel='';mark('lb');rLoon()}}}
+$('lbY').addEventListener('change',()=>{lbSel='';rLoon()});
+$('lbMon').addEventListener('click',e=>{const r=e.target.closest('[data-lb]');if(!r)return;lbSel=lbSel===r.dataset.lb?'':r.dataset.lb;rLoon();if(lbSel)$('lbDet').scrollIntoView({block:'start',behavior:'smooth'})});
+$('lbCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('lbQ').value);ok=true}catch(e){$('lbQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je loonbrief met Gemini en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
+$('lbPaste').onclick=async()=>{try{$('lbA').value=await navigator.clipboard.readText()}catch(e){toast('Houd je vinger in het vak en kies Plakken');$('lbA').focus()}};
+$('lbGo').onclick=()=>{let j;try{j=pJSON($('lbA').value)}catch(e){$('lbMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit Gemini in zijn geheel.';return}
+ const list=Array.isArray(j)?j:Array.isArray(j.loonbrieven)?j.loonbrieven:[j];const r=lbSave(list);$('lbA').value='';
+ $('lbMsg').textContent=r.nw?`${r.nw} loonbrie${r.nw===1?'f':'ven'} toegevoegd${r.lk?`, ${r.lk} betaling${r.lk===1?'':'en'} op je rekening gekoppeld`:''}${r.dup?`, ${r.dup} stond${r.dup===1?'':'en'} er al`:''}.`:r.dup?'Deze loonbrief staat er al.':'Geen loonbrief gevonden in dit antwoord.';if(r.nw){$('lbAdd').open=false;toast($('lbMsg').textContent)}rLoon()};
+
 /* ---------- bonnetjes: productgroepen ---------- */
 const PG=[['gf','Groenten en fruit','voed'],['vv','Vlees en vis','voed'],['vk','Vleeswaren en kaas','voed'],['ze','Zuivel en eieren','voed'],['br','Brood en bakkerij','voed'],['ob','Ontbijt en beleg','voed'],['vr','Voorraadkast (pasta, rijst, conserven)','voed'],['sz','Sauzen en kruiden','voed'],['sn','Snoep, koek en chips','voed'],['dv','Diepvries','voed'],['kk','Kant-en-klaar en maaltijden','voed'],
  ['fr','Frisdrank','drank'],['en','Energiedrank','drank'],['wa','Water','drank'],['sa','Sappen','drank'],['ko','Koffie en thee','drank'],['al','Alcohol','drank'],
@@ -2380,7 +2476,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 $('monLbl').textContent=perLbl(cur);
 $('shSlot').append($('rcMsg'),$('rcBox'),$('txForm'));$('rcMsg').style.display='block';$('rcMsg').style.margin='0 0 8px';$('shT').tabIndex=-1;
 fixTpl();linkTr();migCats();resetForm();applyPn();show();
-window.__mf={stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={lbSave,lbNorm,stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }
