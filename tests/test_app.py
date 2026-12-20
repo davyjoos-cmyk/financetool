@@ -289,6 +289,15 @@ with sync_playwright() as p:
       window.__mf.titleOf({n:"Uw doorlopende opdracht BE33 6512 5538 5646 EUR Mededeling : Overdracht KEYTBEBB Bankreferentie : 2612160317265823 Davy Joos spaarrekening k"}),
       window.__mf.titleOf({n:"BETALING MET DEBETKAART NUMMER 4871 04XX XXXX 1234 COLRUYT AALST 15/12 OM 10.23 UUR"})]''')
     check('leesbare namen in de lijst', tt == ['Penne NV', 'Davy Joos spaarrekening k', 'Colruyt Aalst'], str(tt))
+    csvtxt = open(os.path.join(FX, 'revolut.csv')).read()
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(150)
+    pg4.evaluate("t=>window.__mf.routeShare(new File([t],'revolut.csv',{type:'text/csv'}))", csvtxt)
+    pg4.wait_for_timeout(50)
+    early = pg4.evaluate("document.body.classList.contains('shareMode')&&getComputedStyle(document.getElementById('scanRow')).display==='none'")
+    pg4.wait_for_timeout(1200)
+    top = pg4.evaluate("()=>{const r=document.getElementById('impGo').getBoundingClientRect();return r.top>0&&r.bottom<=innerHeight}")
+    pg4.click('#impCancel'); pg4.wait_for_timeout(150)
+    check('delen opent meteen een importscherm met de knop in beeld', early and top and not pg4.evaluate("document.body.classList.contains('shareMode')"))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 

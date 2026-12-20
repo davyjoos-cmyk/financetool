@@ -206,6 +206,13 @@ body.sheet-open{overflow:hidden}
 .pbs{padding-left:20px;margin:4px 0}.pbs li{margin:0 0 14px}.pbs textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:var(--in,#0e2f52);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
 .impsub{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.impsub>summary{cursor:pointer;color:var(--sky);font-size:15px;min-height:40px;display:flex;align-items:center}
 .impbar{align-items:center}
+body.shareMode header,body.shareMode .subnav,body.shareMode #v-verrichtingen>:not(#impBox):not(.impwrap),body.shareMode footer,body.shareMode .fab{display:none!important}
+body.shareMode #impBox>summary{pointer-events:none}
+body.shareMode #impBox{margin-top:8px}
+#impCancel{display:none}#impBox.busy #impCancel{display:inline-flex}
+.impload{display:flex;align-items:center;gap:10px;color:var(--mut);margin:10px 0}
+.impload i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--sky);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #impBox.busy .imp-extra{display:none}
 #impBox.busy .impbar{position:sticky;bottom:0;z-index:4;background:var(--bg2,#0e2f52);margin:12px -16px -4px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -8px 20px #0006}
 @media (max-width:760px){#impBox.busy .impbar{bottom:calc(64px + env(safe-area-inset-bottom))}}
@@ -283,7 +290,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
     <label>Kolom tegenrekening<small class="hint">IBAN tegenpartij: herkent overboekingen naar jezelf</small><select id="mCp"></select></label>
    </div></details>
    <div class="scroll"><table class="pv" id="impPv"></table></div>
-   <div class="btns impbar"><button class="btn" id="impGo">Importeren</button><span id="impCnt" class="mut"></span><button class="btn ghost" id="impAi" hidden>Laat een AI het afschrift lezen</button></div>
+   <div class="btns impbar"><button class="btn" id="impGo">Importeren</button><span id="impCnt" class="mut"></span><button type="button" class="btn ghost" id="impCancel">Annuleren</button><button class="btn ghost" id="impAi" hidden>Laat een AI het afschrift lezen</button></div>
   </div>
   <div class="imp-extra">
    <div class="card gaps" id="impGaps" hidden style="margin:10px 0"></div>
@@ -1683,9 +1690,12 @@ $('usBtns').addEventListener('click',e=>{const a=e.target.dataset.us;if(a==='clo
 $('upd').onclick=()=>{if(upd&&upd.n>AV().c&&upd.url)askInstall();else checkUpd(true)};
 $('ghCheck').onclick=()=>checkUpd(true);
 let shareQ=null;
+function impLoading(msg){const b=$('impBox');b.open=true;b.classList.add('busy');$('impGo').disabled=true;$('impGo').textContent='Bezig met lezen…';$('impCnt').textContent='';$('impMsg').innerHTML=`<span class="impload"><i aria-hidden="true"></i>${esc(msg)}</span>`;window.scrollTo(0,0)}
+function impEnd(){document.body.classList.remove('shareMode');$('impBox').classList.remove('busy');$('impGo').disabled=false;$('impGo').textContent='Importeren';$('impCnt').textContent=''}
 function routeShare(file){if(locked){shareQ=file;return}
  const files=Array.isArray(file)?file:[file];const isImg=f=>/^image\//.test(f.type)&&!/svg/.test(f.type);const docs=files.filter(f=>!isImg(f)),imgs=files.filter(isImg);
- location.hash='verrichtingen';setTimeout(()=>{if(docs.length){const dt=new DataTransfer();docs.forEach(f=>dt.items.add(f));$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));$('impBox').scrollIntoView({block:'start'});toast(docs.length>1?`${docs.length} bestanden ontvangen`:'Bestand ontvangen: '+docs[0].name)}
+ if(docs.length){document.body.classList.add('shareMode');impLoading(docs.length>1?`${docs.length} bestanden worden gelezen…`:`${docs[0].name} wordt gelezen…`)}
+ location.hash='verrichtingen';setTimeout(()=>{if(docs.length){const dt=new DataTransfer();docs.forEach(f=>dt.items.add(f));$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));window.scrollTo(0,0)}
   else if(imgs.length){const dt=new DataTransfer();dt.items.add(imgs[0]);resetForm();$('rcPick').files=dt.files;$('rcPick').dispatchEvent(new Event('change'));toast(imgs.length>1?'Eerste bonnetje ontvangen; deel bonnetjes één per keer':'Bonnetje ontvangen')}},120)}
 window.__shared=()=>{let j='';try{j=window.Android.takeShare()}catch(e){}if(!j)return;try{const o=JSON.parse(j);const mk=o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name||'gedeeld',{type:o.mime||''})};routeShare(Array.isArray(o)?o.map(mk):mk(o))}catch(e){toast('Gedeeld bestand kon niet gelezen worden')}};
 if(window.MF_APK&&window.Android){setTimeout(()=>window.__shared(),700);$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
@@ -2125,6 +2135,7 @@ async function onPdf(file){$('rvAcc')?.remove();$('impMap').hidden=true;$('impAi
 async function aiPdf(lines){$('impAi').disabled=true;try{const tx=await pdfViaClaude(lines);pdfToCsv(tx,lines);$('impMsg').textContent=tx.length?`${aiMode()==='paste'?'De AI':'Claude'} vond ${tx.length} verrichting${tx.length===1?"":"en"}. Controleer het voorbeeld en importeer.`:(aiMode()==='paste'?'De AI':'Claude')+' vond geen verrichtingen in deze pdf.'}
  catch(e){$('impMsg').textContent=e?.code==='not_granted'?'Claude mag het afschrift niet lezen.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':'Claude kon het afschrift niet lezen; probeer opnieuw.'}finally{$('impAi').disabled=false}}
 $('impAi').onclick=()=>{if(csv?.lines)aiPdf(csv.lines)};
+$('impCancel').onclick=()=>{csv=null;impRows=[];$('rvAcc')?.remove();$('mfBox')?.remove();$('impMap').hidden=true;$('impMsg').textContent='';$('csvFile').value='';impEnd();$('mAcc').closest('.form').hidden=false;R[view]()};
 $('mAcc').addEventListener('change',()=>{$('mAcc').dataset.touched='1';if(!$('mAcc').value.startsWith('+'))S.cfg.lacc=$('mAcc').value;if(csv)preview()});
 $('csvFile').addEventListener('change',async e=>{impScroll=true;impMeta={name:'',nrs:[],ib:''};for(const k in learnNr)delete learnNr[k];if(e.target.files.length>1){onMulti([...e.target.files]);return}const file=e.target.files[0];if(!file)return;impMeta.name=file.name;
  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){onPdf(file);return}
@@ -2150,7 +2161,7 @@ function analyse(){const rows=csv.rows.map(mapRow),have={};S.tx.forEach(t=>{cons
  return rows}
 let impRows=[];
 let impScroll=false;
-function preview(){if(!csv)return;impRows=analyse();$('impBox').classList.add('busy');setTimeout(()=>{const c2=s=>impRows.filter(x=>x.st===s).length,n=c2('new')+c2('merge')+impRows.filter(x=>x.st==='maybe'&&x.take).length;$('impCnt').textContent=`${n} nieuw · ${c2('dup')} al aanwezig`;$('impGo').textContent=n?`Importeren (${n})`:'Importeren';if(impScroll){impScroll=false;const af=$('mAcc').closest('.form'),el=$('rvAcc')||$('mfBox')||(af&&!af.hidden?af:$('impMsg'));el&&el.scrollIntoView({block:'start',behavior:'smooth'})}},0);const c=s=>impRows.filter(x=>x.st===s).length,mb=impRows.filter(x=>x.st==='maybe');
+function preview(){if(!csv)return;impRows=analyse();$('impBox').classList.add('busy');$('impGo').disabled=false;setTimeout(()=>{const c2=s=>impRows.filter(x=>x.st===s).length,n=c2('new')+c2('merge')+impRows.filter(x=>x.st==='maybe'&&x.take).length;$('impCnt').textContent=`${n} nieuw · ${c2('dup')} al aanwezig`;$('impGo').textContent=n?`Importeren (${n})`:'Importeren';if(impScroll&&document.body.classList.contains('shareMode')){impScroll=false;window.scrollTo(0,0)}if(impScroll){impScroll=false;const af=$('mAcc').closest('.form'),el=$('rvAcc')||$('mfBox')||(af&&!af.hidden?af:$('impMsg'));el&&el.scrollIntoView({block:'start',behavior:'smooth'})}},0);const c=s=>impRows.filter(x=>x.st===s).length,mb=impRows.filter(x=>x.st==='maybe');
  const rs=impRows.filter(x=>x.st==='new').slice(0,5);
  $('impPv').innerHTML=`<tr><td colspan="4" style="white-space:normal"><b>${c('new')} nieuw</b>${c('merge')?` · ${c('merge')} samengevoegd met een verrichting uit een melding of een bonnetje`:''} · ${c('dup')} al aanwezig, worden overgeslagen${c('bad')?` · ${c('bad')} onleesbaar`:''}${mb.length?` · <b class="neg">${mb.length} mogelijk dubbel</b>`:''}</td></tr>`
   +(()=>{const sa=impRows.some(x=>x.ac);const an=v=>v.startsWith('+')?'nieuw: '+v.split('|')[2]:accLbl(S.acc.find(a=>a.id===v))||'';return`<tr><th>Datum</th><th>Bedrag</th><th>Omschrijving</th><th>Categorie</th>${sa?'<th>Rekening</th>':''}</tr>`+rs.map(x=>`<tr><td>${esc(x.d)}</td><td>${esc(f2(x.a))}</td><td>${esc(x.n)}</td><td>${esc(catName(x.c))}</td>${sa?`<td>${esc(an(x.ac||''))}</td>`:''}</tr>`).join('')})()
@@ -2170,7 +2181,7 @@ if($('mAcc').value){S.cfg.lacc=resolveAcc($('mAcc').value)}
   if(S.imp.length>500)S.imp=S.imp.slice(-500);mark('imp')}
  let nrL=0;for(const[v,ib]of Object.entries(learnNr)){const id=resolveAcc(v),a=S.acc.find(x=>x.id===id);if(a&&!a.nr&&ibanOk(ib)&&!findAcc(ib)){a.nr=ibanFmt(ib);if(!a.inst&&bankOf(ib))a.inst=bankOf(ib);nrL++}delete learnNr[v]}if(nrL)mark('acc');nrL+=learnNrs();
  linkTr();mark(...ms);$('impMsg').textContent=`${nrL?nrL+' rekeningnummer'+(nrL===1?'':'s')+' herkend · ':''}${ok} geïmporteerd · ${c('dup')} al aanwezig${enr?` (${enr} aangevuld met details)`:''}${mbSkip?` · ${mbSkip} mogelijk dubbel overgeslagen`:''}${c('bad')?` · ${c('bad')} onleesbaar`:''}.`;
- const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];$('impBox').classList.remove('busy');$('impGo').textContent='Importeren';$('impCnt').textContent='';$('rvAcc')?.remove();$('mfBox')?.remove();$('mAcc').closest('.form').hidden=false;delete $('mAcc').dataset.touched;$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
+ const lastM=[...ms].sort().pop();if(lastM){cur=perOf(lastM.slice(3)+'-28');$('monLbl').textContent=perLbl(cur)}csv=null;impRows=[];impEnd();$('rvAcc')?.remove();$('mfBox')?.remove();$('mAcc').closest('.form').hidden=false;delete $('mAcc').dataset.touched;$('impMap').hidden=true;$('csvFile').value='';rVerrichtingen();
  if(ok)toast(`${ok} verrichtingen geïmporteerd`,()=>{const s=new Set(added);S.tx=S.tx.filter(t=>!s.has(t.id));merged.forEach(o=>Object.assign(o.t,o.old));mark(...ms);rVerrichtingen()})};
 $('bPaySug').onclick=rPaySug;
 $('bTree').onclick=()=>{const r=addTree();mark('cats','rules');const k=refineSubs();SC.clear();rBudget();toast(r.n||r.r||k?`${r.n} categorieën en ${r.r} regels toegevoegd${k?`, ${k} verrichtingen in een subcategorie gezet`:''}`:'Alles staat er al')};
@@ -2201,7 +2212,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 $('monLbl').textContent=perLbl(cur);
 $('shSlot').append($('rcBox'),$('txForm'));$('shT').tabIndex=-1;
 fixTpl();linkTr();migCats();resetForm();applyPn();show();
-window.__mf={cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }
