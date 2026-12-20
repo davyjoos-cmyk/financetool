@@ -327,6 +327,14 @@ with sync_playwright() as p:
     sf = pg4.evaluate("window.__mf.S.cats.find(c=>c.n==='Steun aan familie').id")
     pg4.select_option('#L-pay select[data-id="pbr"][data-f="c"]', sf); pg4.wait_for_timeout(200)
     check('begunstigde-categorie geldt ook voor eerdere overschrijvingen', pg4.evaluate("window.__mf.S.tx.find(t=>t.id==='br1').c") == sf)
+    r14 = pg4.evaluate('''()=>{const {stmtMeta,metaCheck}=window.__mf;
+      const m=stmtMeta(['BNP Paribas Fortis','Rekeninguittreksel 287','Periode van 01/11/2026 tot 30/11/2026','BIC GEBABEBB','Vorig saldo op 31/10/2026 1.234,56 +','Nieuw saldo op 30/11/2026','1.100,06 +','Basisrente 0,75 % Getrouwheidspremie 1,25 %']);
+      const m2=stmtMeta(['Ancien solde 500,00','Nouveau solde 250,00 -']);
+      return{m,ok:metaCheck(m,[{a:-200},{a:65.5}]),bad:metaCheck(m,[{a:-200}]),m2}}''')
+    m = r14['m']
+    check('uittreksel: begin- en eindsaldo, periode, rente en BIC gelezen', m.get('b0') == 1234.56 and m.get('b1') == 1100.06 and m.get('from') == '2026-11-01' and m.get('to') == '2026-11-30' and m.get('rb') == '0,75' and m.get('rg') == '1,25' and m.get('bic') == 'GEBABEBB', str(m))
+    check('uittreksel: controle volledigheid', r14['ok']['ok'] and not r14['bad']['ok'] and abs(r14['bad']['diff'] - 65.5) < 0.01, str(r14))
+    check('uittreksel: Franse labels en negatief saldo', r14['m2'].get('b0') == 500 and r14['m2'].get('b1') == -250, str(r14['m2']))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
