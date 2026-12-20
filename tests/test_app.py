@@ -298,6 +298,12 @@ with sync_playwright() as p:
     top = pg4.evaluate("()=>{const r=document.getElementById('impGo').getBoundingClientRect();return r.top>0&&r.bottom<=innerHeight}")
     pg4.click('#impCancel'); pg4.wait_for_timeout(150)
     check('delen opent meteen een importscherm met de knop in beeld', early and top and not pg4.evaluate("document.body.classList.contains('shareMode')"))
+    r12 = pg4.evaluate('''()=>{const {S,mark,bonItems,pgOf}=window.__mf;const d=new Date().toISOString().slice(0,10);
+      S.tx.push({id:'bn1',d,a:-14,n:'COLRUYT',c:'bood',src:'imp',it:[{n:'COCA COLA ZERO 6X1,5L',a:9.6},{n:'MONSTER ENERGY',a:1.9},{n:'WHISKAS KATTENVOER',a:2.5}]});mark('tx');
+      location.hash='bonnetjes';return{g:[pgOf({n:'COCA COLA ZERO',a:1}),pgOf({n:'MONSTER ENERGY',a:1}),pgOf({n:'WHISKAS KATTENVOER',a:1}),pgOf({n:'SPA REINE',a:1}),pgOf({n:'Kassakorting',a:-1})]}}''')
+    pg4.wait_for_timeout(300)
+    check('bonnetjes: productgroepen herkend', r12['g'] == ['fr','en','di','wa','kt'], str(r12))
+    check('bonnetjes-analyse toont groepen en winkels', 'Frisdrank' in pg4.inner_text('#bPG') and 'Colruyt' in pg4.inner_text('#bShop'))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
