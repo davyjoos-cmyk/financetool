@@ -232,6 +232,16 @@ with sync_playwright() as p:
     check('geschatte datum ontbrekend uittreksel', est[0].get('from') == '2026-02-01' and est[0].get('to', '')[:7] == '2026-02', str(est))
     check('maand zonder verrichtingen herkend', any(g['ty'] == 'maand' and g['miss'] == ['2026-02'] for g in G), str(G))
     check('uittrekselnummer gelezen', r9['nr'] == [{'nr': 12, 'yr': '2026'}] and r9['nr2'] == [{'nr': 7, 'yr': '2026'}], str(r9['nr']) + str(r9['nr2']))
+    r9b = pg4.evaluate('''()=>{const {S,mark,stmtGaps,stmtNrs}=window.__mf;S.acc.push({id:'g2',n:'Test zicht 2',t:'Zichtrekening',s:0});
+      const d0=new Date('2025-01-01');for(let i=0;i<40;i++){const d=new Date(d0.getTime()+i*5*864e5).toISOString().slice(0,10);S.tx.push({id:'gx'+i,d,a:-3,n:'z',c:'ov',ac:'g2',src:'imp'})}
+      S.imp.push({id:'j1',ac:'g2',from:'2025-01-01',to:'2025-02-15',n:9,nrs:[1,2,3,4,5,6].map(nr=>({nr,yr:'2025'}))},{id:'j2',ac:'g2',from:'2025-06-01',to:'2025-07-15',n:9,nrs:[21,22,23,24,25].map(nr=>({nr,yr:'2025'}))});
+      S.acc.push({id:'g3',n:'Test zicht 3',t:'Zichtrekening',s:0});['2025-01-10','2025-02-10','2025-03-10','2025-07-10','2025-08-10'].forEach((d,i)=>S.tx.push({id:'gy'+i,d,a:-3,n:'z',c:'ov',ac:'g3',src:'imp'}));
+      S.imp.push({id:'j3',ac:'g3',from:'2025-01-01',to:'2025-03-31',n:3,nrs:[1,2,3].map(nr=>({nr,yr:'2025'}))},{id:'j4',ac:'g3',from:'2025-07-01',to:'2025-08-31',n:2,nrs:[7,8].map(nr=>({nr,yr:'2025'}))});
+      mark('tx','imp','acc');const G=stmtGaps();const L=[];for(let i=1;i<=15;i++)L.push('Rekeninguittreksel nr. '+i+' / 2026','tekst');
+      return{g2:G.filter(g=>g.a.id==='g2'&&g.ty==='nr').length,g3:(G.find(g=>g.a.id==='g3'&&g.ty==='nr')||{}).miss,n:stmtNrs(L).length}}''')
+    check('geen valse melding als de periode al ingelezen is', r9b['g2'] == 0, str(r9b))
+    check('echt ontbrekende uittreksels blijven gemeld', r9b['g3'] == [4, 5, 6], str(r9b))
+    check('alle uittrekselnummers uit één pdf gelezen', r9b['n'] == 15, str(r9b))
     pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(300)
     check('overzicht toont ontbrekende uittreksels', 'Ontbrekende uittreksels' in pg4.inner_text('#oGaps') and pg4.is_visible('#oGaps'))
     r10 = pg4.evaluate('''()=>{const {beOld,learnNrs,S,mark,ibanOk}=window.__mf;
