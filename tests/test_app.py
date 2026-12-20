@@ -285,6 +285,10 @@ with sync_playwright() as p:
     if vis: pg4.click('#rcLk'); pg4.wait_for_timeout(150)
     bk = pg4.evaluate("window.__mf.S.tx.find(t=>t.id==='bk1')")
     check('bonnetje gekoppeld aan bestaande betaling', vis and bk.get('it') and bk['it'][0]['n'] == 'Brood', str(bk)+str(dbg))
+    tt = pg4.evaluate('''()=>[window.__mf.titleOf({n:"Overschrijving in euro BE71 0961 2345 6769 EUR Referte opdrachtgever : BBRUBEBB 00012345-261216-01234567-0001-00022 TESTFABRIEK NV Mededeling : /A"}),
+      window.__mf.titleOf({n:"Uw doorlopende opdracht BE68 5390 0754 7034 EUR Mededeling : Overdracht KEYTBEBB Bankreferentie : 2612160000000001 Jan Peeters spaarrekening"}),
+      window.__mf.titleOf({n:"BETALING MET DEBETKAART NUMMER 4871 04XX XXXX 1234 COLRUYT AALST 15/12 OM 10.23 UUR"})]''')
+    check('leesbare namen in de lijst', tt == ['Testfabriek NV', 'Jan Peeters spaarrekening', 'Colruyt Aalst'], str(tt))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
