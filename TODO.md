@@ -5,56 +5,56 @@ Gepland voor Mijn financiën:
 - [x] **Prijsstijging bij vaste lasten** — melding als een abonnement, energie of verzekering duurder wordt dan de vorige betaling.
 - [x] **Importherinnering** — begin van de maand een melding op de telefoon om afschriften in te lezen, samen met de ontbrekende uittreksels.
 - [x] **Budgetvoorstel** — budget per categorie op basis van de echte uitgaven van de laatste 6 maanden, met één tik over te nemen.
-- [ ] **Garantie bijhouden** — aankoopdatum van elektronica en toestellen onthouden uit het bonnetje en waarschuwen voor de 2 jaar wettelijke garantie afloopt.
-- [ ] **Waar is het goedkoopst** — prijs per stuk van hetzelfde product vergelijken tussen winkels, uit de bonnetjes.
-- [ ] **Brandstof en laden** — liters of kWh en prijs per eenheid uit tank- en laadbonnetjes, kosten van de auto per maand.
-- [ ] **Spaardoelen vanzelf bijwerken** — overschrijvingen naar een spaarrekening tellen mee voor het spaardoel van die rekening.
-- [ ] **Weekoverzicht** — zondagavond een melding met de uitgaven van die week tegenover het budget.
-- [ ] **Jaaroverzicht** — eind december: grootste uitgaven, meest bezochte winkels, gespaard bedrag, groei van het vermogen.
-- [ ] **Contant geld** — geldopnames naar een potje "contant", contante uitgaven ervan aftrekken.
-- [ ] **Budget van loon tot loon** — budgetperiode van betaaldag tot betaaldag in plaats van per kalendermaand.
-- [ ] **Veilig te besteden** — wat je tot je volgende loon nog kunt uitgeven na vaste lasten en sparen.
-- [ ] **Tekortwaarschuwing** — melding als er te weinig op de rekening staat voor komende domiciliëringen.
-- [ ] **Labels naast categorieën** — bv. "vakantie 2026", "verbouwing".
-- [ ] **Jaarlijkse kosten spreiden** — verzekering, verkeersbelasting per maand opzijzetten.
-- [ ] **"Gebruik je dit nog?"** — maandelijkse vraag bij abonnementen waar je weinig mee doet.
+- [x] **Garantie bijhouden** — aankoopdatum van elektronica en toestellen onthouden uit het bonnetje en waarschuwen voor de 2 jaar wettelijke garantie afloopt.
+- [x] **Waar is het goedkoopst** — prijs per stuk van hetzelfde product vergelijken tussen winkels, uit de bonnetjes.
+- [x] **Brandstof en laden** — liters of kWh en prijs per eenheid uit tank- en laadbonnetjes, kosten van de auto per maand.
+- [x] **Spaardoelen vanzelf bijwerken** — overschrijvingen naar een spaarrekening tellen mee voor het spaardoel van die rekening.
+- [x] **Weekoverzicht** — zondagavond een melding met de uitgaven van die week tegenover het budget.
+- [x] **Jaaroverzicht** — eind december: grootste uitgaven, meest bezochte winkels, gespaard bedrag, groei van het vermogen.
+- [x] **Contant geld** — geldopnames naar een potje "contant", contante uitgaven ervan aftrekken.
+- [x] **Budget van loon tot loon** — budgetperiode van betaaldag tot betaaldag in plaats van per kalendermaand.
+- [x] **Veilig te besteden** — wat je tot je volgende loon nog kunt uitgeven na vaste lasten en sparen.
+- [x] **Tekortwaarschuwing** — melding als er te weinig op de rekening staat voor komende domiciliëringen.
+- [x] **Labels naast categorieën** — bv. "vakantie 2026", "verbouwing".
+- [x] **Jaarlijkse kosten spreiden** — verzekering, verkeersbelasting per maand opzijzetten.
+- [x] **"Gebruik je dit nog?"** — maandelijkse vraag bij abonnementen waar je weinig mee doet.
 - [x] **Jaarprijs per abonnement** — één cijfer per jaar, bv. "Netflix kost je € 215 per jaar".
-- [ ] **Vergelijking per categorie** — met vorige maand en dezelfde maand vorig jaar.
-- [ ] **Kalender-heatmap** — op welke dagen je het meest uitgeeft.
-- [ ] **Kleine dagelijkse uitgaven per jaar** — koffie, energiedrank, snacks opgeteld.
-- [ ] **Impulsaankopen herkennen** — online aankopen 's avonds laat of in het weekend.
-- [ ] **Persoonlijke inflatie** — uit de prijsevolutie op de bonnetjes.
-- [ ] **Online winkels per maand** — Temu, AliExpress, Amazon, Vinted.
-- [ ] **Kosten van huisdieren** — per jaar: voeding, dierenarts, verzorging.
-- [ ] **Kosten per hobby** — via labels.
-- [ ] **Financiële onafhankelijkheid** — spaarquote en wanneer het vermogen de uitgaven kan dragen.
-- [ ] **Rendement inclusief inleg en dividendkalender** — per belegging.
-- [ ] **Spaarrente per rekening** — netto na roerende voorheffing en vrijstelling.
-- [ ] **Zakgeldplanner** — voor de kindrekening, met spaardoel.
-- [ ] **Voorgeschoten geld** — wie jou nog iets moet en wat je zelf nog moet terugbetalen.
-- [ ] **Terugkerende verrichtingen** — vanzelf aanmaken, ook voor contant geld.
-- [ ] **Regels met acties** — naam hernoemen, label zetten, notitie toevoegen.
-- [ ] **Vaste opsplitsing** — bv. Colruyt altijd 80% voeding en 20% huishouden.
-- [ ] **Widget "veilig te besteden"** — op het startscherm.
-- [ ] **Fietsvergoeding** — woon-werk per maand bijhouden.
-- [ ] **Uitdagingen met reeksen** — geen-uitgavendag, week zonder afhaal.
+- [x] **Vergelijking per categorie** — met vorige maand en dezelfde maand vorig jaar.
+- [x] **Kalender-heatmap** — op welke dagen je het meest uitgeeft.
+- [x] **Kleine dagelijkse uitgaven per jaar** — koffie, energiedrank, snacks opgeteld.
+- [x] **Impulsaankopen herkennen** — online aankopen 's avonds laat of in het weekend.
+- [x] **Persoonlijke inflatie** — uit de prijsevolutie op de bonnetjes.
+- [x] **Online winkels per maand** — Temu, AliExpress, Amazon, Vinted.
+- [x] **Kosten van huisdieren** — per jaar: voeding, dierenarts, verzorging.
+- [x] **Kosten per hobby** — via labels.
+- [x] **Financiële onafhankelijkheid** — spaarquote en wanneer het vermogen de uitgaven kan dragen.
+- [x] **Rendement inclusief inleg en dividendkalender** — per belegging.
+- [x] **Spaarrente per rekening** — netto na roerende voorheffing en vrijstelling.
+- [x] **Zakgeldplanner** — voor de kindrekening, met spaardoel.
+- [x] **Voorgeschoten geld** — wie jou nog iets moet en wat je zelf nog moet terugbetalen.
+- [x] **Terugkerende verrichtingen** — vanzelf aanmaken, ook voor contant geld.
+- [x] **Regels met acties** — naam hernoemen, label zetten, notitie toevoegen.
+- [x] **Vaste opsplitsing** — bv. Colruyt altijd 80% voeding en 20% huishouden.
+- [x] **Widget "veilig te besteden"** — op het startscherm.
+- [x] **Fietsvergoeding** — woon-werk per maand bijhouden.
+- [x] **Uitdagingen met reeksen** — geen-uitgavendag, week zonder afhaal.
 - [x] **Rekenmachine in het bedragveld** — bv. "12,40+3,15" uitrekenen.
-- [ ] **Boodschappenlijst uit bonnetjes** — vaak gekochte producten klaar als lijst.
-- [ ] **Leeggoed-saldo** — betaald en teruggekregen statiegeld.
-- [ ] **Onderhoudsplanner auto en e-bike** — met kosten per beurt.
-- [ ] **Eindafrekening energie voorspellen** — voorschotten tegenover echt verbruik.
+- [x] **Boodschappenlijst uit bonnetjes** — vaak gekochte producten klaar als lijst.
+- [x] **Leeggoed-saldo** — betaald en teruggekregen statiegeld.
+- [x] **Onderhoudsplanner auto en e-bike** — met kosten per beurt.
+- [x] **Eindafrekening energie voorspellen** — voorschotten tegenover echt verbruik.
 - [x] **Loonbrief ontleden** — bruto, netto, inhoudingen en premies per maand.
-- [ ] **Kalender voor extra inkomen** — vakantiegeld, eindejaarspremie, syndicale premie met verwachte datum.
-- [ ] **Maaltijd- en ecocheques** — aparte rekening met saldo en vervaldatum (Pluxee, Edenred).
-- [ ] **Aanslagbiljet bijhouden** — terug te krijgen of bij te betalen, en wanneer.
-- [ ] **Kosten per gezinslid** — via labels.
-- [ ] **Schoolkosten-kalender** — start schooljaar en schoolfacturen.
-- [ ] **Domiciliëringen-overzicht** — alle actieve mandaten met schuldeiser, melding bij een nieuw mandaat.
-- [ ] **Saldo-afstemming** — saldo in de app tegenover dat van de bank, hulp om het verschil te vinden.
-- [ ] **Saldo eind van de maand voorspellen** — per rekening, met geplande betalingen.
-- [ ] **Eenheidsprijs uit de artikelnaam** — bv. "6X1,5L" wordt prijs per liter.
-- [ ] **Pensioenoverzicht** — wettelijk pensioen (mypension.be) en groepsverzekering in het vermogen.
-- [ ] **Spaarbonus** — onder budget gebleven? Voorstel om het verschil te sparen.
-- [ ] **Eigen kleur en icoon per categorie**
-- [ ] **Begunstigde automatisch aanvullen** — uit de mededeling of gestructureerde mededeling van eerdere betalingen.
-- [ ] **Maandafsluiting** — korte checklist: alles ingedeeld, afschriften ingelezen, budget nagekeken.
+- [x] **Kalender voor extra inkomen** — vakantiegeld, eindejaarspremie, syndicale premie met verwachte datum.
+- [x] **Maaltijd- en ecocheques** — aparte rekening met saldo en vervaldatum (Pluxee, Edenred).
+- [x] **Aanslagbiljet bijhouden** — terug te krijgen of bij te betalen, en wanneer.
+- [x] **Kosten per gezinslid** — via labels.
+- [x] **Schoolkosten-kalender** — start schooljaar en schoolfacturen.
+- [x] **Domiciliëringen-overzicht** — alle actieve mandaten met schuldeiser, melding bij een nieuw mandaat.
+- [x] **Saldo-afstemming** — saldo in de app tegenover dat van de bank, hulp om het verschil te vinden.
+- [x] **Saldo eind van de maand voorspellen** — per rekening, met geplande betalingen.
+- [x] **Eenheidsprijs uit de artikelnaam** — bv. "6X1,5L" wordt prijs per liter.
+- [x] **Pensioenoverzicht** — wettelijk pensioen (mypension.be) en groepsverzekering in het vermogen.
+- [x] **Spaarbonus** — onder budget gebleven? Voorstel om het verschil te sparen.
+- [x] **Eigen kleur en icoon per categorie**
+- [x] **Begunstigde automatisch aanvullen** — uit de mededeling of gestructureerde mededeling van eerdere betalingen.
+- [x] **Maandafsluiting** — korte checklist: alles ingedeeld, afschriften ingelezen, budget nagekeken.
