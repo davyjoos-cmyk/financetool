@@ -419,6 +419,24 @@ with sync_playwright() as p:
     pg4.click('#fSave'); pg4.wait_for_timeout(250)
     sv = pg4.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.n==='Gift');return t&&t.x&&t.x['IBAN tegenpartij']})()")
     check('invoerveld rekeningnummer tegenpartij', fv['n'] == 'Gift' and fv['ib'] == 'BE68 5390 0754 7034' and fv['h'].startswith('✓') and sv == 'BE68 5390 0754 7034', str(fv) + str(sv))
+    xd = pg4.evaluate("""()=>{const {S,mark,txTidy}=window.__mf;
+      const a={id:'xd1',d:'2026-12-13',a:-23.4,n:'BETALING MET DEBETKAART NUMMER 4871 04XX XXXX 1234 COLRUYT AALST 12/12 om 14.25 uur VALUTADATUM : 13/12/2026',c:'',src:'imp'};
+      const b={id:'xd2',d:'2026-12-01',a:-750,n:'EUROPESE OVERSCHRIJVING NAAR BE68 5390 0754 7034 JAN PEETERS MEDEDELING : huur december REF. : 1234567890ABC',c:'',src:'imp'};
+      const c={id:'xd3',d:'2026-12-05',a:-60,n:'BETALING MET DEBETKAART NUMMER 4871 04XX XXXX 1234 SHELL 9300 AALST 04/12 om 08.05 uur',c:'',src:'imp'};
+      const e={id:'xd4',d:'2026-12-06',a:-12,n:'Uitstap',c:'',src:'man'};
+      [a,b,c,e].forEach(t=>{S.tx.push(t);txTidy(t)});mark('tx-2026-12');const k=t=>({n:t.n,on:t.on,x:t.x});return[k(a),k(b),k(c),k(e)]}""")
+    A, B, C, E = xd
+    check('kaartbetaling: kaart, plaats, datum en uur apart', A['n'] == 'Colruyt' and A['x'].get('Kaart') == '•••• 1234' and A['x'].get('Plaats') == 'Aalst' and A['x'].get('Datum betaling') == '2026-12-12' and A['x'].get('Tijdstip') == '14:25' and A['x'].get('Valutadatum') == '2026-12-13' and A['x'].get('Soort verrichting') == 'Kaartbetaling', str(A))
+    check('overschrijving: begunstigde, mededeling en referentie apart', B['n'] == 'Jan Peeters' and B['x'].get('Mededeling') == 'huur december' and B['x'].get('Referentie') == '1234567890ABC' and B['x'].get('IBAN tegenpartij') == 'BE68 5390 0754 7034', str(B))
+    check('plaats via postcode', C['x'].get('Plaats') == 'Aalst' and C['n'] == 'Shell', str(C))
+    check('zelf ingevoerde omschrijving blijft', E['n'] == 'Uitstap' and not E['on'], str(E))
+    pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(250)
+    pg4.evaluate("window.__mf.editTx?window.__mf.editTx('xd1'):editTx('xd1')"); pg4.wait_for_timeout(250)
+    pg4.evaluate("document.getElementById('fXe').open=true")
+    fx = pg4.evaluate("({pl:document.querySelector('[data-xe=\"Plaats\"]').value,k:document.querySelector('[data-xe=\"Kaart\"]').value,s:document.getElementById('fXeS').textContent})")
+    pg4.fill('[data-xe="Plaats"]', 'Erembodegem'); pg4.fill('[data-xe="Mededeling"]', 'kerstinkopen'); pg4.click('#fSave'); pg4.wait_for_timeout(250)
+    sx = pg4.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.id==='xd1');return{pl:t.x['Plaats'],m:t.x['Mededeling'],k:t.x['Kaart'],n:t.n}})()")
+    check('gegevens bewerkbaar in het formulier', fx['pl'] == 'Aalst' and fx['k'] == '•••• 1234' and '(' in fx['s'] and sx == {'pl': 'Erembodegem', 'm': 'kerstinkopen', 'k': '•••• 1234', 'n': 'Colruyt'}, str(fx) + str(sx))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
