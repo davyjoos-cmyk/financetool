@@ -349,6 +349,11 @@ with sync_playwright() as p:
     check('loonbrief niet dubbel', pg4.evaluate("window.__mf.S.lb.length") == lbr['n'])
     pg4.click('#lbMon tr[data-lb]'); pg4.wait_for_timeout(200)
     check('loonbrief detail toont alle regels', 'Economische werkloosheid' in pg4.inner_text('#lbDet') and 'Ploegpremie' in pg4.inner_text('#lbEl'))
+    pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(150); pg4.evaluate("document.getElementById('impBox').open=true")
+    n0 = pg4.evaluate("window.__mf.S.lb.length")
+    pg4.set_input_files('#csvFile', os.path.join(FX, 'loonbrief-test.pdf')); pg4.wait_for_timeout(2500)
+    lbp = pg4.evaluate("()=>{const x=window.__mf.S.lb.find(x=>x.wg==='Testbedrijf nv');return x&&{h:location.hash,bruto:x.bruto,net:x.net,fnet:x.fnet,ok:x.ok,l1:x.L[0].a,mc:x.mc.n,tel:x.tel.length,wg:x.wgr.length,iban:x.iban}}")
+    check('loonbrief-pdf rechtstreeks gelezen', lbp and lbp['h'] == '#loon' and lbp['bruto'] == 2508 and lbp['fnet'] == 1428.41 and lbp['ok'] and lbp['l1'] == 2356 and lbp['mc'] == 20 and lbp['tel'] == 1 and lbp['wg'] == 3, str(lbp))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
