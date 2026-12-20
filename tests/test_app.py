@@ -304,6 +304,14 @@ with sync_playwright() as p:
     pg4.wait_for_timeout(300)
     check('bonnetjes: productgroepen herkend', r12['g'] == ['fr','en','di','wa','kt'], str(r12))
     check('bonnetjes-analyse toont groepen en winkels', 'Frisdrank' in pg4.inner_text('#bPG') and 'Colruyt' in pg4.inner_text('#bShop'))
+    one = {"winkel":"TESTWINKEL","datum":"2026-11-03","totaal":7.5,"artikelen":[{"naam":"COCA COLA","bedrag":2.5,"groep":"fr"},{"naam":"KIP","bedrag":5,"groep":"vv"}]}
+    two = {"bonnetjes":[one,{"winkel":"TESTWINKEL2","datum":"2026-11-04","totaal":3,"artikelen":[{"naam":"BANANEN","bedrag":3}]}]}
+    pg4.click('#navAdd'); pg4.wait_for_timeout(150); pg4.click('#fGem'); pg4.wait_for_timeout(100)
+    q = pg4.input_value('#gemQ')
+    pg4.fill('#gemA', json.dumps(two)); pg4.click('#gemGo'); pg4.wait_for_timeout(200)
+    pg4.click('#navAdd'); pg4.wait_for_timeout(150); pg4.click('#fGem'); pg4.fill('#gemA', json.dumps(two)); pg4.click('#gemGo'); pg4.wait_for_timeout(200)
+    tw = pg4.evaluate("window.__mf.S.tx.filter(t=>/^TESTWINKEL/.test(t.n)).map(t=>[t.n,t.a,(t.it||[]).length])")
+    check('bonnetje via Gemini: opdracht en JSON plakken, geen dubbels', 'bonnetjes' in q and sorted(tw) == [['TESTWINKEL', -7.5, 2], ['TESTWINKEL2', -3, 1]], str(tw))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
