@@ -24,7 +24,7 @@ def state(pg):
 def fresh(b):
     pg = b.new_page(viewport={'width': 390, 'height': 844})
     errs = []
-    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('pageerror', lambda e: errs.append(str(e)+' '+str(getattr(e,'stack',''))[:400]))
     pg.add_init_script("window.claude={use:async()=>null}")
     for name, path in LIBS.items():
         pg.route('https://cdnjs.cloudflare.com/ajax/libs/' + name, lambda r, q=None, path=path: r.fulfill(path=path, content_type='application/javascript'))
@@ -368,6 +368,37 @@ with sync_playwright() as p:
     bp = pg4.evaluate("()=>window.__mf.budProp().length")
     pg4.evaluate("location.hash='budget'"); pg4.wait_for_timeout(300)
     check('budgetvoorstel aanwezig', bp > 0 and pg4.locator('#bPropT tr').count() > 1, str(bp))
+    # planner, inzichten en de rest van de to-do
+    u = pg4.evaluate("()=>[window.__mf.unitOf('Coca Cola 6X1,5L'),window.__mf.unitOf('Gouda 500G'),window.__mf.unitOf('Brood'),window.__mf.xTg('vakantie 2026, #Lotte, vakantie 2026')]")
+    check('eenheidsprijs uit artikelnaam en labels', u[0] == {'q': 9, 'u': 'l'} and u[1] == {'q': 0.5, 'u': 'kg'} and u[2] is None and u[3] == ['vakantie 2026', 'Lotte'], str(u))
+    rc = pg4.evaluate("""()=>{const {S,mark,runRec}=window.__mf;const d=new Date();d.setMonth(d.getMonth()-3);d.setDate(1);const from=d.toISOString().slice(0,10);
+      S.pl.push({id:'rq1',k:'rec',n:'Zakgeld test',a:10,f:'m',io:'out',c:'',d:1,from});mark('pl');const a=runRec(),n1=S.tx.filter(t=>t.rec==='rq1').length;runRec();const n2=S.tx.filter(t=>t.rec==='rq1').length;return[n1,n2]}""")
+    check('terugkerende verrichtingen vanzelf toegevoegd, niet dubbel', rc[0] >= 3 and rc[0] == rc[1], str(rc))
+    ra = pg4.evaluate("""()=>{const {S,mark,applyActs}=window.__mf;const c1=S.cats.find(c=>c.n==='Supermarkt').id,c2=S.cats.find(c=>c.n==='Klein huishoudgerief').id;
+      S.rules.push({id:'ru1',k:'superbon',min:'',max:'',c:c1,rn:'Superbon Aalst',tg:'boodschappen',nt:'via regel',s2:c2,p2:20});S.tx.push({id:'rx1',d:'2026-11-10',a:-50,n:'SUPERBON 123',c:c1,src:'imp'});mark('rules','tx-2026-11');applyActs(false);const t=S.tx.find(x=>x.id==='rx1');return{n:t.n,tg:t.tg,nt:t.nt,sp:t.sp&&t.sp.map(s=>s.a)}}""")
+    check('regel met acties: hernoemen, label, notitie, vaste opsplitsing', ra['n'] == 'Superbon Aalst' and ra['tg'] == ['boodschappen'] and ra['nt'] == 'via regel' and ra['sp'] == [40, 10], str(ra))
+    ca = pg4.evaluate("""()=>{const {S,mark,xCash}=window.__mf;S.acc.push({id:'cash1',n:'Contant',t:'Contant',s:0,cs:'2026-01-01',cb0:20});S.tx.push({id:'go1',d:'2026-11-12',a:-50,n:'GELDOPNAME BANCONTACT',c:'',src:'imp'},{id:'cu1',d:'2026-11-13',a:-12,n:'Frituur',c:'',ac:'cash1'});mark('acc','tx-2026-11');const r=xCash();return{c:S.tx.find(t=>t.id==='go1').c,bal:r.bal,s:S.acc.find(a=>a.id==='cash1').s}}""")
+    check('contant geld: opname naar portemonnee, uitgave eraf', ca['c'] == 'tr' and ca['bal'] == 58 and ca['s'] == 58, str(ca))
+    cq = pg4.evaluate("""()=>{const {S,mark,xChq}=window.__mf;const a={id:'mc1',n:'Maaltijdcheques',t:'Maaltijdcheques',s:0};S.acc.push(a);S.lb.push({...JSON.parse(JSON.stringify(S.lb[0])),id:'lbq',per:'2026-11',dt:'2026-11-28',mc:{n:20,w:-21.8,g:138.2}});const q0=xChq(a);S.tx.push({id:'mcx',d:'2026-12-02',a:-35,n:'Colruyt',c:'',ac:'mc1'});mark('acc','lb','tx-2026-12');const q=xChq(a);return{d:Math.round((q0.bal-q.bal)*100)/100,c:q.cr.some(c=>c.exp==='2027-11-28'&&c.v===160),s:S.acc.find(x=>x.id==='mc1').s===q.bal}}""")
+    check('maaltijdcheques: saldo en vervaldatum', cq['d'] == 35 and cq['c'] and cq['s'], str(cq))
+    md = pg4.evaluate("""()=>{const {S,mark,xMand}=window.__mf;const d=new Date();d.setDate(d.getDate()-5);S.tx.push({id:'md1',d:d.toISOString().slice(0,10),a:-42,n:'Domiciliëring Fluvius',c:'',src:'imp',x:{'Mandaat':'TESTMD9','Schuldeiser-ID':'BE12ZZZ0123'}});mark('tx-'+d.toISOString().slice(0,7));return xMand().find(m=>m.m==='TESTMD9')}""")
+    check('nieuwe domiciliëring herkend', md and md['nw'] and md['a'] == 42, str(md)[:200])
+    pg4.evaluate("location.hash='planner'"); pg4.wait_for_timeout(500)
+    pt = pg4.inner_text('#plBody')
+    check('planner toont alle onderdelen', all(s in pt for s in ['Terugkerende verrichtingen', 'Jaarlijkse kosten', 'Extra inkomen', 'Domiciliëringen', 'Contant geld', 'Maaltijd- en ecocheques', 'Voorgeschoten geld', 'Garanties', 'Onderhoud', 'Eindafrekening energie', 'Spaarrente', 'Pensioen', 'Maandafsluiting', 'TESTMD9']), pt[:300])
+    pg4.click('#xAdvAdd'); pg4.wait_for_timeout(200)
+    check('voorgeschoten bedrag toegevoegd', pg4.evaluate("window.__mf.S.pl.filter(x=>x.k==='adv').length") == 1)
+    pg4.evaluate("location.hash='inzichten'"); pg4.wait_for_timeout(500)
+    it = pg4.inner_text('#v-inzichten')
+    check('inzichten en jaaroverzicht', all(s in it for s in ['Vergelijking per categorie', 'Op welke dagen', 'Kleine dagelijkse uitgaven', 'Impulsaankopen', 'huisdieren', 'Per label', 'Financiële onafhankelijkheid', 'Uitdagingen', 'Jaaroverzicht', 'boodschappen']), it[:300])
+    for v in ['overzicht', 'bonnetjes', 'loon', 'beleggingen', 'belasting', 'instellingen', 'doelen']:
+        pg4.evaluate(f"location.hash='{v}'"); pg4.wait_for_timeout(250)
+    check('extra kaarten op bonnetjes, beleggingen en belasting', 'Boodschappenlijst' in pg4.evaluate("document.getElementById('bnX').innerText") and 'Dividendkalender' in pg4.evaluate("document.getElementById('bvX').innerText") and 'Aanslagbiljet' in pg4.evaluate("document.getElementById('txX').innerText"))
+    pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(200)
+    pg4.click('#navAdd'); pg4.wait_for_timeout(200)
+    pg4.fill('#fA', '7,5+2,5'); pg4.fill('#fN', 'Labeltest'); pg4.fill('#fTg', 'vakantie 2026, Lotte'); pg4.click('#fSave'); pg4.wait_for_timeout(250)
+    lt = pg4.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.n==='Labeltest');return t&&{a:t.a,tg:t.tg}})()")
+    check('labels en rekenmachine bij invoer', lt and lt['a'] == -10 and lt['tg'] == ['vakantie 2026', 'Lotte'], str(lt))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
