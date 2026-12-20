@@ -43,7 +43,7 @@ Gepland voor Mijn financiën:
 - [ ] **Leeggoed-saldo** — betaald en teruggekregen statiegeld.
 - [ ] **Onderhoudsplanner auto en e-bike** — met kosten per beurt.
 - [ ] **Eindafrekening energie voorspellen** — voorschotten tegenover echt verbruik.
-- [ ] **Loonbrief ontleden** — bruto, netto, inhoudingen en premies per maand.
+- [x] **Loonbrief ontleden** — bruto, netto, inhoudingen en premies per maand.
 - [ ] **Kalender voor extra inkomen** — vakantiegeld, eindejaarspremie, syndicale premie met verwachte datum.
 - [ ] **Maaltijd- en ecocheques** — aparte rekening met saldo en vervaldatum (Pluxee, Edenred).
 - [ ] **Aanslagbiljet bijhouden** — terug te krijgen of bij te betalen, en wanneer.
