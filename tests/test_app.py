@@ -319,6 +319,14 @@ with sync_playwright() as p:
     if btn: btn.click(); pg4.wait_for_timeout(200)
     left = pg4.evaluate("window.__mf.S.tx.filter(t=>t.id==='dp1'||t.id==='dp2').map(t=>[t.id,t.nt||''])")
     check('dubbel bonnetje gevonden en verwijderd, notitie behouden', dvis and len(left) == 1 and left[0][1] == 'garantie', str(left))
+    r13 = pg4.evaluate('''()=>{const {S,categorize,catName}=window.__mf;const vb=S.cats.find(c=>c.n==='Vakbond'),sf=S.cats.find(c=>c.n==='Steun aan familie');
+      return{vb:!!vb&&vb.p==='ond',sf:!!sf&&sf.p==='gift',c:catName(categorize('DOMICILIERING ABVV METAAL LIDGELD',-18))}}''')
+    check('vakbond en steun aan familie als categorie, ABVV herkend', r13['vb'] and r13['sf'] and r13['c'] == 'Onderwijs en werk › Vakbond', str(r13))
+    pg4.evaluate("()=>{const {S,mark}=window.__mf;S.tx.push({id:'br1',d:'2026-12-02',a:-50,n:'Overschrijving naar BE88 0001 2345 6741',c:'',src:'imp',cp:'BE88 0001 2345 6741'});S.pay.push({id:'pbr',n:'Broer',nr:'BE88 0001 2345 6741',c:''});mark('tx','pay');location.hash='instellingen'}")
+    pg4.wait_for_timeout(300)
+    sf = pg4.evaluate("window.__mf.S.cats.find(c=>c.n==='Steun aan familie').id")
+    pg4.select_option('#L-pay select[data-id="pbr"][data-f="c"]', sf); pg4.wait_for_timeout(200)
+    check('begunstigde-categorie geldt ook voor eerdere overschrijvingen', pg4.evaluate("window.__mf.S.tx.find(t=>t.id==='br1').c") == sf)
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
