@@ -88,6 +88,8 @@ nav .navadd{display:none}
  </ol></div></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheetBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab" aria-hidden="true"></div>
  <div class="sh-top"><h3 id="shT">Nieuwe verrichting</h3><button type="button" class="sh-x" id="shX" aria-label="Sluiten">×</button></div>
+ <div id="gemBox" class="gembox" hidden><p style="margin:8px 0 4px"><b>1.</b> Deel je foto van het bonnetje rechtstreeks met Gemini en plak er deze opdracht bij. Meerdere bonnetjes tegelijk mag.</p><textarea id="gemQ" readonly rows="4" class="gemta"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="gemCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
+ <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p><textarea id="gemA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="gemPaste">Plakken</button><button type="button" class="btn" id="gemGo">Verwerken</button></div><p class="mut" id="gemMsg" style="font-size:14px;margin:0 0 6px"></p></div>
  <div id="shSlot"></div></div></div>
 
 <style>
@@ -224,6 +226,8 @@ body.shareMode #impBox{margin-top:8px}
 .bl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14.5px;padding:6px 0;border-top:1px solid var(--line)}.bl span:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bl small{grid-column:1/-1;color:var(--mut);font-size:12.5px}
 .unc{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,45%);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14.5px}.unc select{min-height:38px;font-size:14px}
 .up{color:var(--pink)}.down{color:var(--sky)}
+.gembox{border:1px solid var(--sky);border-radius:14px;padding:8px 14px;margin:0 0 12px}
+.gemta{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:var(--in,#0e2f52);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
 .form label.chk{display:flex;align-items:center;gap:10px;min-height:44px;grid-column:span 2}
 .chk input{width:22px;min-height:22px;height:22px;accent-color:var(--sky)}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--bg3);color:var(--sky);margin-left:6px;vertical-align:1px}
@@ -245,7 +249,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
  <div class="sh"><div><h2>Verrichtingen</h2><p>Elke uitgave of inkomst die je hier noteert, telt mee in je budget en overzicht. Tik op een regel om ze te wijzigen.</p></div></div>
  <div class="scan" id="scanRow">
   <label class="btn" for="rcCam">Bonnetje scannen</label><input type="file" id="rcCam" accept="image/*" capture="environment" hidden>
-  <label class="btn ghost" for="rcPick">Foto kiezen</label><input type="file" id="rcPick" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+  <label class="btn ghost" for="rcPick">Foto kiezen</label><button type="button" class="btn ghost" id="scanGem">🧾 Via Gemini</button><input type="file" id="rcPick" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
   <span id="rcMsg" class="mut" role="status"></span>
  </div>
  <div id="rcBox" class="rcbox" hidden><a id="rcLink" target="_blank" rel="noopener"><img id="rcImg" alt="Bonnetje"></a><div id="rcInfo"></div></div>
@@ -271,7 +275,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
    <label class="chk"><input type="checkbox" id="fShOn"> Gedeeld met <span class="pn">partner</span></label>
    <div id="fSh" class="form" hidden><label>Betaald door<select id="fShBy"><option value="ik">Ik</option><option value="p" class="pn">Partner</option></select></label><label>Aandeel <span class="pn">partner</span> %<input id="fShP" inputmode="decimal" value="50"></label></div>
   </div>
-  <div class="btns" style="margin:0"><button class="btn" id="fSave">Toevoegen</button><button type="button" class="btn ghost" id="fSaveN">Toevoegen en nog één</button><label class="btn ghost" for="rcCam" id="fScan">📷 Bonnetje</label><button type="button" class="btn ghost" id="fCancel" hidden>Annuleren</button><button type="button" class="btn warn" id="fDel" hidden>Verwijderen</button></div>
+  <div class="btns" style="margin:0"><button class="btn" id="fSave">Toevoegen</button><button type="button" class="btn ghost" id="fSaveN">Toevoegen en nog één</button><label class="btn ghost" for="rcCam" id="fScan">📷 Bonnetje</label><button type="button" class="btn ghost" id="fGem">🧾 Bonnetje via Gemini</button><button type="button" class="btn ghost" id="fCancel" hidden>Annuleren</button><button type="button" class="btn warn" id="fDel" hidden>Verwijderen</button></div>
  </form>
  <datalist id="dlN"></datalist>
  <div class="filters"><input id="qS" type="search" placeholder="Zoeken, ook in notities en details" aria-label="Zoeken"><select id="qC" aria-label="Filter op categorie"></select></div>
@@ -1002,7 +1006,7 @@ function fillCatSel(){const v=$('fC').value;$('fC').innerHTML=catOpts(true).filt
  const q=$('qC').value;$('qC').innerHTML='<option value="*">Alle categorieën</option><option value="#bon">Met bonnetje</option>'+catOpts(true).map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('')+S.acc.filter(a=>S.tx.some(t=>t.ac===a.id)).map(a=>`<option value="@${esc(a.id)}">Rekening: ${esc(a.n)}</option>`).join('');$('qC').value=q||'*';
  const ao=['<option value="">Andere rekening</option>',...S.acc.map(a=>`<option value="${esc(a.id)}">${esc(a.n||TLBL(a.t))}</option>`)].join('');
  ['fF','fT'].forEach(id=>{const o=$(id).value;$(id).innerHTML=ao;$(id).value=o})}
-function resetForm(){editId=null;$('txForm').reset();$('fNt').value='';showX(null);$('fD').value=cur===curPer()?today():per(cur)[0];spRows=[];$('fShP').value=S.cfg.sp||50;$('fSave').textContent='Toevoegen';$('fCancel').hidden=$('fDel').hidden=true;setType('out');$('fC').value=S.cats.find(c=>c.id==='bood')?.id||S.cats[0]?.id||'';$('fAdj').checked=true;clearRc()}
+function resetForm(){editId=null;$('txForm').reset();if($('gemBox'))$('gemBox').hidden=true;$('fNt').value='';showX(null);$('fD').value=cur===curPer()?today():per(cur)[0];spRows=[];$('fShP').value=S.cfg.sp||50;$('fSave').textContent='Toevoegen';$('fCancel').hidden=$('fDel').hidden=true;setType('out');$('fC').value=S.cats.find(c=>c.id==='bood')?.id||S.cats[0]?.id||'';$('fAdj').checked=true;clearRc()}
 function addBal(id,v){const a=S.acc.find(x=>x.id===id);if(!a||!v)return;
  if(a.t==='Crypto'&&a.h&&a.h.length){let e=a.h.find(x=>String(x.c).toUpperCase()==='EUR');if(!e){e={id:uid(),c:'EUR',q:0};a.h.push(e)}e.q=Math.round(((+e.q||0)+v)*100)/100}
  else a.s=Math.round(((+a.s||0)+v)*100)/100}
@@ -1061,25 +1065,19 @@ function attachRc(t){const mine=rc;if(!mine)return;const apply=()=>{if(mine.asse
 function showRcMatch(){const el=$('rcMatchBox');if(!el)return;const m=rcc_on()?rcMatch():null;el.hidden=!m;if(!m){el.innerHTML='';return}
  el.innerHTML=`<p style="margin:6px 0">🧾 Deze betaling staat al in je lijst: <b>${esc(m.n)}</b> · ${esc(dLbl(m.d))} · ${esc(f2(m.a))}</p><div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcLk">Bonnetje aan deze verrichting koppelen</button></div><small class="hint">Zo komt dezelfde betaling niet twee keer in je lijst.</small>`;$('rcLk').onclick=()=>attachRc(m)}
 const rcc_on=()=>!!rc&&!editId;
-async function onReceipt(file){if(!file)return;if($('sheet').hidden){resetForm();openSheet()}clearRc();rc={url:URL.createObjectURL(file),items:[],splits:[]};showRc(rc.url);const mine=rc;
- if(assetsNs){assetsNs.upload(file).then(r=>{mine.asset=r.id;if(mine.onAsset){mine.onAsset();mine.onAsset=null}if(rc===mine){renderRcInfo()}}).catch(()=>{if(rc===mine){rc.assetErr=1;renderRcInfo();if(!$('rcPaste'))$('rcMsg').insertAdjacentHTML('beforeend','<small class="hint" style="display:block">De foto kon niet bewaard worden; de gegevens wel.</small>')}})}
- if(aiMode()==='paste'){renderRcInfo();$('rcMsg').innerHTML='<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcPaste">🤖 Laat Gemini het bonnetje lezen</button></div><small class="hint">Of vul de gegevens hieronder zelf in.</small>';await new Promise(r=>$('rcPaste').onclick=r);if(rc!==mine)return}
- else if(!sampleImg){renderRcInfo();$('rcMsg').textContent='Vul de gegevens zelf in.';return}
- rc.reading=true;renderRcInfo();$('rcMsg').textContent='';
- const cats=S.cats.filter(c=>catG(c.id)!=='spaar').map(c=>`${c.id} = ${catName(c.id)}`).join('\n');
- const prompt=`Je leest een foto van een kassabon of factuur (België/Nederland). Haal de gegevens eruit.
+function rcPrompt(multi){const cats=S.cats.filter(c=>catG(c.id)!=='spaar').map(c=>`${c.id} = ${catName(c.id)}`).join('\n');
+ const one='{"winkel":"naam winkel","datum":"YYYY-MM-DD of leeg","totaal":12.34,"categorie":"id","artikelen":[{"naam":"tekst","aantal":1,"bedrag":1.23,"categorie":"id","groep":"code"}],"opsplitsing":[{"categorie":"id","bedrag":12.34}]}';
+ return`Je ${multi?'krijgt één of meer foto\'s van kassabonnen of facturen':'leest een foto van een kassabon of factuur'} (België/Nederland). Haal de gegevens eruit.
 Categorieën (gebruik alleen deze id's):
 ${cats}
 Vandaag is ${today()}.
-Antwoord met alleen JSON in deze vorm:
-{"winkel":"naam winkel","datum":"YYYY-MM-DD of leeg","totaal":12.34,"categorie":"id","artikelen":[{"naam":"tekst","aantal":1,"bedrag":1.23,"categorie":"id","groep":"code"}],"opsplitsing":[{"categorie":"id","bedrag":12.34}]}
+${multi?`Antwoord met JSON in deze vorm, met één object per bonnetje:\n{"bonnetjes":[${one}]}`:`Antwoord met alleen JSON in deze vorm:\n${one}`}
 - totaal = het betaalde eindbedrag in euro, als positief getal, na kortingen.
 - artikelen: elke regel met prijs (kortingen als negatief bedrag); laat weg als onleesbaar. bedrag = totaal van die regel, aantal = aantal stuks (1 als het er niet staat).
 - groep = productgroep van het artikel, één van: ${PG.map(p=>p[0]+' ('+p[1]+')').join(', ')}.
 - opsplitsing: som per categorie, samen gelijk aan het totaal.
-- Is het geen kassabon, geef dan {"fout":"korte uitleg"}.`;
- try{const j=await askJSON(prompt,{images:[file]});if(rc!==mine)return;rc.reading=false;
-  if(!j||j.fout){rc.err=j?.fout?String(j.fout):'Kon het bonnetje niet lezen.';renderRcInfo();return}
+- Is iets geen kassabon, geef dan {"fout":"korte uitleg"}${multi?' voor dat bonnetje':''}.${multi?'\n\nBELANGRIJK: zet het volledige resultaat in één codeblok dat begint met ```json en eindigt met ```, zodat ik het met de kopieerknop in één keer kan kopiëren. Geen tekst voor of na het codeblok.':''}`}
+function rcApply(j){if(!rc)rc={url:'',items:[],splits:[]};
   const ok=id=>S.cats.some(c=>c.id===id)?id:'';
   rc.items=(Array.isArray(j.artikelen)?j.artikelen:[]).map(i=>({n:String(i.naam||'').slice(0,80),a:+num(String(i.bedrag))||0,c:ok(i.categorie),...(+i.aantal>1?{q:+i.aantal}:{}),...(PG.some(p=>p[0]===i.groep)?{g:i.groep}:{})})).filter(i=>i.n).slice(0,80);
   rc.splits=(Array.isArray(j.opsplitsing)?j.opsplitsing:[]).map(s=>({c:ok(s.categorie),a:Math.round((+num(String(s.bedrag))||0)*100)/100})).filter(s=>s.c&&s.a);
@@ -1090,7 +1088,24 @@ Antwoord met alleen JSON in deze vorm:
   if(rc.shop)$('fN').value=rc.shop;
   const c=ok(j.categorie)||categorize(rc.shop,tot);if(c)$('fC').value=c;
   if(rc.splits.length>1){spRows=rc.splits.map(s=>({...s}));$('fSpOn').checked=true;rSp()}
-  $('rcMsg').textContent='Gelezen — controleer en tik op '+(editId?'Opslaan':'Toevoegen')+'.';renderRcInfo();showRcMatch();
+  $('rcMsg').textContent='Gelezen — controleer en tik op '+(editId?'Opslaan':'Toevoegen')+'.';if(rc.url)renderRcInfo();else $('rcBox').hidden=true;showRcMatch();
+}
+function rcItemsOf(j){const ok=id=>S.cats.some(c=>c.id===id)?id:'';return{ok,items:(Array.isArray(j.artikelen)?j.artikelen:[]).map(i=>({n:String(i.naam||'').slice(0,80),a:+num(String(i.bedrag))||0,c:ok(i.categorie),...(+i.aantal>1?{q:+i.aantal}:{}),...(PG.some(p=>p[0]===i.groep)?{g:i.groep}:{})})).filter(i=>i.n).slice(0,80),splits:(Array.isArray(j.opsplitsing)?j.opsplitsing:[]).map(s=>({c:ok(s.categorie),a:Math.round((+num(String(s.bedrag))||0)*100)/100})).filter(s=>s.c&&s.a)}}
+function rcSave(j){const{ok,items,splits}=rcItemsOf(j);const tot=Math.abs(+num(String(j.totaal))||sum(items,i=>i.a));if(!tot)return'skip';const d=/^\d{4}-\d{2}-\d{2}$/.test(j.datum||'')&&j.datum<=today()?j.datum:today();const shop=String(j.winkel||'Bonnetje').slice(0,80);
+ if(S.tx.some(t=>t.it&&t.it.length&&Math.abs(Math.abs(+t.a)-tot)<0.005&&Math.abs((pd(t.d)-pd(d))/864e5)<=1))return'dup';
+ const m=S.tx.find(t=>!t.r&&!(t.it&&t.it.length)&&t.c!=='tr'&&+t.a<0&&Math.abs(Math.abs(+t.a)-tot)<0.005&&Math.abs((pd(t.d)-pd(d))/864e5)<=3);
+ if(m){m.it=items;if(splits.length>1&&!m.sp&&Math.abs(sum(splits,s=>s.a)-tot)<0.02){m.sp=splits;m.c=splits[0].c}else if(!m.c||m.c==='ov')m.c=ok(j.categorie)||m.c;m.x=mergeX(m.x||{},{'Winkel (bonnetje)':shop});mark('tx-'+m.d.slice(0,7));return'link'}
+ const t={id:uid(),d,a:-tot,n:shop,c:ok(j.categorie)||categorize(shop,-tot)||'',it:items,x:{'Winkel (bonnetje)':shop}};if(splits.length>1&&Math.abs(sum(splits,s=>s.a)-tot)<0.02){t.sp=splits;t.c=splits[0].c}S.tx.push(t);mark('tx-'+d.slice(0,7));return'new'}
+function gemOpen(){const b=$('gemBox');b.hidden=false;$('gemQ').value=rcPrompt(true);$('gemA').value='';$('gemMsg').textContent='';b.scrollIntoView({block:'start'})}
+async function onReceipt(file){if(!file)return;if($('sheet').hidden){resetForm();openSheet()}clearRc();rc={url:URL.createObjectURL(file),items:[],splits:[]};showRc(rc.url);const mine=rc;
+ if(assetsNs){assetsNs.upload(file).then(r=>{mine.asset=r.id;if(mine.onAsset){mine.onAsset();mine.onAsset=null}if(rc===mine){renderRcInfo()}}).catch(()=>{if(rc===mine){rc.assetErr=1;renderRcInfo();if(!$('rcPaste'))$('rcMsg').insertAdjacentHTML('beforeend','<small class="hint" style="display:block">De foto kon niet bewaard worden; de gegevens wel.</small>')}})}
+ if(aiMode()==='paste'){renderRcInfo();$('rcMsg').innerHTML='<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcPaste">🤖 Laat Gemini het bonnetje lezen</button></div><small class="hint">Of vul de gegevens hieronder zelf in.</small>';await new Promise(r=>$('rcPaste').onclick=r);if(rc!==mine)return}
+ else if(!sampleImg){renderRcInfo();$('rcMsg').textContent='Vul de gegevens zelf in.';return}
+ rc.reading=true;renderRcInfo();$('rcMsg').textContent='';
+ const prompt=rcPrompt(false);
+ try{const j=await askJSON(prompt,{images:[file]});if(rc!==mine)return;rc.reading=false;
+  if(!j||j.fout){rc.err=j?.fout?String(j.fout):'Kon het bonnetje niet lezen.';renderRcInfo();return}
+  rcApply(j);
  }catch(e){if(rc!==mine)return;rc.reading=false;rc.err=e?.code==='not_granted'||e?.code==='sampling_disabled'?'Claude mag dit bonnetje niet lezen; vul het zelf in.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':e?.code==='image_rejected'?'Deze foto wordt niet aanvaard; probeer een andere.':'Lezen lukte niet; vul het zelf in of probeer opnieuw.';renderRcInfo()}
 }
 ['rcCam','rcPick'].forEach(id=>$(id).addEventListener('change',e=>{onReceipt(e.target.files[0]);e.target.value=''}));
@@ -1473,7 +1488,7 @@ document.addEventListener('keydown',e=>{const r=e.target.closest?.('[data-tx]');
 $('mPrev').onclick=()=>{cur=addM(cur,-1);if(view==='verrichtingen'&&!editId)$('fD').value='';renderAll()};
 $('mNext').onclick=()=>{cur=addM(cur,1);if(view==='verrichtingen'&&!editId)$('fD').value='';renderAll()};
 let keepOpen=false,catTouched=false;
-function openSheet(edit){const sh=$('sheet');$('shT').textContent=edit?'Verrichting wijzigen':'Nieuwe verrichting';$('fSaveN').hidden=!!edit;$('fScan').hidden=!!edit;
+function openSheet(edit){const sh=$('sheet');$('shT').textContent=edit?'Verrichting wijzigen':'Nieuwe verrichting';$('fSaveN').hidden=!!edit;$('fScan').hidden=!!edit;$('fGem').hidden=false;
  if(!edit){$('fAc').value=$('fAc').value||S.cfg.lac2||'';catTouched=false}renderQ();
  if(sh.hidden){sh.hidden=false;document.body.classList.add('sheet-open');try{history.pushState({sh:1},'')}catch(e){}}
  setTimeout(()=>{edit?$('shT').focus?.():$('fA').focus()},60)}
@@ -1483,6 +1498,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)
 $('sheetBg').onclick=()=>{resetForm();closeSheet()};$('shX').onclick=()=>{resetForm();closeSheet()};
 const newTx=()=>{resetForm();openSheet()};
 $('fab').onclick=newTx;$('navAdd').onclick=newTx;
+$('fGem').onclick=()=>gemOpen();$('scanGem').onclick=()=>{resetForm();openSheet();gemOpen()};
+$('gemCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('gemQ').value);ok=true}catch(e){$('gemQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je foto met Gemini en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
+$('gemPaste').onclick=async()=>{try{$('gemA').value=await navigator.clipboard.readText()}catch(e){toast('Houd je vinger in het vak en kies Plakken');$('gemA').focus()}};
+$('gemGo').onclick=()=>{let j;try{j=pJSON($('gemA').value)}catch(e){$('gemMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit Gemini in zijn geheel.';return}
+ const L=Array.isArray(j)?j:Array.isArray(j.bonnetjes)?j.bonnetjes:[j];const ok=L.filter(b=>b&&!b.fout);if(!ok.length){$('gemMsg').textContent=(L[0]&&L[0].fout)?'Gemini: '+L[0].fout:'Geen bonnetje gevonden in dit antwoord.';return}
+ if(ok.length===1&&!editId){$('gemBox').hidden=true;clearRc();rc={url:'',items:[],splits:[]};rcApply(ok[0]);return}
+ if(ok.length===1&&editId){rc=rc||{url:'',items:[],splits:[]};rcApply(ok[0]);$('gemBox').hidden=true;return}
+ const r={new:0,link:0,skip:0,dup:0};ok.forEach(b=>r[rcSave(b)]++);$('gemBox').hidden=true;resetForm();closeSheet();R[view]();toast(`${ok.length} bonnetjes verwerkt: ${r.new} nieuw, ${r.link} gekoppeld aan een bestaande betaling${r.dup?`, ${r.dup} stond${r.dup===1?'':'en'} er al`:''}${r.skip?`, ${r.skip} zonder bedrag overgeslagen`:''}`)};
 $('fSaveN').onclick=()=>{keepOpen=true;$('txForm').requestSubmit($('fSave'))};
 function renderQ(){if(!$('fAc').options.length||$('fAc').dataset.v!==String(S.acc.length)){const v=$('fAc').value;$('fAc').innerHTML=accOpts(v,{none:'— geen —'});$('fAc').dataset.v=String(S.acc.length)}
  $('lAc').hidden=txT==='tr';const td=today(),yd=ymd(new Date(Date.now()-864e5));$('qDate').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',$('fD').value===(b.dataset.qd==='0'?td:yd)));
@@ -2320,7 +2343,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 $('monLbl').textContent=perLbl(cur);
 $('shSlot').append($('rcMsg'),$('rcBox'),$('txForm'));$('rcMsg').style.display='block';$('rcMsg').style.margin='0 0 8px';$('shT').tabIndex=-1;
 fixTpl();linkTr();migCats();resetForm();applyPn();show();
-window.__mf={pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }
