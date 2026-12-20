@@ -1029,8 +1029,8 @@ function showRcMatch(){const el=$('rcMatchBox');if(!el)return;const m=rcc_on()?r
  el.innerHTML=`<p style="margin:6px 0">🧾 Deze betaling staat al in je lijst: <b>${esc(m.n)}</b> · ${esc(dLbl(m.d))} · ${esc(f2(m.a))}</p><div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcLk">Bonnetje aan deze verrichting koppelen</button></div><small class="hint">Zo komt dezelfde betaling niet twee keer in je lijst.</small>`;$('rcLk').onclick=()=>attachRc(m)}
 const rcc_on=()=>!!rc&&!editId;
 async function onReceipt(file){if(!file)return;if($('sheet').hidden){resetForm();openSheet()}clearRc();rc={url:URL.createObjectURL(file),items:[],splits:[]};showRc(rc.url);const mine=rc;
- if(assetsNs){assetsNs.upload(file).then(r=>{mine.asset=r.id;if(mine.onAsset){mine.onAsset();mine.onAsset=null}if(rc===mine){renderRcInfo()}}).catch(()=>{if(rc===mine){rc.assetErr=1;$('rcMsg').textContent='Foto opslaan mislukt'}})}
- if(aiMode()==='paste'){renderRcInfo();$('rcMsg').innerHTML='Vul de gegevens zelf in, of <button type="button" class="lnk" id="rcPaste">laat je AI-app het bonnetje lezen</button>.';await new Promise(r=>$('rcPaste').onclick=r);if(rc!==mine)return}
+ if(assetsNs){assetsNs.upload(file).then(r=>{mine.asset=r.id;if(mine.onAsset){mine.onAsset();mine.onAsset=null}if(rc===mine){renderRcInfo()}}).catch(()=>{if(rc===mine){rc.assetErr=1;renderRcInfo();if(!$('rcPaste'))$('rcMsg').insertAdjacentHTML('beforeend','<small class="hint" style="display:block">De foto kon niet bewaard worden; de gegevens wel.</small>')}})}
+ if(aiMode()==='paste'){renderRcInfo();$('rcMsg').innerHTML='<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcPaste">🤖 Laat Gemini het bonnetje lezen</button></div><small class="hint">Of vul de gegevens hieronder zelf in.</small>';await new Promise(r=>$('rcPaste').onclick=r);if(rc!==mine)return}
  else if(!sampleImg){renderRcInfo();$('rcMsg').textContent='Vul de gegevens zelf in.';return}
  rc.reading=true;renderRcInfo();$('rcMsg').textContent='';
  const cats=S.cats.filter(c=>catG(c.id)!=='spaar').map(c=>`${c.id} = ${catName(c.id)}`).join('\n');
@@ -2210,7 +2210,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 
 /* ---------- start ---------- */
 $('monLbl').textContent=perLbl(cur);
-$('shSlot').append($('rcBox'),$('txForm'));$('shT').tabIndex=-1;
+$('shSlot').append($('rcMsg'),$('rcBox'),$('txForm'));$('rcMsg').style.display='block';$('rcMsg').style.margin='0 0 8px';$('shT').tabIndex=-1;
 fixTpl();linkTr();migCats();resetForm();applyPn();show();
 window.__mf={routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
