@@ -354,6 +354,20 @@ with sync_playwright() as p:
     pg4.set_input_files('#csvFile', os.path.join(FX, 'loonbrief-test.pdf')); pg4.wait_for_timeout(2500)
     lbp = pg4.evaluate("()=>{const x=window.__mf.S.lb.find(x=>x.wg==='Testbedrijf nv');return x&&{h:location.hash,bruto:x.bruto,net:x.net,fnet:x.fnet,ok:x.ok,l1:x.L[0].a,mc:x.mc.n,tel:x.tel.length,wg:x.wgr.length,iban:x.iban}}")
     check('loonbrief-pdf rechtstreeks gelezen', lbp and lbp['h'] == '#loon' and lbp['bruto'] == 2508 and lbp['fnet'] == 1428.41 and lbp['ok'] and lbp['l1'] == 2356 and lbp['mc'] == 20 and lbp['tel'] == 1 and lbp['wg'] == 3, str(lbp))
+    # rekenmachine, prijsstijging, budgetvoorstel, jaarprijs
+    cr = pg4.evaluate("()=>{const c=window.__mf.calc;return [c('12,40+3,15'),c('3x4,5'),c('(10+5)/2'),c('12,40'),c('abc+1'),c('1.250,50-50,50')]}")
+    check('rekenmachine in bedragveld', cr == [15.55, 13.5, 7.5, None, None, 1200], str(cr))
+    pr = pg4.evaluate("""()=>{const {S,mark}=window.__mf;const d=k=>{const x=new Date();x.setDate(5);x.setMonth(x.getMonth()-k);return x.toISOString().slice(0,10)};
+      [5,4,3,2,1].forEach((k,i)=>S.tx.push({id:'pr'+k,d:d(k),a:k===1?-14.99:-12.99,n:'Streamflix abonnement',c:'',src:'imp'}));S.sub.push({id:'sf1',n:'Streamflix',a:12.99,f:'m',d:5});mark('tx');mark('sub');
+      return window.__mf.priceRises().find(r=>/streamflix/i.test(r.name))}""")
+    check('prijsstijging gevonden', pr and abs(pr['diff'] - 2) < 0.01 and pr['per'] == 'maand' and abs(pr['yr'] - 24) < 0.01, str(pr))
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(300)
+    check('kaart Duurder geworden op overzicht', 'Streamflix' in pg4.inner_text('#oRise'), pg4.inner_text('#oRise')[:200])
+    pg4.click('#oRise [data-pru]'); pg4.wait_for_timeout(150)
+    check('abonnementsbedrag aangepast', pg4.evaluate("window.__mf.S.sub.find(s=>s.id==='sf1').a") == 14.99 and pg4.evaluate("document.getElementById('oRise').hidden"))
+    bp = pg4.evaluate("()=>window.__mf.budProp().length")
+    pg4.evaluate("location.hash='budget'"); pg4.wait_for_timeout(300)
+    check('budgetvoorstel aanwezig', bp > 0 and pg4.locator('#bPropT tr').count() > 1, str(bp))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
