@@ -472,6 +472,14 @@ with sync_playwright() as p:
     pg4.fill('#payQ', '')
     ej = pg4.evaluate("()=>{const o=window.__mf.parsePayslip(['Testbedrijf nv Loonbrief','Periode - 31/12/2026','Opgesteld op 15/12/2026','Berekening','Eindejaarspremie 3 194,69','Totaal Brutoloon 3 194,69','Totaal Netto 1 577,09','Totaal Finaal netto 1 577,09']);return{tot:o.periode_tot,van:o.periode_van,s:o.soort,m:window.__mf.mLbl(''),d:window.__mf.dLbl('')}}")
     check('eindejaarspremie zonder begindatum, geen 1900', ej['tot'] == '2026-12-31' and ej['s'] == 'eindejaarspremie' and ej['m'] == '' and ej['d'] == '', str(ej))
+    dk = pg4.evaluate("""()=>{const m=window.__mf;
+      const tax=['FOD Financiën','Gent, 15 oktober 2026','Dit is uw aanslagbiljet in de personenbelasting en de','Door u te betalen:','aanvullende belastingen voor uw inkomsten van 2025','(aanslagjaar 2026).','€ 1.234,56','Betaal vóór:','Wacht niet 15.12.2026','Op het rekeningnummer:','BE42 6792 0000 0054','Gestructureerde mededeling:','***101/2345/67876***'];
+      const rf=['Overzicht terugbetaling CM-diensten en -voordelen','U kreeg 40 euro op rekeningnummer BE68 5390 0754 7034 op 9 oktober 2026 voor onderstaande','Voordeel Prestatiedatum Aangerekend Terugbetal','Bril (zonder vergoeding 29-09-2026 1328,00 EUR 40,00 EUR','ziekteverzekering)','Totaal terugbetalingen 40,00 EUR'];
+      const zp=['datum','09.03.2026','Betaal uw zorgpremie voor de Vlaamse sociale bescherming','U bent aangesloten bij de Vlaamse Zorgkas.','Zorgpremie 2026 Uiterste betaaldatum Gestructureerde mededeling Rekeningnummer','100 euro 30 april 2026 +++150/6405/44201+++ BE44 0910 1251 4645'];
+      const tl=['Aanrekening september 2026','Datum: 24/09/2026','Te betalen € 141,97','Het openstaande saldo wordt op 06/10/2026 via domiciliëring van uw rekening opgevraagd.','Te betalen bedrag: € 141,97','Gestructureerde mededeling: +++314/4252/83566+++','Telenet BV | IBAN BE11 4050 5046 1148'];
+      const t=m.parseTaxBill(tax),r=m.parseRefund(rf),z=m.parseInvoice(zp),l=m.parseInvoice(tl);
+      return{k:[m.docKind(tax),m.docKind(rf),m.docKind(zp),m.docKind(tl)],t:[t.a,t.aj,t.due,t.ogm],r:[r.a,r.d,r.chg,r.lev],z:[z.lev,z.a,z.due,z.d,z.ogm],l:[z.dom,l.lev,l.a,l.due,l.dom]}}""")
+    check('documenten herkend: aanslagbiljet, terugbetaling, zorgpremie, aanrekening', dk['k'] == ['tax', 'rfd', 'inv', 'inv'] and dk['t'] == [-1234.56, '2026', '2026-12-15', '+++101/2345/67876+++'] and dk['r'] == [40, '2026-10-09', 1328, 'CM'] and dk['z'] == ['Vlaamse Zorgkas', 100, '2026-04-30', '2026-03-09', '+++150/6405/44201+++'] and dk['l'] == [False, 'Telenet', 141.97, '2026-10-06', True], str(dk))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
