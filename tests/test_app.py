@@ -480,6 +480,10 @@ with sync_playwright() as p:
       const t=m.parseTaxBill(tax),r=m.parseRefund(rf),z=m.parseInvoice(zp),l=m.parseInvoice(tl);
       return{k:[m.docKind(tax),m.docKind(rf),m.docKind(zp),m.docKind(tl)],t:[t.a,t.aj,t.due,t.ogm],r:[r.a,r.d,r.chg,r.lev],z:[z.lev,z.a,z.due,z.d,z.ogm],l:[z.dom,l.lev,l.a,l.due,l.dom]}}""")
     check('documenten herkend: aanslagbiljet, terugbetaling, zorgpremie, aanrekening', dk['k'] == ['tax', 'rfd', 'inv', 'inv'] and dk['t'] == [-1234.56, '2026', '2026-12-15', '+++101/2345/67876+++'] and dk['r'] == [40, '2026-10-09', 1328, 'CM'] and dk['z'] == ['Vlaamse Zorgkas', 100, '2026-04-30', '2026-03-09', '+++150/6405/44201+++'] and dk['l'] == [False, 'Telenet', 141.97, '2026-10-06', True], str(dk))
+    sb = pg4.evaluate("""()=>{const m=window.__mf,S=m.S;S.sub=S.sub.filter(s=>!/fictel/i.test(s.n));S.sub.push({id:'ft1',n:'Fictel internet',a:60,f:'m',nx:'2026-12-10'});
+      const L=['Fictel BV','Aanrekening november 2026','Datum: 24/11/2026','Te betalen € 75,50','Het openstaande saldo wordt op 06/12/2026 via domiciliëring van uw rekening opgevraagd.','Te betalen bedrag: € 75,50','Gestructureerde mededeling: +++111/2222/33394+++','Detailbijlage','Totaal internet - v123456 € 60,0000','Totaal mobiele diensten - 0470000000 € 15,5000','Totaal mobiele diensten - 0470000001 € 0,0000'];
+      const o=m.parseInvoice(L);o.lev='Fictel';const r=m.invSave(o,'pdf');const s=S.sub.find(x=>x.id==='ft1');return{items:o.items.length,a:s.a,det:s.det.map(d=>d.a),up:r.inv.subUp&&r.inv.subUp.old}}""")
+    check('abonnement bijgewerkt vanuit factuur met diensten', sb == {'items': 3, 'a': 75.5, 'det': [60, 15.5], 'up': 60}, str(sb))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
