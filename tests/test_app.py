@@ -73,6 +73,9 @@ with sync_playwright() as p:
     check('BNP-pdf: 5 verrichtingen', '5 verrichtingen gevonden' in msg, msg)
     check('BNP-pdf: loon +2.780', '2.780,00' in pv and 'Inkomen' in pv, pv[:300])
     check('BNP-pdf: kaartruis weg', 'COLRUYT AALST' in pv and 'DEBETKAART' not in pv, pv[:300])
+    pgx, _ = fresh(b); tx_import(pgx, 'bnp-afschrift.pdf'); pgx.click('#impGo'); pgx.wait_for_timeout(500)
+    nms = pgx.evaluate("window.__mf.S.tx.filter(t=>t.bt).map(t=>window.__mf.titleOf(t))"); pgx.close()
+    check('na import: namen zonder volgnummer of bedrag', nms and not any(re.search(r'\d+,\d{2}|^0\d{3} ', n) for n in nms), str(nms))
 
     msg, pv = tx_import(pg, 'keytrade-test.pdf')
     check('Keytrade-pdf: 3 verrichtingen (bedragen zonder of met 1 decimaal)', '3 verrichtingen gevonden' in msg, msg)
@@ -80,6 +83,18 @@ with sync_playwright() as p:
     check('Keytrade-pdf: bedragen 25, 7,50 en 250', '25,00' in pvn and '7,50' in pvn and '250,00' in pvn, pvn[:400])
     check('Keytrade-pdf: geen voettekst of herhaald bedrag in omschrijving', 'garantie' not in pvn.lower() and '(- 7,5' not in pvn, pvn[:500])
     check('Keytrade-pdf: saldo en uittrekselnummer gelezen', pg.evaluate("(()=>{const m=window.__mf;return m.stmtNrs(['Jaar: 2026 - Nummer: 9 - Datum: 01/10/2026'])[0].nr===9&&m.stmtMeta(['Vorige saldo : 100 EUR','Nieuw saldo op 01/10/2026 : 317,5 EUR']).b1===317.5})()"))
+    pg.click('#impCancel'); pg.wait_for_timeout(150)
+
+    msg, pv = tx_import(pg, 'keytrade-lang.pdf')
+    check('Keytrade 2 pagina\'s: 8 verrichtingen, ook 1000 zonder punt, saldo sluit aan', '8 verrichtingen gevonden' in msg and 'alle verrichtingen gevonden' in msg, msg)
+    pvn = pv.replace('\xa0', ' ')
+    (pg.locator('#impAll').count() and pg.click('#impAll')); pg.wait_for_timeout(200); pvn = pg.inner_text('#impPv').replace('\xa0', ' ')
+    check('Keytrade 2 pagina\'s: 1.000 en 1.234,50 en negatief saldo', '1.000,00' in pvn and '1.234,50' in pvn and 'garantie' not in pvn.lower(), pvn[-900:])
+    kc = pg.evaluate("(()=>{const pv=document.getElementById('impPv').innerText;return pv})()")
+    check('Keytrade: overschrijving naar eigen naam en KeyPlan = overboeking', kc.count('Overboeking') >= 2, kc[-900:])
+    lg = pg.evaluate("""(()=>{const m=window.__mf;const d=m.detailsOf('Overschrijving van Testbedrijf NV BE04001883452131 Loon augustus 2026');const d2=m.detailsOf('Europese domiciliëring Fictel NV Mandaat FT-0001 Schuldeiser BE12ZZZ0123456789 Factuur 2026');
+      return{ib:d['IBAN tegenpartij'],tp:d['Tegenpartij'],sid:d2['Schuldeiser-ID'],noib:!d2['IBAN tegenpartij'],acc:m.ibanOk('BE04001883452131')&&!m.ibanOk('BE0400188345213')}})()""")
+    check('IBAN zonder spaties gevolgd door woord, tegenpartij voor IBAN, schuldeiser-ID geen IBAN', lg['ib'] == 'BE04 0018 8345 2131' and lg['tp'] == 'Testbedrijf NV' and lg['sid'] == 'BE12ZZZ0123456789' and lg['noib'] and lg['acc'], str(lg))
     pg.click('#impCancel'); pg.wait_for_timeout(150)
 
     msg, pv = tx_import(pg, 'revolut.pdf')
@@ -660,6 +675,10 @@ with sync_playwright() as p:
     pg.evaluate("location.hash='belasting'"); pg.wait_for_timeout(300)
     k = pg.inner_text('#txK')
     check('belasting: dividend 21 (16 Keytrade + 5 BUX)', '€ 21' in k.replace('\xa0', ' '), k)
+    ts = pg.evaluate("""(()=>{const m=window.__mf,S=m.S;S.acc.push({id:'tsZ',n:'Z',t:'Zichtrekening',s:0},{id:'tsS',n:'S',t:'Spaarrekening',s:0});
+      S.tx.push({id:'ts1',d:'2025-03-10',a:-200,n:'Naar spaar',c:'tr',fr:'tsZ',to:'tsS',ac:'tsZ',pr:'ts2'},{id:'ts2',d:'2025-03-10',a:200,n:'Van zicht',c:'tr',fr:'tsZ',to:'tsS',ac:'tsS',pr:'ts1'},{id:'ts3',d:'2025-03-20',a:-50,n:'Terug',c:'tr',fr:'tsS',to:'tsZ',ac:'tsS'});
+      const st=m.monthStats('2025-03');return [st.trs,st.sav]})()""")
+    check('overboekingen naar spaarrekening tellen als gespaard (zonder dubbel tellen)', ts[0] == 150 and ts[1] >= 150, str(ts))
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
