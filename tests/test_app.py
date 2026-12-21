@@ -550,6 +550,22 @@ with sync_playwright() as p:
     pg4.evaluate("()=>{const b=[...document.querySelectorAll('[data-cdd]')].find(b=>/bakkerij/i.test(b.closest('.gap').innerText));b.click()}"); pg4.wait_for_timeout(300)
     left = pg4.evaluate("window.__mf.S.tx.filter(t=>t.id==='cd1'||t.id==='cd2').length")
     check('opschonen: samenvoegen van namen en dubbel verwijderen werkt', len(same) == 1 and left == 1, str(same) + ' ' + str(left))
+    c2 = pg4.evaluate("""()=>{const m=window.__mf,S=m.S;const d=k=>{const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)};
+      S.pay.push({id:'pnr1',n:'Kapper Fictief',c:''});S.tx.push({id:'pt1',d:d(30),a:-25,n:'Kapper Fictief',c:'',src:'imp',x:{'IBAN tegenpartij':'BE04 0018 8345 2131'}});
+      S.rules.push({id:'rz1',k:'zzzonbestaand',min:'',max:'',c:S.cats.find(c=>c.n==='Supermarkt').id},{id:'rz2',k:'fictomarkt',min:'',max:'',c:S.cats.find(c=>c.n==='Supermarkt').id},{id:'rz3',k:'fictomarkt',min:'',max:'',c:S.cats.find(c=>c.n==='Drank').id});
+      S.tx.push({id:'sp1',d:d(12),a:-50,n:'Splitsing',c:'bood',src:'man',sp:[{c:'bood',a:30},{c:'huis',a:15}]});
+      S.tx.push({id:'rl1',d:d(20),a:-14.2,n:'Bonnetje Fictief',c:'',src:'man',it:[{n:'Brood',a:14.2}]},{id:'rl2',d:d(19),a:-14.2,n:'BETALING FICTIEF',c:'',src:'imp',ac:S.acc[0].id});
+      m.mark('tx','pay','rules');return{pn:m.clPayNr().some(x=>x.p.id==='pnr1'&&x.ib==='BE04 0018 8345 2131'),r0:m.clRules().some(x=>x.r.id==='rz1'),r2:m.clRules().some(x=>x.r2&&(x.r.id==='rz2'||x.r2.id==='rz2')),sp:m.clSplits().some(x=>x.t.id==='sp1'&&x.d===5),rc:m.clRcLoose().some(x=>x.t.id==='rl1'&&x.m&&x.m.id==='rl2')}}""")
+    check('opschonen deel 2: rekeningnummers, regels, opsplitsingen, bonnetjes', all(c2.values()), str(c2))
+    cm = pg4.evaluate("()=>{const m=window.__mf,S=m.S;const a=S.cats.find(c=>c.n==='Drank'),b=S.cats.find(c=>c.n==='Supermarkt');S.tx.push({id:'cm1',d:'2026-12-02',a:-3,n:'Cola',c:a.id,src:'man'});const n=m.clCatMerge(a.id,b.id);return{n:n>0,gone:!S.cats.some(c=>c.id===a.id),moved:S.tx.find(t=>t.id==='cm1').c===b.id,rule:!S.rules.some(r=>r.c===a.id)}}")
+    check('categorieën samenvoegen', all(cm.values()), str(cm))
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(300)
+    pg4.evaluate("location.hash='opschonen'"); pg4.wait_for_timeout(600)
+    pg4.evaluate("()=>{const b=[...document.querySelectorAll('[data-crl]')].find(b=>/fictief/i.test(b.closest('.gap').innerText));b.click()}"); pg4.wait_for_timeout(300)
+    lk = pg4.evaluate("(()=>{const S=window.__mf.S;const k=S.tx.find(t=>t.id==='rl2');return{drop:!S.tx.some(t=>t.id==='rl1'),it:!!(k.it&&k.it.length)}})()")
+    pg4.evaluate("()=>{const b=[...document.querySelectorAll('[data-csp]')].find(b=>b.dataset.w==='p'&&/splitsing/i.test(b.closest('.gap').innerText));b.click()}"); pg4.wait_for_timeout(300)
+    spf = pg4.evaluate("window.__mf.S.tx.find(t=>t.id==='sp1').sp.map(s=>s.a)")
+    check('bonnetje koppelen en opsplitsing herstellen via Opschonen', lk == {'drop': True, 'it': True} and abs(sum(spf) - 50) < 0.001, str(lk) + str(spf))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
