@@ -58,3 +58,13 @@ Gepland voor Mijn financiën:
 - [x] **Eigen kleur en icoon per categorie**
 - [x] **Begunstigde automatisch aanvullen** — uit de mededeling of gestructureerde mededeling van eerdere betalingen.
 - [x] **Maandafsluiting** — korte checklist: alles ingedeeld, afschriften ingelezen, budget nagekeken.
+
+## Ronde 21 december 2026
+- [ ] Kalenderweergave met alle betalingen, facturen en inkomsten per dag
+- [ ] Waarschuwing als een categorie halverwege de maand al op 80% van het budget zit
+- [ ] Kostprijs per kilometer van auto en e-bike
+- [ ] Vergelijking met het gemiddelde Belgische gezin (cijfers Statbel)
+- [ ] Prijsevolutie van vaste boodschappen per winkel, in een grafiek
+- [ ] Kalender met belangrijke data: aanslagbiljet, onroerende voorheffing, verkeersbelasting
+- [ ] Attesten van ziekenfonds en giften bundelen per jaar, voor de belastingaangifte
+- [ ] BTC-aankopen op Revolut X automatisch bijhouden, met gemiddelde aankoopprijs
