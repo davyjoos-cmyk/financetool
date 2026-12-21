@@ -506,7 +506,11 @@ with sync_playwright() as p:
                 break
         oc = pg4.evaluate("({a:document.getElementById('fA').value,n:document.getElementById('fN').value,d:document.getElementById('fD').value,m:document.getElementById('rcMsg').innerText})")
         check('bonnetje-foto gelezen op het toestel zonder Gemini', oc['a'].replace('.', ',') == '6,84' and oc['d'] == '2026-12-14' and '✓' in oc['m'], str(oc))
-        pg4.evaluate("closeSheet&&closeSheet()")
+        pg4.click('#fSave'); pg4.wait_for_timeout(400)
+        pg4.set_input_files('#rcPick', os.path.join(FX, 'bonnetje-test.png')); pg4.wait_for_timeout(1500)
+        dup = pg4.inner_text('#rcMatchBox')
+        check('zelfde bonnetje niet opnieuw toevoegen', 'staat al in je lijst' in dup, dup[:200])
+        if pg4.locator('#rcHashX').count(): pg4.click('#rcHashX'); pg4.wait_for_timeout(200)
     lo = pg4.evaluate("()=>{const m=window.__mf;const ls=m.S.cats.find(c=>c.n==='Loterij en kansspelen');return{ok:!!ls,p:ls&&m.S.cats.find(c=>c.id===ls.p).n,a:m.categorize('NATIONALE LOTERIJ BRUSSEL',-10)===ls.id,b:m.categorize('Euromillions online',-5)===ls.id,c:m.categorize('Colruyt Aalst',-30)!==ls.id}}")
     check('categorie Loterij en kansspelen', lo == {'ok': True, 'p': 'Vrije tijd en uit eten', 'a': True, 'b': True, 'c': True}, str(lo))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
