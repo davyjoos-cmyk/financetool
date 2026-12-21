@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta charset="utf-8">
-<script src="shim.js"></script>
+<meta charset="utf-8"><script src="shim.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mijn financiën</title>
 <meta name="claude:search" content="Uitgebreide persoonlijke financiële app op één pagina: verrichtingen bijhouden en bankafschriften importeren als CSV, maandbudget per categorie, abonnementen met volgende betaaldatum, spaar- en beleggingsdoelen, schulden met aflossingsplan, vermogen per rekening met verloop, en een groeiprognose. Donkerblauwe interface met lichtblauwe en roze accenten, grafieken en balken, werkt op gsm. Ook wel huishoudboekje, budgetplanner of vermogenstracker.">
@@ -2164,7 +2163,8 @@ function findDate(l){let m=l.match(P_DT);if(m)return{i:m.index,p:[m[1],m[2],m[3]
  m=l.match(/(?:^|\s)(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i);if(m)return{i:m.index,p:[m[2],MON[m[1].toLowerCase().slice(0,3)],m[3]]};return null}
 function amtVal(m){const raw=m[1].replace(/[\s€\u202f\u00a0]/g,''),sg=(m[2]||'').trim();const v=+num(raw.replace(/^[+-]+/,''));return{v,neg:raw.startsWith('-')||sg==='-',pos:raw.startsWith('+')||sg==='+'}}
 const P_IN=/storting|overschrijving van|ontvangen|terugbetaling|loon|wedde|groeipakket|kinderbijslag|rente|intrest|creditering|in uw voordeel|top-?up|opwaardering|payment from|betaling van|geld toegevoegd|money added|refund/i;
-function parsePdf(lines){const all=lines.join(' ');const ys={};(all.match(/\b20\d\d\b/g)||[]).forEach(y=>ys[y]=(ys[y]||0)+1);const yr=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(new Date().getFullYear());
+function amtNorm(l){if(typeof l!=='string'||l==='<<pagina>>')return l;return l.replace(/(^|\s)([+-])\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(EUR|€)\s*$/i,(m,b,s,i,d,c)=>`${b}${s} ${i},${(d||'').padEnd(2,'0')} ${c.toUpperCase()}`).replace(/(:\s*)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d))?\s*(EUR|€)\s*$/i,(m,b,i,d,c)=>`${b}${i},${(d||'').padEnd(2,'0')} ${c.toUpperCase()}`)}
+function parsePdf(lines){lines=lines.map(amtNorm);const all=lines.join(' ');const ys={};(all.match(/\b20\d\d\b/g)||[]).forEach(y=>ys[y]=(ys[y]||0)+1);const yr=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(new Date().getFullYear());
  const skip=/saldo|balance|pagina|page \d|blz\.|uittreksel|statement|rekeningnummer|totaal|total|overzicht|^iban|^bic|vorige|nieuwe stand/i;const tx=[];let cur=null,amb=0,prevBal=null;
  for(const l of lines){if(l==='<<pagina>>'){cur=null;continue}
   const m1=l.match(P_AMT),dt=findDate(l);
@@ -2177,19 +2177,21 @@ function parsePdf(lines){const all=lines.join(' ');const ys={};(all.match(/\b20\
    if(!neg&&!pos&&bal!=null&&prevBal!=null&&Math.abs(Math.abs(bal-prevBal)-a.v)<0.011){neg=bal<prevBal;pos=!neg}
    if(!neg&&!pos){amb++;neg=!P_IN.test(n)}
    if(bal!=null)prevBal=bal;
-   cur={d,a:neg?-a.v:a.v,n,x:0,s:neg||pos,raw:l.replace(/\s+/g,' ').trim(),bal};tx.push(cur);continue}
+   cur={d,a:neg?-a.v:a.v,n,x:0,s:neg||pos,raw:l.replace(/\s+/g,' ').trim(),dr:(l.slice(0,cut)+' '+l.slice(m1.index+m1[0].length)).replace(/\s+/g,' ').trim(),bal};tx.push(cur);continue}
   const sb=l.match(/(?:saldo|balance)[^0-9€-]*([+-]?\s?€?\s?\d{1,3}(?:[.,\u202f\u00a0 ]\d{3})*[.,]\d{2})/i);if(sb){const v=+num(sb[1].replace(/[\s€\u202f\u00a0]/g,''));if(!isNaN(v))prevBal=/-/.test(sb[1])?-Math.abs(v):v}
-  if(cur&&cur.x<8&&!skip.test(l)&&!findDate(l.slice(0,14))){if(cur.x<3)cur.n=(cur.n+' '+l.replace(/\s+/g,' ')).trim();cur.raw+=' '+l.replace(/\s+/g,' ').trim();cur.x++}}
- tx.forEach(t=>{t.xd=mergeX(detailsOf(t.raw),t.bal!=null?{'Saldo na verrichting':f2(t.bal)}:{},{'Originele tekst':t.raw});delete t.raw;delete t.bal;t.n=t.n.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/(betaling|aankoop) met (debet|bancontact|maestro|krediet)?kaart( nummer)?[\s\dX*]*/i,'').replace(/\bom \d{1,2}[.:h]\d{2}( uur)?/i,'').replace(/\bkaart(nummer)? [\dX* ]{6,}/i,'').replace(/\s+/g,' ').trim().slice(0,140)||'Verrichting';if(!t.s&&P_IN.test(t.n)&&t.a<0)t.a=-t.a;delete t.s});
+  if(/nieuw(e)? (saldo|stand)|eindsaldo|slotsaldo|saldo op het einde|garantie(stelsel|fonds)|garantiedesdepots|\b(rpr|btw|bic|ondernemingsnummer)\b.*\d|www\.|@[a-z]/i.test(l)){cur=null;continue}
+  if(cur&&/^\(\s*[+-]?\s?[\d.,]+\s*(eur|€)\s*\)$/i.test(l.trim()))continue;
+  if(cur&&cur.x<8&&!skip.test(l)&&!findDate(l.slice(0,14))){if(cur.x<3)cur.n=(cur.n+' '+l.replace(/\s+/g,' ')).trim();cur.raw+=' '+l.replace(/\s+/g,' ').trim();cur.dr+=' '+l.replace(/\s+/g,' ').trim();cur.x++}}
+ tx.forEach(t=>{t.xd=mergeX(detailsOf(t.dr||t.raw),t.bal!=null?{'Saldo na verrichting':f2(t.bal)}:{},{'Originele tekst':t.raw});delete t.raw;delete t.dr;delete t.bal;t.n=t.n.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/(betaling|aankoop) met (debet|bancontact|maestro|krediet)?kaart( nummer)?[\s\dX*]*/i,'').replace(/\bom \d{1,2}[.:h]\d{2}( uur)?/i,'').replace(/\bkaart(nummer)? [\dX* ]{6,}/i,'').replace(/\s+/g,' ').trim().slice(0,140)||'Verrichting';if(!t.s&&P_IN.test(t.n)&&t.a<0)t.a=-t.a;delete t.s});
  return{tx,amb}}
 
 /* ---------- ontbrekende uittreksels ---------- */
 let impMeta={name:'',nrs:[]};
 const AMT='(-?\\s?\\d{1,3}(?:[.\\s\\u202f]\\d{3})*,\\d{2}|-?\\s?\\d{1,3}(?:,\\d{3})*\\.\\d{2}|-?\\d+,\\d{2})\\s*(€|EUR)?\\s*(-|\\+|D|C|Db|Cr)?(?![\\d])';
-function stmtMeta(L){const T=(Array.isArray(L)?L:[]).filter(l=>l!=='<<pagina>>');const m={};
+function stmtMeta(L){const T=(Array.isArray(L)?L:[]).filter(l=>l!=='<<pagina>>').map(amtNorm);const m={};
  const grab=(labels,key)=>{const re=new RegExp('(?:'+labels+')[^\\d\\-]{0,40}?(?:(\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})[^\\d\\-]{0,12})?'+AMT,'i');
   for(let i=0;i<T.length;i++){const l=T[i];if(!new RegExp('(?:'+labels+')','i').test(l))continue;let x=l.match(re);if(!x&&T[i+1])x=(l+' '+T[i+1]).match(re);if(x){let v=num(x[2].replace(/\s/g,''));if(v==='')continue;if(/^(-|D|Db)$/i.test(x[4]||''))v=-Math.abs(v);m[key]=v;if(x[1])m[key+'d']=pDate(x[1].replace(/[.\-]/g,'/'));return}}};
- grab('vorig saldo|beginsaldo|begin ?saldo|openingssaldo|startsaldo|saldo begin|saldo bij aanvang|vorige stand|ancien solde|solde initial|solde pr[ée]c[ée]dent|opening balance|previous balance','b0');
+ grab('vorige? saldo|beginsaldo|begin ?saldo|openingssaldo|startsaldo|saldo begin|saldo bij aanvang|vorige stand|ancien solde|solde initial|solde pr[ée]c[ée]dent|opening balance|previous balance','b0');
  grab('nieuw saldo|eindsaldo|eind ?saldo|slotsaldo|saldo einde|saldo op het einde|nieuwe stand|nouveau solde|solde final|closing balance|new balance','b1');
  grab('totaal debet|totaal uitgaven|total d[ée]bit|totaal af|total debit|money out','td');grab('totaal credit|totaal inkomsten|total cr[ée]dit|totaal bij|total credit|money in','tc');
  const all=T.slice(0,80).join(' ');let x;
@@ -2204,7 +2206,8 @@ function metaTxt(m,tx){if(!m||!Object.keys(m).length)return'';const P=[];if(m.fr
  const c=tx&&metaCheck(m,tx);let s=P.join(' · ');if(c)s+=c.ok?' · ✓ alle verrichtingen gevonden':` · ⚠ verschil ${f2(c.diff)}: er ontbreken verrichtingen of de app las er een verkeerd`;if(m.rb)s+=` · rente ${m.rb}%${m.rg?' + '+m.rg+'% getrouwheidspremie':''}`;return s}
 function stmtNrs(L){const t=(Array.isArray(L)?L:[]).filter(l=>l!=='<<pagina>>').join('\n'),out=[];
  const re=/(?:rekening)?(?:uittreksel|afschrift|extrait|statement)\s*(?:nr\.?|nummer|n[°o]\.?|no\.?|#)?\s*:?\s*(?:(20\d{2})\s*[\/-]\s*(\d{1,4})|(\d{1,4})\s*(?:[\/-]\s*(20\d{2}))?)(?!\d)/gi;let m;
- while((m=re.exec(t))&&out.length<400){const nr=+(m[2]||m[3]),yr=m[1]||m[4]||'';if(nr>0&&nr<1000&&!out.some(o=>o.nr===nr&&o.yr===yr))out.push({nr,yr})}return out}
+ while((m=re.exec(t))&&out.length<400){const nr=+(m[2]||m[3]),yr=m[1]||m[4]||'';if(nr>0&&nr<1000&&!out.some(o=>o.nr===nr&&o.yr===yr))out.push({nr,yr})}
+ if(!out.length){const k=t.match(/jaar\s*:?\s*(20\d{2})\s*[-–,]?\s*nummer\s*:?\s*(\d{1,4})(?!\d)/i);if(k&&+k[2]>0&&+k[2]<1000)out.push({nr:+k[2],yr:k[1]})}return out}
 const balOf=t=>{const v=t.x&&t.x['Saldo na verrichting'];if(!v)return null;const n=num(String(v).replace(/[^\d,.\-−]/g,''));return n===''?null:+n};
 async function aiHeader(lines){if(!canAsk()||!lines||!lines.length)return null;const txt=lines.filter(l=>l!=='<<pagina>>').slice(0,80).join('\n').slice(0,7000);
  try{const r=await askJSON(`Dit is het begin van een bankafschrift. Geef alleen JSON: {"iban":"","rekeningnummer":"","bank":"","uittreksel":"","jaar":"","van":"YYYY-MM-DD","tot":"YYYY-MM-DD"}. iban en rekeningnummer zijn van de rekening waarvan dit het afschrift is (niet van tegenpartijen). Laat leeg wat er niet staat.\n\n${txt}`);
@@ -3293,7 +3296,7 @@ function postImp(){let n=0;try{setTimeout(()=>{const a=linkInv(),b=linkRfd();if(
 
 document.addEventListener('input',e=>{if(e.target.id==='payQ')rPay();if(e.target.id==='rulQ')rInst()});document.addEventListener('change',e=>{if(e.target.id==='rulAll')rInst()});document.addEventListener('click',e=>{if(e.target.id==='psAll'){const n=PS.length;PS.forEach(x=>{if(!S.pay.some(p=>(x.nr&&p.nr&&ibanN(p.nr)===ibanN(x.nr))||normN(p.n)===normN(x.n)))S.pay.push({id:uid(),n:x.n,nr:x.nr,c:x.c})});mark('pay');rPay();rPaySug();toast(`${n} toegevoegd; pas namen en categorieën aan waar nodig`)}if(e.target.id==='goPay'){location.hash='instellingen';setTimeout(()=>{const h=$('payHead');if(h)h.scrollIntoView({block:'start'})},250)}});
 document.addEventListener('change',e=>{if(e.target.dataset.k==='acc'&&e.target.dataset.f==='cb0'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a){if(!a.cs)a.cs=today();try{if(a.t==='Contant')xCash();else xChq(a)}catch(err){}mark('acc');if(view==='vermogen')rVermogen()}}if(e.target.dataset.k==='acc'&&e.target.dataset.f==='t'){const a=S.acc.find(x=>x.id===e.target.dataset.id);if(a&&CALC_T.includes(a.t)){if(a.cb0==null||a.cb0===''){a.cb0=+a.s||0;a.cs=today()}try{if(a.t==='Contant')xCash();else xChq(a)}catch(err){}mark('acc');if(view==='vermogen')rVermogen()}}if(e.target.dataset.k==='goal'&&e.target.dataset.f==='ac'){xGoals();rDoelen()}if(e.target.dataset.k==='cats'&&(e.target.dataset.f==='col'||e.target.dataset.f==='ic'))SC.clear();if(e.target.id==='inP')rInz();if(e.target.id==='inY')rYear()});
-window.__mf={clTrOpen,clPayNr,clRules,clSplits,clRcLoose,clCatMerge,clUnclear,clUncat,clIncons,clNames,clOdd,clDup2,clScore,rcFixNames,weekTxt,docAll,rcSolve,rcCands,rcMerge,parseReceiptText,ocrReceipt,pdfLines,isTaxBill,isRefundNote,parseTaxBill,parseRefund,docKind,importDocs,linkRfd,mLbl,dLbl,isInvoice,parseInvoice,invSave,invNorm,linkInv,importInvoices,lbGaps,xDetails,xStrip,txTidy,txTidyAll,placeSplit,ibanIn,ibanSplit,ibanSplitAll,xSafe,xRecOcc,runRec,applyActs,xFillPayees,xCash,xChq,xGroups,xMand,xWarCands,unitOf,xYearly,xExtra,xTg,xPayday,xNextPay,xShort,xCloseItems,postImp,rPlanner,rInz,calc,priceRises,budProp,parsePayslip,isPayslip,importPayslips,lbSave,lbNorm,stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={parsePdf,amtNorm,clTrOpen,clPayNr,clRules,clSplits,clRcLoose,clCatMerge,clUnclear,clUncat,clIncons,clNames,clOdd,clDup2,clScore,rcFixNames,weekTxt,docAll,rcSolve,rcCands,rcMerge,parseReceiptText,ocrReceipt,pdfLines,isTaxBill,isRefundNote,parseTaxBill,parseRefund,docKind,importDocs,linkRfd,mLbl,dLbl,isInvoice,parseInvoice,invSave,invNorm,linkInv,importInvoices,lbGaps,xDetails,xStrip,txTidy,txTidyAll,placeSplit,ibanIn,ibanSplit,ibanSplitAll,xSafe,xRecOcc,runRec,applyActs,xFillPayees,xCash,xChq,xGroups,xMand,xWarCands,unitOf,xYearly,xExtra,xTg,xPayday,xNextPay,xShort,xCloseItems,postImp,rPlanner,rInz,calc,priceRises,budProp,parsePayslip,isPayslip,importPayslips,lbSave,lbNorm,stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }
