@@ -470,6 +470,8 @@ with sync_playwright() as p:
     pl = pg4.inner_text('#L-pay')
     check('begunstigden en opdrachtgevers: voorstel, alles toevoegen, zoeken', 'Piet Fictief' in sug and pp == 'Piet Fictief' and 'begunstigde en opdrachtgever' in pl, sug[:200] + '|' + str(pp) + '|' + pl[:200])
     pg4.fill('#payQ', '')
+    ej = pg4.evaluate("()=>{const o=window.__mf.parsePayslip(['Testbedrijf nv Loonbrief','Periode - 31/12/2026','Opgesteld op 15/12/2026','Berekening','Eindejaarspremie 3 194,69','Totaal Brutoloon 3 194,69','Totaal Netto 1 577,09','Totaal Finaal netto 1 577,09']);return{tot:o.periode_tot,van:o.periode_van,s:o.soort,m:window.__mf.mLbl(''),d:window.__mf.dLbl('')}}")
+    check('eindejaarspremie zonder begindatum, geen 1900', ej['tot'] == '2026-12-31' and ej['s'] == 'eindejaarspremie' and ej['m'] == '' and ej['d'] == '', str(ej))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
