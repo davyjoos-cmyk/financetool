@@ -507,6 +507,8 @@ with sync_playwright() as p:
         oc = pg4.evaluate("({a:document.getElementById('fA').value,n:document.getElementById('fN').value,d:document.getElementById('fD').value,m:document.getElementById('rcMsg').innerText})")
         check('bonnetje-foto gelezen op het toestel zonder Gemini', oc['a'].replace('.', ',') == '6,84' and oc['d'] == '2026-12-14' and '✓' in oc['m'], str(oc))
         pg4.evaluate("closeSheet&&closeSheet()")
+    lo = pg4.evaluate("()=>{const m=window.__mf;const ls=m.S.cats.find(c=>c.n==='Loterij en kansspelen');return{ok:!!ls,p:ls&&m.S.cats.find(c=>c.id===ls.p).n,a:m.categorize('NATIONALE LOTERIJ BRUSSEL',-10)===ls.id,b:m.categorize('Euromillions online',-5)===ls.id,c:m.categorize('Colruyt Aalst',-30)!==ls.id}}")
+    check('categorie Loterij en kansspelen', lo == {'ok': True, 'p': 'Vrije tijd en uit eten', 'a': True, 'b': True, 'c': True}, str(lo))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
