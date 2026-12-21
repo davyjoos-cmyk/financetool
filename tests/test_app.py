@@ -91,6 +91,14 @@ with sync_playwright() as p:
     msg, pv = tx_import(pg, 'revolut.csv')
     check('dubbels: tweede keer 0 nieuw', pv.startswith('0 nieuw'), pv[:120])
 
+    oo = pg.evaluate("(()=>{const L=window.__mf.S.tx.filter(t=>t.bt);return L.length>0&&L.every(t=>t.on)})()")
+    check('nieuwe verrichtingen bewaren originele naam en importbestand', oo)
+    # hernoemde verrichtingen (oude gegevens zonder originele naam) niet opnieuw toevoegen
+    pg.evaluate("()=>{const S=window.__mf.S;S.tx.filter(t=>t.src==='imp').forEach(t=>{delete t.on;t.n=t.n+' (eigen naam)';t.nmTouched=1});window.__mf.mark('tx')}")
+    msg, pv = tx_import(pg, 'revolut.csv')
+    check('dubbels: ook na hernoemen 0 nieuw', pv.startswith('0 nieuw'), pv[:120])
+    pg.click('#impCancel'); pg.wait_for_timeout(150)
+
     msg, pv = tx_import(pg, 'revolut.xlsx')
     check('Revolut-Excel herkend', 'Revolut-export herkend' in msg, msg)
 
@@ -558,6 +566,17 @@ with sync_playwright() as p:
     pg4.evaluate("()=>{const b=[...document.querySelectorAll('[data-cdd]')].find(b=>/bakkerij/i.test(b.closest('.gap').innerText));b.click()}"); pg4.wait_for_timeout(300)
     left = pg4.evaluate("window.__mf.S.tx.filter(t=>t.id==='cd1'||t.id==='cd2').length")
     check('opschonen: samenvoegen van namen en dubbel verwijderen werkt', len(same) == 1 and left == 1, str(same) + ' ' + str(left))
+    dw = pg4.evaluate("""()=>{const m=window.__mf,S=m.S;const d=k=>{const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)};
+      S.tx.push({id:'dv1',d:d(4),a:-70.75,n:'933 VAN HAVER LEBBEKE BE',c:'',src:'imp',ac:'clA'},{id:'dv2',d:d(4),a:-70.75,n:'933 Van Haver Lebbeke',c:'auto',nmTouched:1,src:'imp',ac:'clA'},
+        {id:'dv3',d:d(6),a:-9.99,n:'Google*Google Play App',c:'',src:'imp',ac:'clA'},{id:'dv4',d:d(6),a:-9.99,n:'GOOGLE *GOOGLE PLAY APP G.CO/HELPPAY',c:'',src:'imp',ac:'clA'},
+        {id:'dv5',d:d(7),a:-9.99,n:'Spotify',c:'',src:'imp',ac:'clA'});m.mark('tx');
+      const D=m.clDup2();const f=id=>D.find(x=>x.a.id===id||x.b.id===id);return{vh:!!f('dv1'),gp:!!f('dv3'),sp:!f('dv5'),why:(f('dv1')||{}).why||''}}""")
+    check('opschonen: dubbels met licht andere naam gevonden, met uitleg', dw['vh'] and dw['gp'] and dw['sp'] and 'andere omschrijving' in dw['why'], str(dw))
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(200); pg4.evaluate("location.hash='opschonen'"); pg4.wait_for_timeout(800)
+    has_all = pg4.locator('#clD2All').count()
+    if has_all: pg4.click('#clD2All'); pg4.wait_for_timeout(400)
+    kept = pg4.evaluate("window.__mf.S.tx.filter(t=>['dv1','dv2','dv3','dv4'].includes(t.id)).map(t=>t.id)")
+    check('opschonen: alle dubbels in één keer, versie met categorie blijft', has_all and len(kept) == 2 and 'dv2' in kept, str(kept))
     c2 = pg4.evaluate("""()=>{const m=window.__mf,S=m.S;const d=k=>{const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)};
       S.pay.push({id:'pnr1',n:'Kapper Fictief',c:''});S.tx.push({id:'pt1',d:d(30),a:-25,n:'Kapper Fictief',c:'',src:'imp',x:{'IBAN tegenpartij':'BE04 0018 8345 2131'}});
       S.rules.push({id:'rz1',k:'zzzonbestaand',min:'',max:'',c:S.cats.find(c=>c.n==='Supermarkt').id},{id:'rz2',k:'fictomarkt',min:'',max:'',c:S.cats.find(c=>c.n==='Supermarkt').id},{id:'rz3',k:'fictomarkt',min:'',max:'',c:S.cats.find(c=>c.n==='Drank').id});
