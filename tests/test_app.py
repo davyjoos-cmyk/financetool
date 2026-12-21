@@ -534,6 +534,23 @@ with sync_playwright() as p:
     check('weekmelding met echte cijfers', '€' in wt and 'stand van' in wt, wt)
     rn = pg4.evaluate("()=>{const m=window.__mf;m.S.cfg.pn={[('DLLCHEESEZBURGER')]:'DLL Cheeseburger'};m.S.tx.push({id:'kn1',d:'2026-12-01',a:-5,n:'AD',c:'',it:[{n:'Monster Energy Punch 50cl',a:1.79}]});const j=m.rcFixNames({artikelen:[{naam:'DLL CHEESEZBURGER 3',bedrag:1.92},{naam:'MONSTER ENERGY PUNCH 50C',bedrag:1.79},{naam:'BROOD',bedrag:2}]});return j.artikelen.map(a=>a.naam)}")
     check('productnamen verbeterd (geleerd en bekende namen)', rn[:2] == ['DLL Cheeseburger', 'Monster Energy Punch 50cl'] and rn[2].lower() == 'brood', str(rn))
+    cl = pg4.evaluate("""()=>{const m=window.__mf,S=m.S,ms=new Set();const d=k=>{const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)};
+      S.acc.push({id:'clA',n:'Test A',t:'Zichtrekening',s:0},{id:'clB',n:'Test B',t:'Zichtrekening',s:0});
+      S.tx.push({id:'cd1',d:d(3),a:-12.5,n:'BAKKERIJ FICTIEF 0042',c:'',src:'imp',ac:'clA'},{id:'cd2',d:d(3),a:-12.5,n:'BAKKERIJ FICTIEF 0042',c:'',src:'imp',ac:'clB'});
+      ['FICTOSHOP GENT 123','FICTOSHOP','Fictoshop online','FICTOSHOP GENT 123'].forEach((n,i)=>S.tx.push({id:'cn'+i,d:d(10+i),a:-20,n,c:'',src:'imp',ac:'clA'}));
+      S.tx.push({id:'cq1',d:d(5),a:-30,n:'000123456789',c:'',src:'imp',ac:'clA',x:{'IBAN tegenpartij':'BE04 0018 8345 2131'}});
+      S.tx.push({id:'co1',d:d(1),a:-0,n:'Nul',c:'',src:'man'});
+      ['bood','huis','bood'].forEach((c,i)=>S.tx.push({id:'ci'+i,d:d(20+i),a:-9,n:'Incostore',c:S.cats.find(x=>x.id===c||x.p===c).id,src:'imp'}));
+      m.mark('tx','acc');return{d2:m.clDup2().some(x=>x.a.id==='cd1'||x.b.id==='cd1'),nm:m.clNames().some(g=>g.k==='fictoshop'),q:m.clUnclear().some(g=>g.L.some(t=>t.id==='cq1')),o:m.clOdd().some(o=>o.t.id==='co1'),i:m.clIncons().some(g=>/incostore/i.test(g.ttl)),u:m.clUncat().some(g=>g.L.some(t=>t.id==='cq1'))}}""")
+    check('opschonen: dubbels, namen, onduidelijk, vreemd, inconsistent, niet ingedeeld', all(cl.values()), str(cl))
+    pg4.evaluate("location.hash='opschonen'"); pg4.wait_for_timeout(500)
+    nmI = pg4.evaluate("[...document.querySelectorAll('[data-cnn]')].find(i=>/fictoshop/i.test(i.value)).dataset.cnn")
+    pg4.click(f'[data-cna="{nmI}"]'); pg4.wait_for_timeout(300)
+    same = pg4.evaluate("[...new Set(window.__mf.S.tx.filter(t=>/^cn/.test(t.id)).map(t=>t.n))]")
+    di = pg4.evaluate("[...document.querySelectorAll('[data-cdd]')].find(b=>/bakkerij/i.test(b.closest('.gap').innerText)).dataset.cdd")
+    pg4.locator(f'[data-cdd="{di}"]').first.click(); pg4.wait_for_timeout(300)
+    left = pg4.evaluate("window.__mf.S.tx.filter(t=>t.id==='cd1'||t.id==='cd2').length")
+    check('opschonen: samenvoegen van namen en dubbel verwijderen werkt', len(same) == 1 and left == 1, str(same) + ' ' + str(left))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
