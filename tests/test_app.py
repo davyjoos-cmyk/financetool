@@ -572,6 +572,10 @@ with sync_playwright() as p:
     pg4.fill('#fN', 'Boodschappen weekend'); pg4.click('#fSave'); pg4.wait_for_timeout(300)
     shown = pg4.evaluate("(()=>{const r=document.querySelector('#txList [data-tx=\"nm1\"]');return r?r.innerText:''})()")
     check('naam aanpassen wordt bewaard en getoond', 'Boodschappen weekend' in shown, shown[:120])
+    pg4.evaluate("location.hash='vermogen'"); pg4.wait_for_timeout(300)
+    na = pg4.evaluate("window.__mf.S.acc.length"); pg4.click('[data-add="acc"]'); pg4.wait_for_timeout(600)
+    fa = pg4.evaluate("({n:window.__mf.S.acc.length,f:document.activeElement&&document.activeElement.dataset.k==='acc'&&document.activeElement.dataset.f==='n'})")
+    check('rekening toevoegen: nieuwe rij krijgt focus', fa['n'] == na + 1 and fa['f'], str(fa))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
