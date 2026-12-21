@@ -748,8 +748,8 @@ const ym=d=>d.getFullYear()+'-'+p2(d.getMonth()+1);
 const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
 const today=()=>ymd(new Date());
 const addM=(m,n)=>{const d=pd(m+'-01');d.setMonth(d.getMonth()+n);return ym(d)};
-const mLbl=(m,o={month:'long',year:'numeric'})=>pd(m+'-01').toLocaleDateString('nl-BE',o);
-const dLbl=s=>pd(s).toLocaleDateString('nl-BE',{day:'numeric',month:'short'});
+const mLbl=(m,o={month:'long',year:'numeric'})=>/^\d{4}-\d{2}/.test(String(m||''))?pd(String(m).slice(0,7)+'-01').toLocaleDateString('nl-BE',o):'';
+const dLbl=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s||''))?pd(s).toLocaleDateString('nl-BE',{day:'numeric',month:'short'}):'';
 const eur=new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 const eur2=new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR'});
 const f=v=>eur.format(Math.round(+v||0));
@@ -2055,7 +2055,7 @@ async function fileToTx(file){const nm=file.name||'';
  return rowsToTx(parseCSV(t))}
 function importPayslips(list,only=true){let nw=0,dup=0,lk=0,bad=0;const okL=[];list.forEach(f=>{const o=parsePayslip(f.lines);if(!o.totalen.bruto&&!o.totalen.netto){bad++;return}okL.push(o)});
  if(okL.length){const r=lbSave(okL);nw=r.nw;dup=r.dup;lk=r.lk}
- const msg=(nw?`${nw} loonbrie${nw===1?'f':'ven'} ingelezen${lk?`, ${lk} betaling${lk===1?'':'en'} op je rekening gekoppeld`:''}`:'')+(dup?`${nw?', ':''}${dup===1&&okL.length===1?'de loonbrief van '+mLbl((okL[0].periode_tot||okL[0].periode_van||'').slice(0,7))+' stond er al':dup+' stond'+(dup===1?'':'en')+' er al'}`:'')+(bad?`${nw||dup?'. ':''}${bad} loonbrie${bad===1?'f':'ven'} kon de app niet lezen: gebruik daarvoor Gemini`:'');
+ const msg=(nw?`${nw} loonbrie${nw===1?'f':'ven'} ingelezen${lk?`, ${lk} betaling${lk===1?'':'en'} op je rekening gekoppeld`:''}`:'')+(dup?`${nw?', ':''}${dup===1&&okL.length===1?(()=>{const n=lbNorm(okL[0]);const w=n.soort==='eindejaarspremie'?'de eindejaarspremie':n.soort==='vakantiegeld'?'het vakantiegeld':'de loonbrief';return`${w} van ${mLbl(n.per)||'deze periode'} stond er al (${f2(n.fnet)})`})():dup+' stond'+(dup===1?'':'en')+' er al'}`:'')+(bad?`${nw||dup?'. ':''}${bad} loonbrie${bad===1?'f':'ven'} kon de app niet lezen: gebruik daarvoor Gemini`:'');
  const last=S.lb.filter(x=>okL.some(o=>(o.periode_tot||'').slice(0,7)===x.per)).pop();if(last&&last.ok===false)toast('Let op: de totalen van deze loonbrief kloppen niet helemaal. Kijk ze na.');
  if(only){csv=null;impRows=[];$('csvFile').value='';$('impMsg').textContent='';impEnd();lbSel=last?last.id:'';location.hash='loon';setTimeout(()=>{if(bad&&!nw){$('lbAdd').open=true;$('lbMsg').textContent=msg}toast(msg||'Geen loonbrief gevonden')},150)}else toast(msg)}
 let mfRes=[];
@@ -2247,7 +2247,7 @@ function parsePayslip(Lall){const L=Lall.filter(l=>l!=='<<pagina>>').map(l=>l.re
  const g=(re,i=1)=>{const m=all.match(re);return m?m[i].trim():''};const NUMT=/^-?\d+(?:[.,]\d+)?$|^\d+:\d{2}$/;
  const wgl=L.slice(0,12).find(l=>/\b(nv|bv|bvba|sa|srl|cv|vzw|bvba)\b\.?/i.test(l)&&!/partena|secretariaat|zetel/i.test(l))||L.find(l=>/\bLoonbrief\b/i.test(l))||'';
  const o={werkgever:wgl.replace(/\s*Loonbrief.*$/i,'').replace(/^.*?\b(?=[A-Z][\w&.'-]*\s+(?:nv|bv|bvba|sa|srl|cv|vzw)\b)/i,'').trim(),ondernemingsnummer:g(/Ondernemingsnr\.?:?\s*([\d.]+)/i),sociaal_secretariaat:g(/\b(Partena|SD ?Worx|Securex|Acerta|Liantis|Group ?S|Easypay|UCM|Attentia)\b/i),
-  periode_van:D(g(/Periode\s*(\d{2}\/\d{2}\/\d{4})/i)),periode_tot:D(g(/Periode\s*\d{2}\/\d{2}\/\d{4}\s*-\s*(\d{2}\/\d{2}\/\d{4})/i)),opgesteld_op:D(g(/Opgesteld op\s*(\d{2}\/\d{2}\/\d{4})/i)),
+  periode_van:D(g(/Periode\s*(\d{2}\/\d{2}\/\d{4})/i)),periode_tot:D(g(/Periode\s*(?:\d{2}\/\d{2}\/\d{4})?\s*-\s*(\d{2}\/\d{2}\/\d{4})/i)),opgesteld_op:D(g(/Opgesteld op\s*(\d{2}\/\d{2}\/\d{4})/i)),
   statuut:g(/^(Arbeider|Bediende|Ouvrier|Employ[ée])\b/im).toLowerCase(),functie:g(/Functie\s+(.+?)\s+Geboortedatum/i)||g(/^Functie\s+(.+)$/im),paritair_comite:g(/Paritair comit[ée]\s*([\d.]+)/i),loongroep:g(/Loongroep:?\s*([^\n]+)/i),
   afdeling:g(/Afdelingsnr\.?\s+(.+?)\s+Mindervalide/i),contract:g(/Contract type\s+(.+?)\s+Valide/i)||g(/Contract type\s+([^\n]+)/i),datum_in_dienst:D(g(/Datum in dienst\s*(\d{2}\/\d{2}\/\d{4})/i)),uurrooster:g(/Uurrooster\s*([\d:\/]+)/i),
   fiscale_situatie:g(/Fiscale situatie\s+([A-Za-zÀ-ÿ \-]+?)(?:\s{2,}|$)/im),lijnen:[],totalen:{},uitbetaling:{},werkgever_info:[],tellers:[],maaltijdcheques:{},fietsvergoeding:{},extra:{}};
@@ -3041,7 +3041,7 @@ function postImp(){let n=0;try{setTimeout(()=>{if(linkInv())toast('Betaalde fact
 
 document.addEventListener('input',e=>{if(e.target.id==='payQ')rPay()});document.addEventListener('click',e=>{if(e.target.id==='psAll'){const n=PS.length;PS.forEach(x=>{if(!S.pay.some(p=>(x.nr&&p.nr&&ibanN(p.nr)===ibanN(x.nr))||normN(p.n)===normN(x.n)))S.pay.push({id:uid(),n:x.n,nr:x.nr,c:x.c})});mark('pay');rPay();rPaySug();toast(`${n} toegevoegd; pas namen en categorieën aan waar nodig`)}if(e.target.id==='goPay'){location.hash='instellingen';setTimeout(()=>{const h=$('payHead');if(h)h.scrollIntoView({block:'start'})},250)}});
 document.addEventListener('change',e=>{if(e.target.dataset.k==='goal'&&e.target.dataset.f==='ac'){xGoals();rDoelen()}if(e.target.dataset.k==='cats'&&(e.target.dataset.f==='col'||e.target.dataset.f==='ic'))SC.clear();if(e.target.id==='inP')rInz();if(e.target.id==='inY')rYear()});
-window.__mf={isInvoice,parseInvoice,invSave,invNorm,linkInv,importInvoices,lbGaps,xDetails,xStrip,txTidy,txTidyAll,placeSplit,ibanIn,ibanSplit,ibanSplitAll,xSafe,xRecOcc,runRec,applyActs,xFillPayees,xCash,xChq,xGroups,xMand,xWarCands,unitOf,xYearly,xExtra,xTg,xPayday,xNextPay,xShort,xCloseItems,postImp,rPlanner,rInz,calc,priceRises,budProp,parsePayslip,isPayslip,importPayslips,lbSave,lbNorm,stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
+window.__mf={mLbl,dLbl,isInvoice,parseInvoice,invSave,invNorm,linkInv,importInvoices,lbGaps,xDetails,xStrip,txTidy,txTidyAll,placeSplit,ibanIn,ibanSplit,ibanSplitAll,xSafe,xRecOcc,runRec,applyActs,xFillPayees,xCash,xChq,xGroups,xMand,xWarCands,unitOf,xYearly,xExtra,xTg,xPayday,xNextPay,xShort,xCloseItems,postImp,rPlanner,rInz,calc,priceRises,budProp,parsePayslip,isPayslip,importPayslips,lbSave,lbNorm,stmtMeta,metaCheck,dupCands,rcPrompt,rcSave,pgOf,bonItems,routeShare:f=>routeShare(f),cleanName,titleOf,setRc:o=>{rc=o},rfCands,linkRf,unRf,rcMatch,ibanTodo,aiLookupIbans,aiMode,pJSON,askJSON,beOld,learnNrs,stmtGaps,stmtNrs,trCands,unLink,linkTr2:()=>linkTr(),detailsOf,mergeX,addTree,refineSubs,monthStats,catName,num,numIn,pDate,ibanOk,bankOf,ibanFmt,colMap,rowTx,findAcc,linkTr,paySug,categorize,get S(){return S},mark};
 if(S.cfg.pin)lockNow();
 initSync();
 }
