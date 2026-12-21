@@ -513,6 +513,8 @@ with sync_playwright() as p:
         if pg4.locator('#rcHashX').count(): pg4.click('#rcHashX'); pg4.wait_for_timeout(200)
     lo = pg4.evaluate("()=>{const m=window.__mf;const ls=m.S.cats.find(c=>c.n==='Loterij en kansspelen');return{ok:!!ls,p:ls&&m.S.cats.find(c=>c.id===ls.p).n,a:m.categorize('NATIONALE LOTERIJ BRUSSEL',-10)===ls.id,b:m.categorize('Euromillions online',-5)===ls.id,c:m.categorize('Colruyt Aalst',-30)!==ls.id}}")
     check('categorie Loterij en kansspelen', lo == {'ok': True, 'p': 'Vrije tijd en uit eten', 'a': True, 'b': True, 'c': True}, str(lo))
+    sv = pg4.evaluate("""()=>{const m=window.__mf;const vals=[[2.55,2.55,2.55],[3.45,3.49,3.49],[1.78,1.79,1.79],[7.30,7.30,7.30],[5.08,5.08,5.08],[1.52,1.92,1.92]];const it=vals.map(v=>({cands:m.rcCands(v)}));const s=m.rcSolve(it,22.14);return s&&s.p}""")
+    check('bedragen laten kloppen met het totaal (8 of 9 verward)', sv == [2.55, 3.49, 1.79, 7.3, 5.09, 1.92], str(sv))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
