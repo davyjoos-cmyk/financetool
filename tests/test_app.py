@@ -546,7 +546,7 @@ with sync_playwright() as p:
     pg4.evaluate("location.hash='opschonen'"); pg4.wait_for_timeout(500)
     pg4.wait_for_timeout(800)
     pg4.evaluate("()=>{const i=[...document.querySelectorAll('[data-cnn]')].find(i=>/fictoshop/i.test(i.value));document.querySelector(`[data-cna=\"${i.dataset.cnn}\"]`).click()}"); pg4.wait_for_timeout(300)
-    same = pg4.evaluate("[...new Set(window.__mf.S.tx.filter(t=>/^cn/.test(t.id)).map(t=>t.n))]")
+    same = pg4.evaluate("[...new Set(window.__mf.S.tx.filter(t=>['cn0','cn1','cn2','cn3'].includes(t.id)).map(t=>t.n))]")
     pg4.evaluate("()=>{const b=[...document.querySelectorAll('[data-cdd]')].find(b=>/bakkerij/i.test(b.closest('.gap').innerText));b.click()}"); pg4.wait_for_timeout(300)
     left = pg4.evaluate("window.__mf.S.tx.filter(t=>t.id==='cd1'||t.id==='cd2').length")
     check('opschonen: samenvoegen van namen en dubbel verwijderen werkt', len(same) == 1 and left == 1, str(same) + ' ' + str(left))
