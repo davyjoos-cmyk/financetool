@@ -62,6 +62,12 @@ with sync_playwright() as p:
     for v in ['overzicht','verrichtingen','budget','cashflow','abonnementen','doelen','schulden','vermogen','beleggingen','analyse','belasting','gedeeld','archief','prognose','instellingen']:
         pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(150)
     check('alle tabbladen zonder fouten', not errs, '; '.join(errs))
+    vis0 = pg.evaluate("document.getElementById('mToday').hidden")
+    pg.click('#mPrev'); pg.wait_for_timeout(150); pg.click('#mPrev'); pg.wait_for_timeout(150)
+    vis1 = pg.evaluate("!document.getElementById('mToday').hidden")
+    lbl1 = pg.inner_text('#monLbl'); pg.click('#mToday'); pg.wait_for_timeout(200)
+    back = pg.evaluate("document.getElementById('mToday').hidden")
+    check('knop Vandaag bovenaan: verschijnt in andere maand en springt terug', vis0 and vis1 and back and pg.inner_text('#monLbl') != lbl1)
 
     msg, pv = tx_import(pg, 'bnp-afschrift.pdf')
     check('BNP-pdf: 5 verrichtingen', '5 verrichtingen gevonden' in msg, msg)
