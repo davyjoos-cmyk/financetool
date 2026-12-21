@@ -566,6 +566,12 @@ with sync_playwright() as p:
     pg4.evaluate("()=>{const b=[...document.querySelectorAll('[data-csp]')].find(b=>b.dataset.w==='p'&&/splitsing/i.test(b.closest('.gap').innerText));b.click()}"); pg4.wait_for_timeout(300)
     spf = pg4.evaluate("window.__mf.S.tx.find(t=>t.id==='sp1').sp.map(s=>s.a)")
     check('bonnetje koppelen en opsplitsing herstellen via Opschonen', lk == {'drop': True, 'it': True} and abs(sum(spf) - 50) < 0.001, str(lk) + str(spf))
+    pg4.evaluate("()=>{const S=window.__mf.S,d=new Date().toISOString().slice(0,10);S.tx.push({id:'nm1',d,a:-7,n:'BETALING 123',c:'',src:'imp',x:{'Tegenpartij':'COLRUYT AALST'}});window.__mf.mark('tx-'+d.slice(0,7))}")
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(200); pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(300)
+    pg4.evaluate("editTx('nm1')"); pg4.wait_for_timeout(200)
+    pg4.fill('#fN', 'Boodschappen weekend'); pg4.click('#fSave'); pg4.wait_for_timeout(300)
+    shown = pg4.evaluate("(()=>{const r=document.querySelector('#txList [data-tx=\"nm1\"]');return r?r.innerText:''})()")
+    check('naam aanpassen wordt bewaard en getoond', 'Boodschappen weekend' in shown, shown[:120])
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 

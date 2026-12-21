@@ -2491,7 +2491,7 @@ function cleanName(raw){let s=String(raw||'').replace(/\s+/g,' ').trim();if(!s)r
 const okName=s=>!!s&&s.length>=3&&/[a-zà-ÿ]{3}/i.test(s)&&!/^(eur|usd|referte|mededeling)\b/i.test(s)&&!/:\s*$/.test(s);
 const ACR=/^(NV|BV|BVBA|SA|SRL|VZW|LTD|BTC|ETH|ETF|BNP|ING|KBC|CM|NMBS|SNCB|ATM|EU|BIC|IBAN|EUR|USD|BTW|DATS|AG|DKV|IKEA|HEMA|H&M|C&A|TV|USA|UK|BE|NL|FR|DE)$/;
 function nice(s){s=String(s||'').trim();const W=s.split(/\s+/),L=W.filter(w=>/[A-Za-zÀ-ÿ]{2}/.test(w)),U=L.filter(w=>w===w.toUpperCase());if(L.length&&U.length/L.length>=0.6)s=W.map(w=>w===w.toUpperCase()&&/[A-Z]{2}/.test(w)&&!ACR.test(w.replace(/[^\w&]/g,''))?w.toLowerCase().replace(/(^|[\-\/*(&.'])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()):w).join(' ');return s}
-function titleOf(t){const tp=t.x?.['Tegenpartij'];let s=okName(tp)?tp:'';if(!s){const c=cleanName(t.n);s=okName(c)?c:'';if(!s&&t.x?.['Mededeling'])s=t.x['Mededeling']}if(!s)s=String(t.n||'');return nice(s).slice(0,90)}
+function titleOf(t){if(t.nmTouched&&String(t.n||'').trim())return String(t.n).trim().slice(0,90);const tp=t.x?.['Tegenpartij'];let s=okName(tp)?tp:'';if(!s){const c=cleanName(t.n);s=okName(c)?c:'';if(!s&&t.x?.['Mededeling'])s=t.x['Mededeling']}if(!s)s=String(t.n||'');return nice(s).slice(0,90)}
 
 /* ---------- details uit afschriften ---------- */
 const XORD=['Soort verrichting','Tegenpartij','IBAN tegenpartij','BIC','Mededeling','Gestructureerde mededeling','Kaart','Tijdstip','Valutadatum','Referentie','Mandaat','Schuldeiser-ID','Oorspronkelijk bedrag','Wisselkoers','Kosten','Saldo na verrichting'];
