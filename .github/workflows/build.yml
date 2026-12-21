@@ -27,6 +27,13 @@ jobs:
           mkdir pdfjs-dist xlsx
           tar xzf pdfjs-dist-3.11.174.tgz -C pdfjs-dist --strip-components=1
           tar xzf xlsx-0.18.5.tgz -C xlsx --strip-components=1
+          mkdir -p ocr && cd ocr
+          npm pack tesseract.js@6.0.1 tesseract.js-core@6.1.2 @tesseract.js-data/nld@1.0.0 --silent
+          mkdir tesseract.js tesseract.js-core nldpkg
+          tar xzf tesseract.js-6.0.1.tgz -C tesseract.js --strip-components=1
+          tar xzf tesseract.js-core-6.1.2.tgz -C tesseract.js-core --strip-components=1
+          tar xzf tesseract.js-data-nld-1.0.0.tgz -C nldpkg --strip-components=1
+          mv nldpkg nld
       - name: Tests
         run: python tests/test_app.py
 
@@ -46,6 +53,16 @@ jobs:
         run: |
           # Standaard: de publieke sleutel in app/release.keystore. Een secret KEYSTORE_B64 gaat voor.
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/release.keystore; fi
+      - name: Bonnetjes lezen op het toestel (OCR-bestanden)
+        run: |
+          mkdir -p /tmp/ocr && cd /tmp/ocr
+          npm pack tesseract.js@6.0.1 tesseract.js-core@6.1.2 @tesseract.js-data/nld@1.0.0 --silent
+          mkdir a b c && tar xzf tesseract.js-6.0.1.tgz -C a --strip-components=1 && tar xzf tesseract.js-core-6.1.2.tgz -C b --strip-components=1 && tar xzf tesseract.js-data-nld-1.0.0.tgz -C c --strip-components=1
+          D=$GITHUB_WORKSPACE/app/src/main/assets/ocr && mkdir -p $D/core $D/lang
+          cp a/dist/tesseract.min.js a/dist/worker.min.js $D/
+          cp b/tesseract-core-simd-lstm.wasm.js b/tesseract-core-lstm.wasm.js $D/core/
+          cp c/4.0.0_best_int/nld.traineddata.gz $D/lang/
+          ls -la $D $D/core $D/lang
       - name: APK bouwen
         env:
           KS_PASS: ${{ secrets.KS_PASS }}

@@ -28,6 +28,17 @@ def fresh(b):
     pg.add_init_script("window.claude={use:async()=>null}")
     for name, path in LIBS.items():
         pg.route('https://cdnjs.cloudflare.com/ajax/libs/' + name, lambda r, q=None, path=path: r.fulfill(path=path, content_type='application/javascript'))
+    OCR = os.path.join(ROOT, 'tests', '.libs', 'ocr')
+    def ocr_route(r):
+        u = r.request.url.split('cdn.jsdelivr.net/npm/')[1]
+        m = {'tesseract.js@6.0.1/': 'tesseract.js/', 'tesseract.js-core@6.1.2/': 'tesseract.js-core/', '@tesseract.js-data/nld@1.0.0/': 'nld/'}
+        for k, v in m.items():
+            if u.startswith(k):
+                fp = os.path.join(OCR, v + u[len(k):])
+                if os.path.exists(fp):
+                    return r.fulfill(path=fp, content_type='application/javascript' if fp.endswith('.js') else 'application/octet-stream')
+        return r.abort()
+    pg.context.route('https://cdn.jsdelivr.net/npm/**', ocr_route)
     pg.goto('file://' + page_file)
     pg.wait_for_timeout(700)
     # demo bewaren zodat localStorage gevuld is
@@ -484,6 +495,18 @@ with sync_playwright() as p:
       const L=['Fictel BV','Aanrekening november 2026','Datum: 24/11/2026','Te betalen € 75,50','Het openstaande saldo wordt op 06/12/2026 via domiciliëring van uw rekening opgevraagd.','Te betalen bedrag: € 75,50','Gestructureerde mededeling: +++111/2222/33394+++','Detailbijlage','Totaal internet - v123456 € 60,0000','Totaal mobiele diensten - 0470000000 € 15,5000','Totaal mobiele diensten - 0470000001 € 0,0000'];
       const o=m.parseInvoice(L);o.lev='Fictel';const r=m.invSave(o,'pdf');const s=S.sub.find(x=>x.id==='ft1');return{items:o.items.length,a:s.a,det:s.det.map(d=>d.a),up:r.inv.subUp&&r.inv.subUp.old}}""")
     check('abonnement bijgewerkt vanuit factuur met diensten', sb == {'items': 3, 'a': 75.5, 'det': [60, 15.5], 'up': 60}, str(sb))
+    rt = pg4.evaluate("""()=>window.__mf.parseReceiptText('ZALST AREND\\nDOMPELSTRAAT 2 - 9300 AALST\\n20/12/26 08:44 PR P-1 C-14 T-7314\\nBROOD 800G 2,87\\n501\\nDLL ROOM SPUITBUS 135\\n540011959534\\nTOTAAL 4,22\\nBANCONTACT KAART 4,22\\nTERUG 0,00')""")
+    check('bonnetjestekst ontleed (ook ontbrekende komma)', rt and rt['totaal'] == 4.22 and rt['datum'] == '2026-12-20' and [a['bedrag'] for a in rt['artikelen']] == [2.87, 1.35] and rt['_ok'] and rt['winkel'].startswith('Aalst'), str(rt))
+    if os.path.exists(os.path.join(ROOT, 'tests', '.libs', 'ocr', 'nld')):
+        pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(200)
+        pg4.set_input_files('#rcPick', os.path.join(FX, 'bonnetje-test.png'))
+        for _ in range(60):
+            pg4.wait_for_timeout(1000)
+            if 'toestel.' in (pg4.inner_text('#rcMsg') or '') or 'Gelezen' in (pg4.inner_text('#rcMsg') or ''):
+                break
+        oc = pg4.evaluate("({a:document.getElementById('fA').value,n:document.getElementById('fN').value,d:document.getElementById('fD').value,m:document.getElementById('rcMsg').innerText})")
+        check('bonnetje-foto gelezen op het toestel zonder Gemini', oc['a'].replace('.', ',') == '6,84' and oc['d'] == '2026-12-14' and '✓' in oc['m'], str(oc))
+        pg4.evaluate("closeSheet&&closeSheet()")
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
