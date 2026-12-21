@@ -443,6 +443,12 @@ with sync_playwright() as p:
     check('ontbrekende loonbrief herkend (met loonbetaling)', 'gat:2025-05' in lg and not any(x == 'betaald:2025-05' for x in lg), str(lg))
     pg4.evaluate("location.hash='loon'"); pg4.wait_for_timeout(300)
     check('kaart ontbrekende loonbrieven op Loon', 'mei 2025' in pg4.inner_text('#lbGaps'), pg4.inner_text('#lbGaps')[:200])
+    pg4.evaluate("location.hash='verrichtingen'"); pg4.wait_for_timeout(250)
+    pg4.evaluate("()=>{const {S,mark}=window.__mf;const d=new Date().toISOString().slice(0,10);S.tx.push({id:'ni1',d,a:-4,n:'Zonder categorie',c:'',src:'imp'});mark('tx-'+d.slice(0,7))}")
+    pg4.select_option('#qC', '#none'); pg4.wait_for_timeout(250)
+    ni = pg4.evaluate("()=>{const L=[...new Set([...document.querySelectorAll('#txList [data-tx]')].map(e=>e.dataset.tx))];const S=window.__mf.S;return{n:L.length,bad:L.filter(id=>{const t=S.tx.find(x=>x.id===id);return t&&t.c&&t.c!==''}).length,cs:[...new Set(L.map(id=>{const t=S.tx.find(x=>x.id===id);return t?t.c+'|'+(t.sp?t.sp.length:0):'?'}))].slice(0,8),has:L.includes('ni1')}}")
+    check('filter niet ingedeeld toont alleen niet-ingedeelde verrichtingen', ni['has'] and ni['bad'] == 0, str(ni))
+    pg4.select_option('#qC', '*'); pg4.wait_for_timeout(100)
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
