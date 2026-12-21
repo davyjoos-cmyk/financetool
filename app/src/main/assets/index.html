@@ -2051,7 +2051,7 @@ async function fileToTx(file){const nm=file.name||'';
  return rowsToTx(parseCSV(t))}
 function importPayslips(list,only=true){let nw=0,dup=0,lk=0,bad=0;const okL=[];list.forEach(f=>{const o=parsePayslip(f.lines);if(!o.totalen.bruto&&!o.totalen.netto){bad++;return}okL.push(o)});
  if(okL.length){const r=lbSave(okL);nw=r.nw;dup=r.dup;lk=r.lk}
- const msg=(nw?`${nw} loonbrie${nw===1?'f':'ven'} ingelezen${lk?`, ${lk} betaling${lk===1?'':'en'} op je rekening gekoppeld`:''}`:'')+(dup?`${nw?', ':''}${dup} stond${dup===1?'':'en'} er al`:'')+(bad?`${nw||dup?'. ':''}${bad} loonbrie${bad===1?'f':'ven'} kon de app niet lezen: gebruik daarvoor Gemini`:'');
+ const msg=(nw?`${nw} loonbrie${nw===1?'f':'ven'} ingelezen${lk?`, ${lk} betaling${lk===1?'':'en'} op je rekening gekoppeld`:''}`:'')+(dup?`${nw?', ':''}${dup===1&&okL.length===1?'de loonbrief van '+mLbl((okL[0].periode_tot||okL[0].periode_van||'').slice(0,7))+' stond er al':dup+' stond'+(dup===1?'':'en')+' er al'}`:'')+(bad?`${nw||dup?'. ':''}${bad} loonbrie${bad===1?'f':'ven'} kon de app niet lezen: gebruik daarvoor Gemini`:'');
  const last=S.lb.filter(x=>okL.some(o=>(o.periode_tot||'').slice(0,7)===x.per)).pop();if(last&&last.ok===false)toast('Let op: de totalen van deze loonbrief kloppen niet helemaal. Kijk ze na.');
  if(only){csv=null;impRows=[];$('csvFile').value='';$('impMsg').textContent='';impEnd();lbSel=last?last.id:'';location.hash='loon';setTimeout(()=>{if(bad&&!nw){$('lbAdd').open=true;$('lbMsg').textContent=msg}toast(msg||'Geen loonbrief gevonden')},150)}else toast(msg)}
 let mfRes=[];
@@ -2916,11 +2916,11 @@ function rBelX(){const el=$('bvX');if(!el)return;const P=positions().filter(p=>p
 
 /* ---------- ontbrekende loonbrieven ---------- */
 function lbGaps(){const out=[],N=S.cfg.lbNo||{},td=today();const M=S.lb.filter(l=>l.per&&(!l.soort||l.soort==='maandloon')),have=new Set(M.map(l=>l.per));if(!M.length)return out;const push=(k,o)=>{if(!N[k])out.push({k,...o})};
- const ps=[...have].sort(),first=ps[0],last=ps[ps.length-1];
+ const ps=[...have].sort(),first=S.cfg.lbFrom&&S.cfg.lbFrom>ps[0]?S.cfg.lbFrom:ps[0],last=ps[ps.length-1];
  // 1. gat tussen eerste en laatste loonbrief
  {let m=first;const miss=[];while(m<last&&miss.length<36){if(!have.has(m))miss.push(m);m=addM(m,1)}miss.forEach(m=>push('m|'+m,{ty:'gat',per:m}))}
  // 2. laatste loonbrief ontbreekt nog
- {const cm=td.slice(0,7),day=+td.slice(8,10);const due=day>=8?addM(cm,-1):addM(cm,-2);let m=addM(last,1);while(m<=due){push('m|'+m,{ty:'nieuw',per:m});m=addM(m,1)}}
+ {const cm=td.slice(0,7),day=+td.slice(8,10);const due=day>=8?addM(cm,-1):addM(cm,-2);let m=addM(last>=first?last:addM(first,-1),1);while(m<=due){push('m|'+m,{ty:'nieuw',per:m});m=addM(m,1)}}
  // 3. loon ontvangen zonder loonbrief
  {const wg=[...new Set(S.lb.map(l=>String(l.wg||'').toLowerCase().replace(/\b(nv|bv|bvba|sa|srl|cvba)\b/g,'').trim().split(/\s+/)[0]).filter(w=>w&&w.length>=3))];const linked=new Set(S.lb.map(l=>l.id));
   S.tx.forEach(t=>{if(+t.a<=0||t.d<first+'-01')return;const txt=(String(t.n||'')+' '+Object.values(t.x||{}).join(' ')).toLowerCase();const isSal=(t.lb&&linked.has(t.lb))?false:(wg.some(w=>txt.includes(w))&&/loon|salaris|wedde|salaire|voorschot|netto|remuneration|bezoldiging/i.test(txt))||(t.c==='inc'&&wg.some(w=>txt.includes(w)));if(!isSal)return;const day=+t.d.slice(8,10),per=day<=10?addM(t.d.slice(0,7),-1):t.d.slice(0,7);if(have.has(per)||have.has(t.d.slice(0,7)))return;push('t|'+t.id,{ty:'betaald',per,t})})}
@@ -2929,8 +2929,16 @@ function lbGaps(){const out=[],N=S.cfg.lbNo||{},td=today();const M=S.lb.filter(l
  const seen=new Set();return out.filter(g=>{const k=g.ty==='betaald'?'p'+g.per:g.k;if(g.ty!=='betaald'){seen.add('p'+g.per);return true}if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.per<b.per?-1:1)}
 function lbGapTxt(g){const P=esc(mLbl(g.per.slice(0,7)));if(g.ty==='gat')return`Loonbrief van <b>${P}</b> ontbreekt.`;if(g.ty==='nieuw')return`Loonbrief van <b>${P}</b> is er nog niet. Normaal krijg je die rond het begin van de maand erna.`;if(g.ty==='betaald')return`Op ${esc(dLbl(g.t.d))} kreeg je ${esc(f2(g.t.a))} van je werkgever (${esc(titleOf(g.t))}), maar er is geen loonbrief van <b>${P}</b>.`;return`De eindejaarspremie van <b>${esc(g.per.slice(0,4))}</b> staat er niet bij; vorig jaar had je er wel een.`}
 function rLbGaps(el,max){if(!el)return;const G=lbGaps();el.hidden=!G.length;if(!G.length){el.innerHTML='';return}
- el.innerHTML=`<h3>Ontbrekende loonbrieven</h3>`+G.slice(0,max||8).map(g=>`<div class="gap"><p>${lbGapTxt(g)}</p><button class="lnk" data-lbno="${esc(g.k)}">Klopt, negeren</button></div>`).join('')+(G.length>(max||8)?`<p class="mut" style="font-size:13px">en nog ${G.length-(max||8)} andere.</p>`:'')+`<p class="mut" style="font-size:13px;margin-bottom:0">Deel de pdf met de app, of voeg hem toe via Gemini.</p>`;
- el.onclick=e=>{const b=e.target.closest('[data-lbno]');if(!b)return;S.cfg.lbNo=S.cfg.lbNo||{};S.cfg.lbNo[b.dataset.lbno]=1;mark('cfg');rLbGaps(el,max);toast('Genegeerd',()=>{delete S.cfg.lbNo[b.dataset.lbno];mark('cfg');rLbGaps(el,max)})}}
+ const months=G.filter(g=>g.ty==='gat'||g.ty==='nieuw'),other=G.filter(g=>g.ty!=='gat'&&g.ty!=='nieuw');const due=(()=>{const td=today();return +td.slice(8,10)>=8?addM(td.slice(0,7),-1):addM(td.slice(0,7),-2)})();
+ const R=[];months.forEach(g=>{const r=R[R.length-1];if(r&&addM(r.to,1)===g.per){r.to=g.per;r.k.push(g.k)}else R.push({from:g.per,to:g.per,k:[g.k]})});
+ const have=[...new Set(S.lb.filter(l=>l.per&&(!l.soort||l.soort==='maandloon')).map(l=>l.per))].sort();const byY={};have.forEach(p=>{(byY[p.slice(0,4)]=byY[p.slice(0,4)]||[]).push(new Date(+p.slice(0,4),+p.slice(5,7)-1,1).toLocaleDateString('nl-BE',{month:'short'}))});
+ const rl=r=>r.from===r.to?mLbl(r.from):`${mLbl(r.from)} tot ${mLbl(r.to)}`;
+ el.innerHTML=`<h3>Ontbrekende loonbrieven</h3><p class="mut" style="font-size:13px;margin:0 0 6px">Ingelezen: ${Object.entries(byY).map(([y,L])=>`${y}: ${esc(L.join(', '))}`).join(' · ')}</p>`+
+  R.map((r,i)=>`<div class="gap"><p>${r.to===due&&r.from===due?`Loonbrief van <b>${esc(mLbl(r.from))}</b> is er nog niet.`:`${r.k.length===1?'Loonbrief':r.k.length+' loonbrieven'} ontbreken: <b>${esc(rl(r))}</b>.`.replace('Loonbrief ontbreken','Loonbrief ontbreekt')}</p><button class="lnk" data-lbr="${i}">Klopt, negeren</button></div>`).join('')+
+  other.slice(0,max||8).map(g=>`<div class="gap"><p>${lbGapTxt(g)}</p><button class="lnk" data-lbno="${esc(g.k)}">Klopt, negeren</button></div>`).join('')+
+  `<p class="mut" style="font-size:13px;margin-bottom:0">Deel de pdf met de app, of voeg hem toe via Gemini. Wil je pas vanaf nu controleren?</p><div class="btns" style="margin:4px 0 0"><button class="btn ghost" id="lbFromNow">Alleen nieuwe loonbrieven controleren</button></div>`;
+ const ign=ks=>{S.cfg.lbNo=S.cfg.lbNo||{};ks.forEach(k=>S.cfg.lbNo[k]=1);mark('cfg');rLbGaps(el,max);toast('Genegeerd',()=>{ks.forEach(k=>delete S.cfg.lbNo[k]);mark('cfg');rLbGaps(el,max)})};
+ el.onclick=e=>{const b=e.target.closest('[data-lbno],[data-lbr],#lbFromNow');if(!b)return;if(b.id==='lbFromNow'){const prev=S.cfg.lbFrom;S.cfg.lbFrom=addM(due,1);mark('cfg');rLbGaps(el,max);toast(`Controle vanaf ${mLbl(S.cfg.lbFrom)}`,()=>{if(prev)S.cfg.lbFrom=prev;else delete S.cfg.lbFrom;mark('cfg');rLbGaps(el,max)});return}if(b.dataset.lbr!=null)ign(R[+b.dataset.lbr].k);else ign([b.dataset.lbno])}}
 function rLoonX(){try{rLbGaps($('lbGaps'))}catch(e){console.warn(e)}const el=$('lbX');if(!el)return;const L=S.lb.filter(l=>l.fiets&&(+l.fiets.km||+l.fiets.a)).sort((a,b)=>a.per<b.per?-1:1);if(!L.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;const y=today().slice(0,4),Y=L.filter(l=>String(l.per).startsWith(y)),mx=Math.max(1,...L.slice(-12).map(l=>+l.fiets.a||0));
  el.innerHTML=`<h3>🚲 Fietsvergoeding woon-werk</h3><div class="kpis">${xk([['Dit jaar',f2(sum(Y,l=>+l.fiets.a||0)),sum(Y,l=>+l.fiets.km||0)+' km'],['Per maand gemiddeld',f2(sum(L,l=>+l.fiets.a||0)/L.length),Math.round(sum(L,l=>+l.fiets.km||0)/L.length)+' km'],['Per km',L[L.length-1].fiets.pk?f2(L[L.length-1].fiets.pk):'–','laatste loonbrief']])}</div>${L.slice(-12).map(l=>xbar(mLbl(l.per),+l.fiets.a||0,mx,esc(f2(+l.fiets.a||0))+' <small class="mut">'+(+l.fiets.km||0)+' km</small>')).join('')}`}
 
@@ -2951,7 +2959,7 @@ function rOvX(){const el=$('oX');if(!el)return;const td=today(),H=[];
  {const W=plOf('war').filter(w=>w.to&&w.to>=td&&xDays(td,w.to)<=30);if(W.length)H.push(`<div class="card"><h3>🛡️ Garantie loopt af</h3>${W.map(w=>`<p style="margin:4px 0">${esc(w.n)}: nog ${xDays(td,w.to)} dagen (tot ${esc(dLbl(w.to))})</p>`).join('')}</div>`)}
  {const O=plOf('mt').filter(m=>m.d&&+m.iv&&xAddMo(m.d,+m.iv)<=xAddD(td,14));if(O.length)H.push(`<div class="card"><h3>🔧 Onderhoud</h3>${O.map(m=>`<p style="margin:4px 0">${esc(m.o)}: ${esc(m.n||'onderhoud')} ${xAddMo(m.d,+m.iv)<td?'is te laat':'komt eraan'} (${esc(dLbl(xAddMo(m.d,+m.iv)))})</p>`).join('')}</div>`)}
  H.push(xCloseCard(true));
- {const G=lbGaps();if(G.length)H.push(`<div class="card gaps"><h3>Ontbrekende loonbrieven</h3>${G.slice(0,3).map(g=>`<div class="gap"><p>${lbGapTxt(g)}</p></div>`).join('')}<a class="mut" style="font-size:13px" href="#loon">Naar Loon →</a></div>`)}
+ {const G=lbGaps();if(G.length)H.push(`<div class="card gaps"><h3>Ontbrekende loonbrieven</h3><p style="margin:4px 0">${G.length===1?lbGapTxt(G[0]):`${G.length} meldingen, o.a. ${esc(mLbl(G[0].per.slice(0,7)))}.`}</p><a class="mut" style="font-size:13px" href="#loon">Bekijk bij Loon →</a></div>`)}
  el.innerHTML=H.join('');const g=$('xSbGo');if(g)g.onclick=()=>{const goal=S.goal.find(x=>x.id===$('xSbG').value);if(!goal)return;goal.h=(+goal.h||0)+(+g.dataset.v);mark('goal');S.cfg.sbNo=addM(curPer(),-1);mark('cfg');toast(`${f(+g.dataset.v)} bij ${goal.n}. Vergeet de overschrijving naar je spaarrekening niet.`);rOvX()};const n=$('xSbNo');if(n)n.onclick=()=>{S.cfg.sbNo=addM(curPer(),-1);mark('cfg');rOvX()};const c=$('xCloseGo');if(c)c.onclick=()=>{S.cfg.closed=S.cfg.closed||{};S.cfg.closed[addM(curPer(),-1)]=today();mark('cfg');toast('Maand afgesloten');rOvX()}}
 
 /* ---------- instellingen: kleur en icoon ---------- */
