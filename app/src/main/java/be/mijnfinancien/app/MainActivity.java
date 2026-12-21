@@ -574,6 +574,27 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean shareFile(String name, String type, String b64) {
+            try {
+                String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                String mt = type == null || type.isEmpty() ? mime(safe) : type;
+                Uri u = writeDownload(safe, mt, Base64.decode(b64, Base64.DEFAULT));
+                Intent s = new Intent(Intent.ACTION_SEND);
+                s.setType(mt);
+                s.putExtra(Intent.EXTRA_STREAM, u);
+                s.putExtra(Intent.EXTRA_SUBJECT, safe);
+                s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent c = Intent.createChooser(s, "Back-up delen");
+                c.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> startActivity(c));
+                return true;
+            } catch (Exception e) {
+                toast("Delen lukte niet");
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public void httpGet(String id, String url) {
             new Thread(() -> {
                 int code = 0;
