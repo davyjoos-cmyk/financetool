@@ -68,6 +68,14 @@ with sync_playwright() as p:
     check('BNP-pdf: loon +2.780', '2.780,00' in pv and 'Inkomen' in pv, pv[:300])
     check('BNP-pdf: kaartruis weg', 'COLRUYT AALST' in pv and 'DEBETKAART' not in pv, pv[:300])
 
+    msg, pv = tx_import(pg, 'keytrade-test.pdf')
+    check('Keytrade-pdf: 3 verrichtingen (bedragen zonder of met 1 decimaal)', '3 verrichtingen gevonden' in msg, msg)
+    pvn = pv.replace('\xa0', ' ')
+    check('Keytrade-pdf: bedragen 25, 7,50 en 250', '25,00' in pvn and '7,50' in pvn and '250,00' in pvn, pvn[:400])
+    check('Keytrade-pdf: geen voettekst of herhaald bedrag in omschrijving', 'garantie' not in pvn.lower() and '(- 7,5' not in pvn, pvn[:500])
+    check('Keytrade-pdf: saldo en uittrekselnummer gelezen', pg.evaluate("(()=>{const m=window.__mf;return m.stmtNrs(['Jaar: 2026 - Nummer: 9 - Datum: 01/10/2026'])[0].nr===9&&m.stmtMeta(['Vorige saldo : 100 EUR','Nieuw saldo op 01/10/2026 : 317,5 EUR']).b1===317.5})()"))
+    pg.click('#impCancel'); pg.wait_for_timeout(150)
+
     msg, pv = tx_import(pg, 'revolut.pdf')
     check('Revolut-pdf: 3 verrichtingen', '3 verrichtingen' in msg, msg)
     check('Revolut-pdf: teken uit saldo', '-64,27' in pv and '-44,40' in pv, pv[:300])
