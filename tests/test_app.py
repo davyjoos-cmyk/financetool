@@ -576,6 +576,12 @@ with sync_playwright() as p:
     na = pg4.evaluate("window.__mf.S.acc.length"); pg4.click('[data-add="acc"]'); pg4.wait_for_timeout(600)
     fa = pg4.evaluate("({n:window.__mf.S.acc.length,f:document.activeElement&&document.activeElement.dataset.k==='acc'&&document.activeElement.dataset.f==='n'})")
     check('rekening toevoegen: nieuwe rij krijgt focus', fa['n'] == na + 1 and fa['f'], str(fa))
+    pg4.evaluate("()=>{const S=window.__mf.S;S.acc.push({id:'pe1',n:'Ecocheques',t:'Ecocheques',s:0,inst:'Pluxtest'},{id:'pe2',n:'Andere',t:'Zichtrekening',s:37,inst:'Pluxtest'});window.__mf.mark('acc')}")
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(200); pg4.evaluate("location.hash='vermogen'"); pg4.wait_for_timeout(400)
+    ty = pg4.evaluate("document.querySelector('[data-k=\"acc\"][data-id=\"pe1\"][data-f=\"t\"]').value")
+    pg4.fill('[data-k="acc"][data-id="pe1"][data-f="cb0"]', '245'); pg4.press('[data-k="acc"][data-id="pe1"][data-f="cb0"]', 'Tab'); pg4.wait_for_timeout(400)
+    ec = pg4.evaluate("({s:window.__mf.S.acc.find(a=>a.id==='pe1').s,g:document.getElementById('gt-Pluxtest').textContent})")
+    check('ecocheques: juiste soort, beginsaldo telt mee in de som', ty == 'Ecocheques' and ec['s'] == 245 and '282' in ec['g'], str(ty) + str(ec))
     check('slimme data zonder fouten', not errs4, '; '.join(errs4))
     pg4.close()
 
