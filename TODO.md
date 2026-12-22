@@ -76,3 +76,11 @@ Gepland voor Mijn financiën:
 - [ ] Loonevolutie: nettoloon jaar op jaar, indexering, effect van overuren en premies
 - [ ] Vaste lasten tegenover inkomen: percentage van het loon dat vastligt en de evolutie
 - [ ] Automatische wekelijkse back-up naar een map op de telefoon (synchroniseerbaar met Google Drive)
+- [ ] Verrichtingen uit een screenshot van de bankapp halen (zonder Gemini)
+- [ ] Bonnetje uit e-mail of webshop-pdf (Colruyt Xtra, Bol, Amazon) herkennen zoals een gescand bonnetje
+- [ ] Mededeling van de werkgever herkennen: loon, vakantiegeld, eindejaarspremie als juist soort inkomen
+- [ ] Terugbetalingen van webshops koppelen aan de oorspronkelijke aankoop (Temu, Amazon, Vinted)
+- [ ] Kosten van tuin en vijver per jaar: planten, filter, pomp, robotmaaier
+- [ ] Netto per gewerkt uur per maand uit de loonbrief, inclusief overuren
+- [ ] Afwezigheden en verlof uit de loonbrieven: resterende verlofdagen
+- [ ] Kaart met plaatsen waar je geld uitgeeft, uit de plaatsnamen in de verrichtingen
