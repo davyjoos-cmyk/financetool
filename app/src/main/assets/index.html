@@ -2630,6 +2630,7 @@ $('csvFile').addEventListener('change',async e=>{impScroll=true;impMeta={name:''
  let t=await file.text();if(t.includes('\uFFFD')){try{t=new TextDecoder('windows-1252').decode(await file.arrayBuffer())}catch(_){}}
  let rows;const tt=t.trim();
  if(/\.json$/i.test(file.name)||tt.startsWith('[')||tt.startsWith('{')){let j;try{j=JSON.parse(tt)}catch(_){$('impMsg').textContent='Dit JSON-bestand kan niet gelezen worden.';return}
+  if(j&&j.type==='mijn-financien-aankopen'){x2ImportPurchases(j);return}
   if(j&&j.app==='mijn-financien'){$('io').value=tt;$('impMsg').textContent='Dit is een volledige back-up van deze app: laad ze onder Instellingen met ‘Back-up laden’.';return}
   const arr=Array.isArray(j)?j:(j.transactions||j.transacties||j.tx||j.items||j.data||[]);if(!Array.isArray(arr)||!arr.length||typeof arr[0]!=='object'){$('impMsg').textContent='Verwacht een lijst van verrichtingen, bv. [{"datum":"2026-12-01","bedrag":-12.5,"omschrijving":"…"}].';return}
   const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];rows=[keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))]}
@@ -3634,7 +3635,16 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='x2PE'){x2PE=t
 {const _pi=postImp;postImp=function(){let n=_pi.apply(this,arguments);try{n+=x2TidyAll()}catch(e){console.warn(e)}try{n+=x2IncomeKinds()}catch(e){console.warn(e)}try{linkRf();linkGvh()}catch(e){}return n}}
 {const _xd=xDaily;xDaily=function(){_xd.apply(this,arguments);try{if(!S.cfg.x2t){x2TidyAll();x2IncomeKinds();S.cfg.x2t=1;mark('cfg')}}catch(e){console.warn(e)}}}
 
-Object.assign(window.__mf,{piSetup,x2BankShot,parseWebBon,isWebBon,isGvh,parseGvh,gvhSave,linkGvh,x2TidyAll,x2TidyOne,x2IncomeKinds,rcExpand,x2Yearly,x2B80,x2Forgot,x2NewSubs,x2LbHours,x2Shop,rfKey,x2Pharma,x2Events,docKind,detectSubs,x2Cheques,x2Loon,plOf});
+/* --- aankopen uit e-mail importeren (bestand van Claude) --- */
+function x2ImportPurchases(j){const cid=n=>{if(!n)return'';const c=x2Sub(n)||S.cats.find(c=>x2Low(c.n)===x2Low(n));return c?c.id:''};const R={new:0,link:0,dup:0,skip:0,sub:0,subDup:0};const ms=new Set();
+ (j.aankopen||[]).forEach(a=>{const o={winkel:a.winkel,datum:a.datum,totaal:a.totaal,categorie:cid(a.categorie),artikelen:(a.artikelen||[]).map(i=>({naam:i.naam,bedrag:i.bedrag,aantal:i.aantal,categorie:cid(i.categorie||a.categorie)}))};const r=rcSave(o);R[r]=(R[r]||0)+1;
+  if(r==='new'||r==='link'){const tot=Math.abs(+a.totaal);const t=S.tx.find(t=>t.it&&t.it.length&&Math.abs(Math.abs(+t.a)-tot)<0.005&&Math.abs(xDays(a.datum,t.d))<=3);if(t){t.x=t.x||{};t.x['Bron']='E-mail'+(a.bron?' ('+a.bron+')':'');if(a.bestelnr)t.x['Bestelnummer']=String(a.bestelnr);if(a.notitie)t.nt=t.nt?t.nt:a.notitie;if(r==='new'&&o.categorie&&(!t.c||t.c==='ov'))t.c=o.categorie;ms.add('tx-'+t.d.slice(0,7))}}});
+ (j.abonnementen||[]).forEach(s=>{if(S.sub.some(x=>normN(x.n).includes(normN(s.n))||normN(s.n).includes(normN(x.n)))){R.subDup++;return}S.sub.push({id:uid(),n:s.n,a:+s.a,f:s.f||'m',nx:s.nx||'',c:cid(s.categorie)||''});R.sub++});
+ if(R.sub||R.subDup)mark('sub');if(ms.size)mark(...ms);
+ const msg=`Aankopen uit je mail: ${R.link} gekoppeld aan een betaling, ${R.new} nieuw toegevoegd${R.dup?`, ${R.dup} stonden er al`:''}${R.sub?` · ${R.sub} abonnement${R.sub===1?'':'en'} toegevoegd`:''}${R.subDup?` · ${R.subDup} abonnement${R.subDup===1?' bestond':'en bestonden'} al`:''}.`;
+ $('impMsg').textContent=msg;toast(msg);renderAll();return R}
+
+Object.assign(window.__mf,{x2ImportPurchases,piSetup,x2BankShot,parseWebBon,isWebBon,isGvh,parseGvh,gvhSave,linkGvh,x2TidyAll,x2TidyOne,x2IncomeKinds,rcExpand,x2Yearly,x2B80,x2Forgot,x2NewSubs,x2LbHours,x2Shop,rfKey,x2Pharma,x2Events,docKind,detectSubs,x2Cheques,x2Loon,plOf});
 if(S.cfg.pin)lockNow();
 initSync();
 }
