@@ -68,3 +68,11 @@ Gepland voor Mijn financiën:
 - [ ] Kalender met belangrijke data: aanslagbiljet, onroerende voorheffing, verkeersbelasting
 - [ ] Attesten van ziekenfonds en giften bundelen per jaar, voor de belastingaangifte
 - [ ] BTC-aankopen op Revolut X automatisch bijhouden, met gemiddelde aankoopprijs
+
+## Ronde 22 december 2026
+- [ ] Posities van BUX en Revolut inlezen uit de export
+- [ ] Nieuwe terugkerende betaling ontdekt: na 3 maanden met één tik een abonnement
+- [ ] Vergeten rekeningen: melding als een rekening 3 maanden geen import of saldo kreeg
+- [ ] Loonevolutie: nettoloon jaar op jaar, indexering, effect van overuren en premies
+- [ ] Vaste lasten tegenover inkomen: percentage van het loon dat vastligt en de evolutie
+- [ ] Automatische wekelijkse back-up naar een map op de telefoon (synchroniseerbaar met Google Drive)
