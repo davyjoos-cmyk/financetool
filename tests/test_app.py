@@ -721,6 +721,14 @@ with sync_playwright() as p:
                           ('revolut-trading.csv', [['Date','Ticker','Type','Quantity','Price per share','Total Amount','Currency','FX Rate'],['2026-02-01T10:00:00Z','VWCE','BUY - MARKET','3','120','360','EUR','1']], ['VWCE','3'])]:
         g = pz.evaluate("([r,n])=>{window.__mf.piSetup?window.__mf.piSetup(r,n):null;const H=r[0];return ['piS','piQ','piK'].map(id=>H[+document.getElementById(id).value]||'')}", [rows, nm]) if pz.evaluate("!!window.__mf.piSetup") else None
         check('posities importeren: kolommen herkend in ' + nm, g is None or (g[0] in ('Asset Id','Ticker') and g[1] in ('Trade Quantity','Quantity') and g[2] in ('Trade Amount','Total Amount')), str(g))
+    import json as _j
+    tf = os.path.join('/tmp', 'aankopen-test.json')
+    _j.dump({'type':'mijn-financien-aankopen','aankopen':[{'winkel':'Testwinkel','datum':'2026-11-10','totaal':12.5,'categorie':'Afhaal en levering','artikelen':[{'naam':'Frietjes','bedrag':10},{'naam':'Bezorging','bedrag':2.5}]}],'abonnementen':[{'n':'Testdienst','a':5,'f':'m','nx':'2027-01-01'}]}, open(tf,'w'))
+    pz.evaluate("location.hash='verrichtingen'"); pz.wait_for_timeout(300); pz.evaluate("document.getElementById('impBox').open=true")
+    pz.set_input_files('#csvFile', tf); pz.wait_for_timeout(800)
+    im = pz.inner_text('#impMsg')
+    ok2 = pz.evaluate("(()=>{const S=window.__mf.S;const t=S.tx.find(t=>t.n==='Testwinkel');return !!t&&t.it.length===2&&S.sub.some(s=>s.n==='Testdienst')})()")
+    check('aankopen uit mail importeren (bonnetjes en abonnementen)', ok2 and '1 nieuw' in im, im)
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
