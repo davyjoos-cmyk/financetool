@@ -100,6 +100,6 @@ Gepland voor Mijn financiën:
 - [ ] Herinnering voor jaarlijkse kosten een maand vooraf (verkeersbelasting, verzekeringen)
 - [ ] Ecocheques en maaltijdcheques per jaar: ontvangen en gebruikt
 - [ ] Vegen in de lijst: links verwijderen, rechts indelen
-- [ ] Tips bij het eerste gebruik van elk scherm, één keer
-- [ ] Notities bij een maand (bv. auto naar garage)
+- [ ] Schoolrekeningen per schooljaar in plaats van per kalenderjaar
+- [ ] Zakgeld van Alana met een eigen kleine weergave voor haar
 - [ ] Snelle filter bovenaan: alleen deze rekening of categorie
