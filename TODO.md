@@ -90,3 +90,16 @@ Gepland voor Mijn financiën:
 - [ ] Tijdelijke werkloosheid (overmacht/economisch) en uitkering vakbond bijhouden
 - [ ] Kilometers woon-werk met de e-bike en fietsvergoeding per jaar
 - [ ] Huisdierenvoer per maand: hoeveel en wanneer opnieuw bestellen
+- [ ] Kasticket apotheek: remgeld en terugbetaling apart herkennen
+- [ ] Getuigschrift voor verstrekte hulp (ziekenfonds) inlezen en terugbetaling opvolgen
+- [ ] Tolheffing en parkeren (4411, Q-Park) herkennen als autokosten
+- [ ] Betalingen met smartwatch (TicWatch, Google Wallet) herkennen als kaartbetaling
+- [ ] Dezelfde winkel herkennen bij verschillende filialen (Colruyt Aalst, Colruyt Erembodegem)
+- [ ] Afkortingen op bonnetjes uitschrijven (KAAS JONG BLKS → Jonge kaas blokjes)
+- [ ] Uitgaven aan energiedrank en koffie per jaar, met prijs per blikje
+- [ ] Herinnering voor jaarlijkse kosten een maand vooraf (verkeersbelasting, verzekeringen)
+- [ ] Ecocheques en maaltijdcheques per jaar: ontvangen en gebruikt
+- [ ] Vegen in de lijst: links verwijderen, rechts indelen
+- [ ] Tips bij het eerste gebruik van elk scherm, één keer
+- [ ] Notities bij een maand (bv. auto naar garage)
+- [ ] Snelle filter bovenaan: alleen deze rekening of categorie
