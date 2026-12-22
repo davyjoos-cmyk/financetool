@@ -84,3 +84,9 @@ Gepland voor Mijn financiën:
 - [ ] Netto per gewerkt uur per maand uit de loonbrief, inclusief overuren
 - [ ] Afwezigheden en verlof uit de loonbrieven: resterende verlofdagen
 - [ ] Kaart met plaatsen waar je geld uitgeeft, uit de plaatsnamen in de verrichtingen
+- [ ] Bancontact-QR-betalingen (Payconiq) herkennen en de handelaar netjes benoemen
+- [ ] "Kan ik dit betalen?": bedrag ingeven en effect op budget, buffer en doelen zien
+- [ ] Vakantiegeld berekenen vóór de uitbetaling op basis van de lonen van vorig jaar (PC 111.02)
+- [ ] Tijdelijke werkloosheid (overmacht/economisch) en uitkering vakbond bijhouden
+- [ ] Kilometers woon-werk met de e-bike en fietsvergoeding per jaar
+- [ ] Huisdierenvoer per maand: hoeveel en wanneer opnieuw bestellen
