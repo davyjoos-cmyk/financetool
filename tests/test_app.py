@@ -679,6 +679,49 @@ with sync_playwright() as p:
       S.tx.push({id:'ts1',d:'2025-03-10',a:-200,n:'Naar spaar',c:'tr',fr:'tsZ',to:'tsS',ac:'tsZ',pr:'ts2'},{id:'ts2',d:'2025-03-10',a:200,n:'Van zicht',c:'tr',fr:'tsZ',to:'tsS',ac:'tsS',pr:'ts1'},{id:'ts3',d:'2025-03-20',a:-50,n:'Terug',c:'tr',fr:'tsS',to:'tsZ',ac:'tsS'});
       const st=m.monthStats('2025-03');return [st.trs,st.sav]})()""")
     check('overboekingen naar spaarrekening tellen als gespaard (zonder dubbel tellen)', ts[0] == 150 and ts[1] >= 150, str(ts))
+    # ---- ronde 21-22 december ----
+    pz, _ = fresh(b)
+    r = pz.evaluate(r"""(()=>{const m=window.__mf,S=m.S;const out={};
+      const bs=m.x2BankShot('Vandaag\nColruyt Aalst -64,27 €\nBakkerij Test -4,20 €\nGisteren\nTestfabriek NV +2.780,00 €\n21 december\nSpotify - 11,99');out.bank=bs.map(x=>[x.n,x.a,x.d.length]);
+      out.notbank=m.x2BankShot('COLRUYT AALST\nKaas 4,20\nMelk 1,10\nTOTAAL 5,30').length;
+      const L=['bol.com','Bestelbevestiging','Besteldatum: 12-12-2026','1 x USB-kabel € 9,99','2 x Batterijen AA € 12,50','Verzendkosten € 0,00','Totaal € 22,49'];out.web=[m.isWebBon(L),m.docKind(L),JSON.stringify(m.parseWebBon(L))];
+      const G=['Getuigschrift voor verstrekte hulp','Naam zorgverlener: Dr. Test','Datum 03/12/2026','Ontvangen bedrag 30,00 EUR'];const g=m.parseGvh(G);out.gvh=[m.isGvh(G),m.docKind(G),g.a,g.d];m.gvhSave(g);S.tx.push({id:'gv1',d:'2026-12-10',a:21.5,n:'CM terugbetaling',c:'inc'});m.linkGvh();out.gvhOk=m.plOf('gvh')[0].st;
+      out.abbr=m.rcExpand('KAAS JONG BLKS');
+      const t1={id:'td1',d:'2026-12-01',a:-12,n:'PAYCONIQ BY BANCONTACT Frituur Test'},t2={id:'td2',d:'2026-12-01',a:-30,n:'COLRUYT EREMBODEGEM'},t3={id:'td3',d:'2026-12-01',a:-9,n:'Google Pay Delhaize Aalst'};[t1,t2,t3].forEach(t=>m.x2TidyOne(t));out.tidy=[t1.n,t1.x&&t1.x['Betaald met'],t2.n,t2.x&&t2.x['Plaats'],t3.n,t3.x&&t3.x['Betaald met']];
+      S.tx.push({id:'vg1',d:'2026-06-03',a:1500,n:'Vakantiekas Metaal vakantiegeld 2026'});m.x2IncomeKinds();const vg=S.tx.find(t=>t.id==='vg1');out.inc=[vg.x&&vg.x['Soort inkomen'],vg.c];
+      S.tx.push({id:'tm1',d:'2026-11-20',a:-25,n:'TEMU.COM DUBLIN',c:'kled'},{id:'tm2',d:'2026-12-02',a:25,n:'Temu refund 1234'});m.linkRf();out.rf=S.tx.find(t=>t.id==='tm2').rf;
+      out.park=m.catName(m.categorize('Q-PARK ANTWERPEN',-5));
+      const d=new Date();d.setMonth(d.getMonth()-11);S.tx.push({id:'ov1',d:d.toISOString().slice(0,10),a:-890,n:'Vlaamse Belastingdienst onroerende voorheffing'});const y=m.x2Yearly().find(x=>/onroerende/i.test(x.n));out.yr=y?[y.a,y.next>new Date().toISOString().slice(0,10)]:null;
+      out.hours=m.x2LbHours({L:[{o:'Prestaties',s:'bruto',u:'151:40',d:20,a:2500}]});
+      out.ph=m.x2Pharma('APOTHEEK TEST\nRemgeld 4,50\nTussenkomst ZIV 12,30\nTotaal 4,50');
+      m.mark('tx');return out})()""")
+    check('schermafbeelding bankapp: 4 verrichtingen met juiste tekens', r['bank'] == [['Colruyt Aalst', -64.27, 10], ['Bakkerij Test', -4.2, 10], ['Testfabriek NV', 2780.0, 10], ['Spotify', -11.99, 10]] and r['notbank'] == 0, str(r['bank']))
+    check('webshop-bonnetje herkend (bol.com, 2 artikels, totaal, datum)', r['web'][0] and r['web'][1] == 'web' and '"totaal":22.49' in r['web'][2] and '2026-12-12' in r['web'][2], str(r['web']))
+    check('getuigschrift verstrekte hulp herkend en terugbetaling gekoppeld', r['gvh'][:2] == [True, 'gvh'] and r['gvh'][2] == 30 and r['gvh'][3] == '2026-12-03' and r['gvhOk'] == 'ok', str(r['gvh']) + r['gvhOk'])
+    check('afkortingen op bonnetjes', r['abbr'] == 'Kaas jonge blokjes', r['abbr'])
+    check('Payconiq, filiaal en smartwatch herkend', r['tidy'] == ['Frituur Test', 'Payconiq', 'Colruyt', 'Erembodegem', 'Delhaize', 'Google Pay'], str(r['tidy']))
+    check('vakantiegeld uit de mededeling', r['inc'] == ['Vakantiegeld', 'inc'], str(r['inc']))
+    check('terugbetaling webshop gekoppeld aan aankoop', r['rf'] == 'tm1', str(r['rf']))
+    check('tol en parkeren', 'Parkeren en tol' in r['park'], r['park'])
+    check('jaarlijkse kost herkend (onroerende voorheffing)', r['yr'] and r['yr'][0] == 890 and r['yr'][1], str(r['yr']))
+    check('gewerkte uren uit loonbrieflijnen', abs(r['hours'] - 151.7) < 0.1, str(r['hours']))
+    check('apotheek: remgeld en tussenkomst', r['ph'] == {'rem': 4.5, 'ziv': 12.3}, str(r['ph']))
+    ok = {}
+    for v, sel in [('planner', '#x2P .cal'), ('inzichten', '#x2I'), ('loon', '#x2L'), ('belasting', '#x2T'), ('overzicht', '#x2O'), ('verrichtingen', '#x2Chips .x2chip')]:
+        pz.evaluate(f"location.hash='{v}'"); pz.wait_for_timeout(500); ok[v] = pz.locator(sel).count() > 0
+    check('nieuwe kaarten zichtbaar zonder fouten', all(ok.values()), str(ok))
+    pz.evaluate("location.hash='planner'"); pz.wait_for_timeout(400); pz.fill('#x2Can', '50'); pz.wait_for_timeout(900)
+    check('kan ik dit betalen: antwoord', pz.locator('#x2P').inner_text().count('Veilig te besteden') >= 1, '')
+    pz.evaluate("location.hash='verrichtingen'"); pz.wait_for_timeout(400)
+    chips = pz.locator('#x2Chips .x2chip'); n0 = pz.locator('#txList tr[data-tx]').count()
+    if chips.count() > 1: chips.nth(1).click(); pz.wait_for_timeout(300)
+    check('snelle filter bovenaan werkt', pz.locator('#x2Chips .x2chip.on').count() == 1 and pz.evaluate("document.getElementById('qC').value") != '*', '')
+    pz.evaluate("location.hash='beleggingen'"); pz.wait_for_timeout(400)
+    for nm, rows, exp in [('bux-export.csv', [['Transaction Time (CET)','Transaction Category','Transaction Type','Asset Id','Asset Name','Asset Currency','Exchange Rate','Transaction Amount','Trade Amount','Trade Price','Trade Quantity'],['2026-01-05 10:00','trades','Buy Trade','IWDA','iShares World','EUR','1','-500','500','100','5']], ['IWDA','5']),
+                          ('revolut-trading.csv', [['Date','Ticker','Type','Quantity','Price per share','Total Amount','Currency','FX Rate'],['2026-02-01T10:00:00Z','VWCE','BUY - MARKET','3','120','360','EUR','1']], ['VWCE','3'])]:
+        g = pz.evaluate("([r,n])=>{window.__mf.piSetup?window.__mf.piSetup(r,n):null;const H=r[0];return ['piS','piQ','piK'].map(id=>H[+document.getElementById(id).value]||'')}", [rows, nm]) if pz.evaluate("!!window.__mf.piSetup") else None
+        check('posities importeren: kolommen herkend in ' + nm, g is None or (g[0] in ('Asset Id','Ticker') and g[1] in ('Trade Quantity','Quantity') and g[2] in ('Trade Amount','Total Amount')), str(g))
+    pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
