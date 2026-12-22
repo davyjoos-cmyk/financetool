@@ -60,46 +60,46 @@ Gepland voor Mijn financiën:
 - [x] **Maandafsluiting** — korte checklist: alles ingedeeld, afschriften ingelezen, budget nagekeken.
 
 ## Ronde 21 december 2026
-- [ ] Kalenderweergave met alle betalingen, facturen en inkomsten per dag
-- [ ] Waarschuwing als een categorie halverwege de maand al op 80% van het budget zit
-- [ ] Kostprijs per kilometer van auto en e-bike
-- [ ] Vergelijking met het gemiddelde Belgische gezin (cijfers Statbel)
-- [ ] Prijsevolutie van vaste boodschappen per winkel, in een grafiek
-- [ ] Kalender met belangrijke data: aanslagbiljet, onroerende voorheffing, verkeersbelasting
-- [ ] Attesten van ziekenfonds en giften bundelen per jaar, voor de belastingaangifte
-- [ ] BTC-aankopen op Revolut X automatisch bijhouden, met gemiddelde aankoopprijs
+- [x] Kalenderweergave met alle betalingen, facturen en inkomsten per dag
+- [x] Waarschuwing als een categorie halverwege de maand al op 80% van het budget zit
+- [x] Kostprijs per kilometer van auto en e-bike
+- [x] Vergelijking met het gemiddelde Belgische gezin (cijfers Statbel)
+- [x] Prijsevolutie van vaste boodschappen per winkel, in een grafiek
+- [x] Kalender met belangrijke data: aanslagbiljet, onroerende voorheffing, verkeersbelasting
+- [x] Attesten van ziekenfonds en giften bundelen per jaar, voor de belastingaangifte
+- [x] BTC-aankopen op Revolut X automatisch bijhouden, met gemiddelde aankoopprijs
 
 ## Ronde 22 december 2026
-- [ ] Posities van BUX en Revolut inlezen uit de export
-- [ ] Nieuwe terugkerende betaling ontdekt: na 3 maanden met één tik een abonnement
-- [ ] Vergeten rekeningen: melding als een rekening 3 maanden geen import of saldo kreeg
-- [ ] Loonevolutie: nettoloon jaar op jaar, indexering, effect van overuren en premies
-- [ ] Vaste lasten tegenover inkomen: percentage van het loon dat vastligt en de evolutie
-- [ ] Automatische wekelijkse back-up naar een map op de telefoon (synchroniseerbaar met Google Drive)
-- [ ] Verrichtingen uit een screenshot van de bankapp halen (zonder Gemini)
-- [ ] Bonnetje uit e-mail of webshop-pdf (Colruyt Xtra, Bol, Amazon) herkennen zoals een gescand bonnetje
-- [ ] Mededeling van de werkgever herkennen: loon, vakantiegeld, eindejaarspremie als juist soort inkomen
-- [ ] Terugbetalingen van webshops koppelen aan de oorspronkelijke aankoop (Temu, Amazon, Vinted)
-- [ ] Kosten van tuin en vijver per jaar: planten, filter, pomp, robotmaaier
-- [ ] Netto per gewerkt uur per maand uit de loonbrief, inclusief overuren
-- [ ] Afwezigheden en verlof uit de loonbrieven: resterende verlofdagen
-- [ ] Kaart met plaatsen waar je geld uitgeeft, uit de plaatsnamen in de verrichtingen
-- [ ] Bancontact-QR-betalingen (Payconiq) herkennen en de handelaar netjes benoemen
-- [ ] "Kan ik dit betalen?": bedrag ingeven en effect op budget, buffer en doelen zien
-- [ ] Vakantiegeld berekenen vóór de uitbetaling op basis van de lonen van vorig jaar (PC 111.02)
-- [ ] Tijdelijke werkloosheid (overmacht/economisch) en uitkering vakbond bijhouden
-- [ ] Kilometers woon-werk met de e-bike en fietsvergoeding per jaar
-- [ ] Huisdierenvoer per maand: hoeveel en wanneer opnieuw bestellen
-- [ ] Kasticket apotheek: remgeld en terugbetaling apart herkennen
-- [ ] Getuigschrift voor verstrekte hulp (ziekenfonds) inlezen en terugbetaling opvolgen
-- [ ] Tolheffing en parkeren (4411, Q-Park) herkennen als autokosten
-- [ ] Betalingen met smartwatch (TicWatch, Google Wallet) herkennen als kaartbetaling
-- [ ] Dezelfde winkel herkennen bij verschillende filialen (Colruyt Aalst, Colruyt Erembodegem)
-- [ ] Afkortingen op bonnetjes uitschrijven (KAAS JONG BLKS → Jonge kaas blokjes)
-- [ ] Uitgaven aan energiedrank en koffie per jaar, met prijs per blikje
-- [ ] Herinnering voor jaarlijkse kosten een maand vooraf (verkeersbelasting, verzekeringen)
-- [ ] Ecocheques en maaltijdcheques per jaar: ontvangen en gebruikt
-- [ ] Vegen in de lijst: links verwijderen, rechts indelen
-- [ ] Schoolrekeningen per schooljaar in plaats van per kalenderjaar
-- [ ] Zakgeld van Alana met een eigen kleine weergave voor haar
-- [ ] Snelle filter bovenaan: alleen deze rekening of categorie
+- [x] Posities van BUX en Revolut inlezen uit de export
+- [x] Nieuwe terugkerende betaling ontdekt: na 3 maanden met één tik een abonnement
+- [x] Vergeten rekeningen: melding als een rekening 3 maanden geen import of saldo kreeg
+- [x] Loonevolutie: nettoloon jaar op jaar, indexering, effect van overuren en premies
+- [x] Vaste lasten tegenover inkomen: percentage van het loon dat vastligt en de evolutie
+- [x] Automatische wekelijkse back-up naar een map op de telefoon (synchroniseerbaar met Google Drive)
+- [x] Verrichtingen uit een screenshot van de bankapp halen (zonder Gemini)
+- [x] Bonnetje uit e-mail of webshop-pdf (Colruyt Xtra, Bol, Amazon) herkennen zoals een gescand bonnetje
+- [x] Mededeling van de werkgever herkennen: loon, vakantiegeld, eindejaarspremie als juist soort inkomen
+- [x] Terugbetalingen van webshops koppelen aan de oorspronkelijke aankoop (Temu, Amazon, Vinted)
+- [x] Kosten van tuin en vijver per jaar: planten, filter, pomp, robotmaaier
+- [x] Netto per gewerkt uur per maand uit de loonbrief, inclusief overuren
+- [x] Afwezigheden en verlof uit de loonbrieven: resterende verlofdagen
+- [x] Kaart met plaatsen waar je geld uitgeeft, uit de plaatsnamen in de verrichtingen
+- [x] Bancontact-QR-betalingen (Payconiq) herkennen en de handelaar netjes benoemen
+- [x] "Kan ik dit betalen?": bedrag ingeven en effect op budget, buffer en doelen zien
+- [x] Vakantiegeld berekenen vóór de uitbetaling op basis van de lonen van vorig jaar (PC 111.02)
+- [x] Tijdelijke werkloosheid (overmacht/economisch) en uitkering vakbond bijhouden
+- [x] Kilometers woon-werk met de e-bike en fietsvergoeding per jaar
+- [x] Huisdierenvoer per maand: hoeveel en wanneer opnieuw bestellen
+- [x] Kasticket apotheek: remgeld en terugbetaling apart herkennen
+- [x] Getuigschrift voor verstrekte hulp (ziekenfonds) inlezen en terugbetaling opvolgen
+- [x] Tolheffing en parkeren (4411, Q-Park) herkennen als autokosten
+- [x] Betalingen met smartwatch (TicWatch, Google Wallet) herkennen als kaartbetaling
+- [x] Dezelfde winkel herkennen bij verschillende filialen (Colruyt Aalst, Colruyt Erembodegem)
+- [x] Afkortingen op bonnetjes uitschrijven (KAAS JONG BLKS → Jonge kaas blokjes)
+- [x] Uitgaven aan energiedrank en koffie per jaar, met prijs per blikje
+- [x] Herinnering voor jaarlijkse kosten een maand vooraf (verkeersbelasting, verzekeringen)
+- [x] Ecocheques en maaltijdcheques per jaar: ontvangen en gebruikt
+- [x] Vegen in de lijst: links verwijderen, rechts indelen
+- [x] Schoolrekeningen per schooljaar in plaats van per kalenderjaar
+- [x] Zakgeld van Alana met een eigen kleine weergave voor haar
+- [x] Snelle filter bovenaan: alleen deze rekening of categorie
