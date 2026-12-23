@@ -2133,7 +2133,7 @@ function accOpts(sel,{news=[],none='— niet koppelen —'}={}){const L=S.acc.fi
 function guessAcc(text){const t=String(text||'').toLowerCase(),L=S.acc.filter(a=>own(a)&&a.t==='Zichtrekening');const m=re=>L.find(a=>re.test(((a.inst||'')+' '+(a.n||'')).toLowerCase()));
  return(/revolut/.test(t)&&m(/revolut/))||(/(bnp|fortis|easy ?banking|bpost)/.test(t)&&m(/bnp|fortis/))||(/keytrade/.test(t)&&m(/keytrade/))||(/belfius/.test(t)&&m(/belfius/))||(/kbc/.test(t)&&m(/kbc/))||null}
 function fillMAcc(){const v=$('mAcc').value||S.cfg.lacc||'';$('mAcc').innerHTML=accOpts(v)}
-function afterRows(rows){fillMAcc();{const g=guessAcc((pi?.name||'')+' '+rows.slice(0,3).flat().join(' '));if(g&&!$('mAcc').dataset.touched)$('mAcc').value=g.id}
+function afterRows(rows){if(x2BrokerRoute(rows,impMeta?.name||''))return;fillMAcc();{const g=guessAcc((pi?.name||'')+' '+rows.slice(0,3).flat().join(' '));if(g&&!$('mAcc').dataset.touched)$('mAcc').value=g.id}
  if(rows.length<2){$('impMsg').textContent='Dit bestand bevat geen leesbare regels.';return}
  let hi=rows.findIndex(r=>r.some(c=>/datum|date|bedrag|amount/i.test(String(c))));if(hi<0)hi=0;
  let note='';const rv=revolut(rows,hi);
@@ -2642,7 +2642,6 @@ $('csvFile').addEventListener('change',async e=>{impScroll=true;impMeta={name:''
   const arr=Array.isArray(j)?j:(j.transactions||j.transacties||j.tx||j.items||j.data||[]);if(!Array.isArray(arr)||!arr.length||typeof arr[0]!=='object'){$('impMsg').textContent='Verwacht een lijst van verrichtingen, bv. [{"datum":"2026-12-01","bedrag":-12.5,"omschrijving":"…"}].';return}
   const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];rows=[keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))]}
  else rows=parseCSV(t);
- if(x2BrokerRoute(rows,file.name))return;
  afterRows(rows)});
 MCOLS.forEach(id=>$(id).addEventListener('change',preview));
 function selMap(){const v=id=>$(id)&&$(id).value!==''?+$(id).value:-1;return{d:v('mD'),a:v('mA'),n:v('mN'),n2:v('mN2'),out:v('mOut'),sg:v('mSg'),ac:v('mAc'),cp:v('mCp'),h:csv?.hint,ai:csv?.acc,xc:csv?.xc,H:csv?.src==='pdf'?null:csv?.h}}
@@ -3658,7 +3657,8 @@ function x2ImportPurchases(j){const cid=n=>{if(!n)return'';const c=x2Sub(n)||S.c
  $('impMsg').textContent=msg;toast(msg);renderAll();return R}
 
 /* --- exports van brokers (BUX, Revolut, Delta) naar Beleggingen sturen --- */
-function x2IsBroker(rows){const hi=(rows||[]).slice(0,15).find(r=>r.filter(c=>/[a-z]/i.test(String(c))).length>=3);if(!hi)return'';const H=hi.map(x=>String(x).trim().toLowerCase());const has=s=>H.includes(s);
+function x2IsBroker(rows){for(const r of (rows||[]).slice(0,60)){if(r.filter(c=>/[a-z]/i.test(String(c))).length<3)continue;const k=x2BrokerRow(r);if(k)return k}return''}
+function x2BrokerRow(hi){const H=hi.map(x=>String(x).replace(/^\uFEFF/,'').replace(/^"|"$/g,'').trim().toLowerCase());const has=s=>H.includes(s);
  if(has('way')&&has('base amount'))return'Delta';if(has('transaction category')&&(has('trade quantity')||has('asset id')))return'BUX';if(has('ticker')&&(has('price per share')||has('quantity'))&&has('type'))return'Revolut';
  if(H.some(x=>/^(isin|symbol|ticker)$/.test(x))&&H.some(x=>/quantity|aantal|shares/.test(x))&&H.some(x=>/price|koers|prijs/.test(x)))return'broker';return''}
 function x2BrokerRoute(rows,name){const k=x2IsBroker(rows);if(!k)return false;const fn=String(name||'').slice(0,80);
