@@ -769,12 +769,12 @@ const FR={m:['per maand',1,1],k:['per kwartaal',1/3,3],j:['per jaar',1/12,12],w:
 const GRP={vast:'Vaste kosten',var:'Variabel',spaar:'Sparen en beleggen'};
 const SECS=['pl','inc','cats','sub','goal','debt','acc','hist','rules','pay','imp','lb','proj','px','cfg','docs','scen','sp','dca'];
 const HOLD_T=['ETF / aandelen','Crypto','Cold wallet'];const isCx=t=>t==='Crypto'||t==='Cold wallet';
-const INSTS=['Keytrade Bank','BNP Paribas Fortis','Revolut','Revolut X','BUX','Finst','KuCoin','Bitvavo','Crypto.com','Bitpanda','Kraken','Binance','Coinbase','Ledger','Trezor','Cold wallet'];
+const INSTS=['Keytrade Bank','BNP Paribas Fortis','Revolut','Revolut X','BUX','Finst','KuCoin','Bitvavo','Crypto.com','Bitpanda','Kraken','Binance','Binance DeFi','Coinbase','Bitstamp','Gate.io','OKX','Bybit','Coinmerce','Robinhood','Mexem','eToro','SafePal','Wallet of Satoshi','Ledger','Trezor','Cold wallet'];
 const SOORT=['Aandeel','ETF','Fonds','Obligatie','Crypto','Cash'];
 const CFG0={sd:1,pn:'',sp:50,ign:[],dx:'',cs:'',cp:'',cn:90,lm:5,pin:'',rec:'',salt:''};
 const DOCT=['Garantie','Verzekeringspolis','Contract','Factuur','Overig'];
 const TLBL=t=>t==='Crypto'?'Crypto-exchange':t==='ETF / aandelen'?'Effectenrekening':t;
-const EXCH=['Revolut X','Bitvavo','KuCoin','Crypto.com','Bitpanda','Finst','Bitonic','Robinhood','Kraken','Binance','Coinbase'];
+const EXCH=['Revolut X','Bitvavo','KuCoin','Crypto.com','Bitpanda','Finst','Bitonic','Robinhood','Kraken','Binance','Coinbase','Bitstamp','Gate.io','OKX','Bybit','Coinmerce'];
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const p2=n=>String(n).padStart(2,'0');
@@ -1852,7 +1852,7 @@ function uBelasting(){const y=$('txY').value||String(new Date().getFullYear());c
  $('txTob').innerHTML=Object.keys(byS).length?Object.entries(byS).map(([s,v])=>`<div class="hb"><span>${esc(s)}</span><span class="mut">${f(v)} gekocht/verkocht</span><span class="num">${f2(v*(+S.cfg.tob[s]||0)/100)}</span></div>`).join(''):'<p class="mut">Geen aankopen of verkopen van effecten in dit jaar. Die komen mee bij een import van transacties (Delta, broker-export) of via een spaarplan.</p>';
  if(!$('tobRates').contains(document.activeElement))$('tobRates').innerHTML=Object.keys(TOB0).map(s=>`<label>${s} %<input class="num" inputmode="decimal" data-tob="${s}" value="${nv(S.cfg.tob[s])}"></label>`).join('');
  const insts=[...new Set(S.acc.map(a=>String(a.inst||'').trim()).filter(Boolean))];S.cfg.frn=S.cfg.frn||{};
- $('txFor').innerHTML=insts.map(i=>{const def=/revolut|bux|finst|kucoin|bitvavo|binance|coinbase|kraken|crypto\.com|bitpanda|robinhood|etoro|mexem|okx|bybit|gate|degiro|trade republic/i.test(i)&&!/keytrade|bnp|fortis|belfius|kbc|argenta|ing/i.test(i);const on=S.cfg.frn[i]??def;return`<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" data-frn="${esc(i)}"${on?' checked':''} style="width:18px;height:18px;min-height:18px;accent-color:var(--sky)"> ${esc(i)}</label>`}).join('')||'<p class="mut">Geef je rekeningen eerst een instelling onder Vermogen.</p>'}
+ $('txFor').innerHTML=insts.map(i=>{const def=/revolut|bux|finst|kucoin|bitvavo|binance|coinbase|kraken|crypto\.com|bitpanda|robinhood|etoro|mexem|okx|bybit|gate|bitstamp|coinmerce|safepal|satoshi|degiro|trade republic/i.test(i)&&!/keytrade|bnp|fortis|belfius|kbc|argenta|ing/i.test(i);const on=S.cfg.frn[i]??def;return`<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" data-frn="${esc(i)}"${on?' checked':''} style="width:18px;height:18px;min-height:18px;accent-color:var(--sky)"> ${esc(i)}</label>`}).join('')||'<p class="mut">Geef je rekeningen eerst een instelling onder Vermogen.</p>'}
 $('txY').onchange=uBelasting;
 document.addEventListener('change',e=>{if(e.target.dataset.frn!=null){S.cfg.frn=S.cfg.frn||{};S.cfg.frn[e.target.dataset.frn]=e.target.checked;mark('cfg')}});
 
