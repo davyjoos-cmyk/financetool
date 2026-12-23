@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(true);
 
         web.addJavascriptInterface(new Bridge(), "Android");
+        try { Mail.schedule(this); } catch (Exception ignored) { }
 
         IntentFilter f = new IntentFilter(ACTION_INSTALL);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, Context.RECEIVER_NOT_EXPORTED);
@@ -763,6 +764,47 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String takeFolder() { String s = pendingFolder; pendingFolder = ""; return s; }
+
+        @JavascriptInterface
+        public void mailSave(String user, String pass, String host) {
+            getSharedPreferences("keys", MODE_PRIVATE).edit().putString("mail_user", user).putString("mail_pass", pass).putString("mail_host", host == null || host.isEmpty() ? "imap.gmail.com" : host).apply();
+            Mail.schedule(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean mailHas() { return Mail.has(MainActivity.this); }
+
+        @JavascriptInterface
+        public void mailDel() {
+            getSharedPreferences("keys", MODE_PRIVATE).edit().remove("mail_user").remove("mail_pass").remove("mail_host").apply();
+            getSharedPreferences("mail", MODE_PRIVATE).edit().clear().apply();
+            Mail.schedule(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void mailCheck(int days) {
+            new Thread(() -> {
+                String js;
+                try {
+                    JSONArray a = Mail.fetch(MainActivity.this, days);
+                    js = "window.__mail&&window.__mail(true," + JSONObject.quote(a.toString()) + ")";
+                } catch (Exception e) {
+                    String m = String.valueOf(e.getMessage());
+                    if (m.contains("AUTHENTICATIONFAILED") || m.toLowerCase().contains("invalid credentials")) m = "aanmelden geweigerd: controleer het adres en het app-wachtwoord";
+                    js = "window.__mail&&window.__mail(false," + JSONObject.quote(m) + ")";
+                }
+                final String f = js;
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(f, null); });
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String mailTake() {
+            SharedPreferences sp = getSharedPreferences("mail", MODE_PRIVATE);
+            String s = sp.getString("pending", "[]");
+            sp.edit().putString("pending", "[]").apply();
+            return s;
+        }
 
         @JavascriptInterface
         public void exSave(String name, String json) { getSharedPreferences("keys", MODE_PRIVATE).edit().putString(name, json).apply(); }

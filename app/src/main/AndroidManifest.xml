@@ -51,6 +51,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".NotifReceiver" android:exported="false" />
+        <receiver android:name=".Mail" android:exported="false" />
         <service android:name=".BankNotifListener" android:label="Mijn financiën (bankmeldingen)" android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
