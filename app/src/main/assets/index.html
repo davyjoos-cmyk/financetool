@@ -623,6 +623,13 @@ textarea{width:100%;min-height:100px;font:14px/1.4 ui-monospace,monospace;backgr
 .kidv{position:relative;background:var(--bg);width:100%;max-width:520px;min-height:100%;padding:24px 20px 40px;box-sizing:border-box}
 .x2pop{background:var(--bg);border-radius:14px;margin:auto 12px;padding:16px;width:100%;max-width:420px;box-shadow:0 10px 30px #000a}.x2pop select{min-height:auto}
 #txList tr[data-tx]{touch-action:pan-y}
+
+/* actieknoppen naast lange tekst: niet laten overlappen */
+[style*="justify-content:space-between"]>span:first-child,[style*="justify-content:space-between"]>div:first-child{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+[style*="justify-content:space-between"]>span:last-child,[style*="justify-content:space-between"]>div:last-child,span[style*="display:flex"]:has(>button){flex-shrink:0}
+span[style*="display:flex"]>button,div[style*="display:flex"]>button,.hb>button,.hb>a.btn{flex-shrink:0;white-space:nowrap}
+.hb>span:first-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){[style*="justify-content:space-between"]>span[style*="display:flex"]:last-child{flex-direction:column;align-items:stretch}[style*="justify-content:space-between"]>span[style*="display:flex"]:last-child>.lnk{min-height:32px}}
 #toast button{background:none;border:0;color:#0a5bd8;font-weight:700;min-height:36px;cursor:pointer;white-space:nowrap;flex-shrink:0}
 #updSheet{position:fixed;inset:0;z-index:19;background:#0a2540f2;display:grid;place-items:center;padding:24px}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px}
@@ -3368,6 +3375,9 @@ function x2TidyOne(t){if(!t||t.c==='set')return false;let ch=false;const raw=Str
  if(!t.x?.['Betaald met']){let w='';if(/payconiq/i.test(raw))w='Payconiq';else{const m=raw.match(X2WATCH);if(m)w=/ticwatch|wear ?os|garmin|fitbit/i.test(m[0])?'Smartwatch ('+nice(m[0])+')':nice(m[0].replace(/^gpay$/i,'Google Pay'))}if(w){t.x=t.x||{};t.x['Betaald met']=w;ch=true}}
  if(t.nmTouched)return ch;
  let n=String(t.n||'');if(X2PAY.test(n)){const nn=n.replace(X2PAY,'').trim();if(nn.length>=2){t.on=t.on||n;t.n=nice(nn);n=t.n;ch=true}}
+ // bekende webshop: alleen de naam ("Nummer AliExpress Luxembourg ... Bancontact" -> AliExpress)
+ {const sh=x2Shop(n);if(sh&&normN(n)!==normN(sh)&&!/^(vinted|bol)$/i.test(sh)||sh&&/^(vinted|bol)$/i.test(sh)&&/\b(nummer|bancontact|luxemb|dublin|ireland|amsterdam)\b/i.test(n)){t.on=t.on||n;t.n=sh;n=sh;ch=true}}
+ if(/^nummer\s+/i.test(n)){const nn=n.replace(/^nummer\s+/i,'').replace(/\s+(bancontact|maestro|visa|mastercard)\s*$/i,'').replace(/\s*\([^)]*\)\s*/g,' ').trim();if(nn.length>=3){t.on=t.on||n;t.n=nice(nn);n=t.n;ch=true}}
  // filiaal: "Colruyt Erembodegem" -> Colruyt + plaats
  const c=x2Chain(n);if(c&&normN(n)!==normN(c)){const rest=n.replace(new RegExp('^.*?'+c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').replace(/[^A-Za-zÀ-ÿ\s-]/g,' ').replace(/\s+/g,' ').trim();const lw=x2Low(rest);
   if(rest&&lw.split(' ').every(w=>w.length<3||XCITY.includes(w)||XCITY.includes(lw))&&(XCITY.includes(lw)||lw.split(' ').some(w=>XCITY.includes(w)))){t.on=t.on||n;t.n=c;t.x=t.x||{};if(!t.x['Plaats'])t.x['Plaats']=nice(rest);ch=true}}
@@ -3633,7 +3643,7 @@ document.addEventListener('click',e=>{const t=e.target;
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='x2PE'){x2PE=t.value;R.bonnetjes()}else if(t.id==='x2AtY'){x2AtY=t.value;R.belasting()}else if(t.dataset&&t.dataset.x2km){S.cfg.km=S.cfg.km||{};S.cfg.km[t.dataset.x2km]=t.value.replace(/[^\d]/g,'');mark('cfg');R.inzichten()}});
 
 {const _pi=postImp;postImp=function(){let n=_pi.apply(this,arguments);try{n+=x2TidyAll()}catch(e){console.warn(e)}try{n+=x2IncomeKinds()}catch(e){console.warn(e)}try{linkRf();linkGvh()}catch(e){}return n}}
-{const _xd=xDaily;xDaily=function(){_xd.apply(this,arguments);try{if(!S.cfg.x2t){x2TidyAll();x2IncomeKinds();S.cfg.x2t=1;mark('cfg')}}catch(e){console.warn(e)}}}
+{const _xd=xDaily;xDaily=function(){_xd.apply(this,arguments);try{if(S.cfg.x2t!==2){x2TidyAll();x2IncomeKinds();S.cfg.x2t=2;mark('cfg')}}catch(e){console.warn(e)}}}
 
 /* --- aankopen uit e-mail importeren (bestand van Claude) --- */
 function x2ImportPurchases(j){const cid=n=>{if(!n)return'';const c=x2Sub(n)||S.cats.find(c=>x2Low(c.n)===x2Low(n));return c?c.id:''};const R={new:0,link:0,dup:0,skip:0,sub:0,subDup:0};const ms=new Set();
