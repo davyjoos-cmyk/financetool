@@ -789,6 +789,12 @@ with sync_playwright() as p:
     hv = pz.evaluate("getComputedStyle(document.querySelector('header.wrap')).display!=='none'&&!document.body.classList.contains('shareMode')")
     pz.evaluate("location.hash='overzicht'"); pz.wait_for_timeout(300)
     check('kop komt terug na delen en importeren', sm and hv and pz.evaluate("getComputedStyle(document.querySelector('header.wrap')).display")!='none', f'{sm} {hv}')
+    pz.evaluate("""(()=>{const m=window.__mf,S=m.S;S.acc.push({id:'k1',n:'Keytrade ETF',t:'ETF / aandelen',inst:'Keytrade Bank',s:0,h:[{c:'IWDA',q:2,k:160}]},{id:'k2',n:'Keytrade oud',t:'ETF / aandelen',inst:'Keytrade Bank',s:0,h:[{c:'IWDA',q:3,k:240},{c:'VWCE',q:1,k:100}]});m.mark('acc')})()""")
+    pz.evaluate("location.hash='vermogen'"); pz.wait_for_timeout(200); pz.evaluate("location.hash='beleggingen'"); pz.wait_for_timeout(500)
+    has_m = pz.locator('#v-beleggingen [data-x3mg]').count() > 0
+    pz.evaluate("(()=>{const L=window.__mf.x3SameInst().find(L=>L.some(a=>a.id==='k1'));window.__mf.x3MergeAcc(L,L.find(a=>a.id==='k1'))})()"); pz.wait_for_timeout(300)
+    mm = pz.evaluate("(()=>{const S=window.__mf.S,a=S.acc.find(a=>a.id==='k1');return !S.acc.some(a=>a.id==='k2')&&a.h.find(x=>x.c==='IWDA').q===5&&a.h.find(x=>x.c==='IWDA').k===400&&a.h.some(x=>x.c==='VWCE')})()")
+    check('twee effectenrekeningen bij dezelfde instelling samenvoegen', has_m and mm, f'{has_m} {mm}')
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
