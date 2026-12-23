@@ -3953,13 +3953,21 @@ function x3SexGo(){const L=S.acc.filter(a=>a.t==='ETF / aandelen'&&X3SEX.test(St
 x3W('beleggingen',()=>{const el=x2Box('beleggingen','x3Bs');if(el)el.innerHTML=x3SexCard()});
 x3W('vermogen',()=>{const el=x2Box('vermogen','x3Vs');if(el)el.innerHTML=x3SexCard()});
 document.addEventListener('click',e=>{if(e.target.id==='x3SexGo')x3SexGo()});
+
+/* --- deelmodus (zonder kop) nooit laten hangen --- */
+{const off=()=>document.body.classList.remove('shareMode');
+ addEventListener('hashchange',()=>{if(location.hash!=='#verrichtingen')off()});
+ ['impGo','impCancel'].forEach(id=>$(id).addEventListener('click',()=>setTimeout(off,0)));
+ $('impBox').addEventListener('toggle',()=>{if(!$('impBox').open)off()});
+ addEventListener('scroll',()=>{if(document.body.classList.contains('shareMode')&&!$('impGo').disabled&&scrollY>200)off()},{passive:true});
+ addEventListener('focus',()=>{if(document.body.classList.contains('shareMode')&&!$('impGo').disabled&&!csv)off()})}
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const c=scrollY>30;if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
  addEventListener('hashchange',()=>{if(!location.hash.includes('/'))setTimeout(()=>{if(!document.querySelector('.sheet:not([hidden])'))scrollTo(0,0)},0)})}
 
 addEventListener('offline',()=>setSync('Offline — wijzigingen blijven op dit toestel','#a9c3dd'));addEventListener('online',()=>{try{if(dirty&&dirty.size)flush();else if(remoteReady)setSync('Gesynchroniseerd','#8fd3ff')}catch(e){}});
-Object.assign(window.__mf,{parseCSV,x3MailIngest,x3ToDelta,x3Parse281,x3Save281,x3Is281,x3IsKpos,x3ParseKpos,x3SaveKpos,x3Robo,x3Uitk,x3Douane,x3Twice,x3Schaal,x3TaxEst,x3Score,x3Huis,x3Mandje,x3PriceUp,x3Infl,x3Korting,x3Visits,x3Eco,x3Rente,x3Lotto,x3Kids,x3China,x3Vinted,x3Afval,x3TandOpt,x3Maf,x3Doccle,x3Bulk});
+Object.assign(window.__mf,{routeShare,parseCSV,x3MailIngest,x3ToDelta,x3Parse281,x3Save281,x3Is281,x3IsKpos,x3ParseKpos,x3SaveKpos,x3Robo,x3Uitk,x3Douane,x3Twice,x3Schaal,x3TaxEst,x3Score,x3Huis,x3Mandje,x3PriceUp,x3Infl,x3Korting,x3Visits,x3Eco,x3Rente,x3Lotto,x3Kids,x3China,x3Vinted,x3Afval,x3TandOpt,x3Maf,x3Doccle,x3Bulk});
 Object.assign(window.__mf,{x2IsBroker,x2BrokerRoute,x2ImportPurchases,piSetup,x2BankShot,parseWebBon,isWebBon,isGvh,parseGvh,gvhSave,linkGvh,x2TidyAll,x2TidyOne,x2IncomeKinds,rcExpand,x2Yearly,x2B80,x2Forgot,x2NewSubs,x2LbHours,x2Shop,rfKey,x2Pharma,x2Events,docKind,detectSubs,x2Cheques,x2Loon,plOf});
 if(S.cfg.pin)lockNow();
 initSync();
