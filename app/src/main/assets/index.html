@@ -2642,6 +2642,7 @@ $('csvFile').addEventListener('change',async e=>{impScroll=true;impMeta={name:''
   const arr=Array.isArray(j)?j:(j.transactions||j.transacties||j.tx||j.items||j.data||[]);if(!Array.isArray(arr)||!arr.length||typeof arr[0]!=='object'){$('impMsg').textContent='Verwacht een lijst van verrichtingen, bv. [{"datum":"2026-12-01","bedrag":-12.5,"omschrijving":"…"}].';return}
   const keys=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];rows=[keys,...arr.map(o=>keys.map(k=>o?.[k]==null?'':String(o[k])))]}
  else rows=parseCSV(t);
+ if(x2BrokerRoute(rows,file.name))return;
  afterRows(rows)});
 MCOLS.forEach(id=>$(id).addEventListener('change',preview));
 function selMap(){const v=id=>$(id)&&$(id).value!==''?+$(id).value:-1;return{d:v('mD'),a:v('mA'),n:v('mN'),n2:v('mN2'),out:v('mOut'),sg:v('mSg'),ac:v('mAc'),cp:v('mCp'),h:csv?.hint,ai:csv?.acc,xc:csv?.xc,H:csv?.src==='pdf'?null:csv?.h}}
@@ -3656,7 +3657,19 @@ function x2ImportPurchases(j){const cid=n=>{if(!n)return'';const c=x2Sub(n)||S.c
  const msg=`Aankopen uit je mail: ${R.link} gekoppeld aan een betaling, ${R.new} nieuw toegevoegd${R.dup?`, ${R.dup} stonden er al`:''}${R.sub?` · ${R.sub} abonnement${R.sub===1?'':'en'} toegevoegd`:''}${R.subDup?` · ${R.subDup} abonnement${R.subDup===1?' bestond':'en bestonden'} al`:''}.`;
  $('impMsg').textContent=msg;toast(msg);renderAll();return R}
 
-Object.assign(window.__mf,{x2ImportPurchases,piSetup,x2BankShot,parseWebBon,isWebBon,isGvh,parseGvh,gvhSave,linkGvh,x2TidyAll,x2TidyOne,x2IncomeKinds,rcExpand,x2Yearly,x2B80,x2Forgot,x2NewSubs,x2LbHours,x2Shop,rfKey,x2Pharma,x2Events,docKind,detectSubs,x2Cheques,x2Loon,plOf});
+/* --- exports van brokers (BUX, Revolut, Delta) naar Beleggingen sturen --- */
+function x2IsBroker(rows){const hi=(rows||[]).slice(0,15).find(r=>r.filter(c=>/[a-z]/i.test(String(c))).length>=3);if(!hi)return'';const H=hi.map(x=>String(x).trim().toLowerCase());const has=s=>H.includes(s);
+ if(has('way')&&has('base amount'))return'Delta';if(has('transaction category')&&(has('trade quantity')||has('asset id')))return'BUX';if(has('ticker')&&(has('price per share')||has('quantity'))&&has('type'))return'Revolut';
+ if(H.some(x=>/^(isin|symbol|ticker)$/.test(x))&&H.some(x=>/quantity|aantal|shares/.test(x))&&H.some(x=>/price|koers|prijs/.test(x)))return'broker';return''}
+function x2BrokerRoute(rows,name){const k=x2IsBroker(rows);if(!k)return false;const fn=String(name||'').slice(0,80);
+ const prevBt=new Set(S.imp.filter(e=>e.bt&&(e.f===fn||(k!=='broker'&&new RegExp(k,'i').test(e.f||'')))).map(e=>e.bt));const prev=S.tx.filter(t=>t.bt&&prevBt.has(t.bt));
+ location.hash='beleggingen';setTimeout(()=>{try{fillPiAcc();const a=S.acc.find(x=>HOLD_T.includes(x.t)&&new RegExp(k==='Revolut'?'revolut':k,'i').test((x.inst||'')+' '+x.n));if(a)$('piAcc').value=a.id;else if(k==='BUX'||k==='Revolut')$('piAcc').value='+s';piSetup(rows,fn);
+  const box=$('piFile').closest('.card');box.scrollIntoView({block:'start'});let n=$('x2BrNote');if(!n){n=document.createElement('div');n.id='x2BrNote';box.insertBefore(n,box.querySelector('.form'))}
+  n.innerHTML=`<div class="gaps" style="padding:10px 12px;border-radius:10px;margin:6px 0 10px"><p style="margin:0"><b>Export van ${esc(k==='broker'?'een broker':k)} herkend.</b> Dit zijn beleggingen, geen gewone verrichtingen: aankopen, verkopen en dividend worden hier omgezet naar posities met kostprijs. Stortingen naar ${esc(k==='broker'?'de broker':k)} staan al als overschrijving op je bankafschrift.</p>${prev.length?`<p style="margin:8px 0 0">Je las dit bestand eerder in bij Verrichtingen: ${prev.length} regel${prev.length===1?'':'s'}, zonder rekening. <button class="btn ghost" id="x2BrDel" style="min-height:36px;margin-top:6px">Die ${prev.length} regels weghalen</button></p>`:''}</div>`;
+  const d=$('x2BrDel');if(d)d.onclick=()=>{const ids=new Set(prev.map(t=>t.id)),ms=new Set(prev.map(t=>'tx-'+t.d.slice(0,7)));const keep=S.tx.slice();S.tx=S.tx.filter(t=>!ids.has(t.id));S.imp=S.imp.filter(e=>!prevBt.has(e.bt));mark('imp',...ms);d.closest('p').textContent=`${ids.size} regels weggehaald uit je verrichtingen.`;toast(`${ids.size} regels weggehaald`,()=>{S.tx=keep;mark('tx',...ms);renderAll()})}}catch(e){console.warn(e);$('piMsg').textContent='Dit bestand kon niet gelezen worden.'}},250);
+ $('impMsg').textContent=`Export van ${k==='broker'?'een broker':k} herkend: verder bij Beleggingen › Posities importeren.`;return true}
+
+Object.assign(window.__mf,{x2IsBroker,x2BrokerRoute,x2ImportPurchases,piSetup,x2BankShot,parseWebBon,isWebBon,isGvh,parseGvh,gvhSave,linkGvh,x2TidyAll,x2TidyOne,x2IncomeKinds,rcExpand,x2Yearly,x2B80,x2Forgot,x2NewSubs,x2LbHours,x2Shop,rfKey,x2Pharma,x2Events,docKind,detectSubs,x2Cheques,x2Loon,plOf});
 if(S.cfg.pin)lockNow();
 initSync();
 }

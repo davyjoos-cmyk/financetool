@@ -1,0 +1,4 @@
+Transaction Time (CET),Transaction Category,Transaction Type,Asset Id,Asset Name,Asset Currency,Exchange Rate,Transaction Amount,Trade Amount,Trade Price,Trade Quantity,Cash Balance Amount,Profit And Loss Amount,Profit And Loss Currency
+2026-11-03 10:00:01,deposits,Deposit,,,EUR,1,250.00,,,,250.00,,
+2026-11-03 10:05:00,trades,Buy Trade,IE00B4L5Y983,iShares Core MSCI World,EUR,1,-200.00,200.00,100.00,2,50.00,,
+2026-11-20 08:00:00,dividends,Dividend,US0378331005,Apple,USD,0.92,1.20,,,,51.20,,
