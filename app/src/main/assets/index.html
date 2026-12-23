@@ -58,7 +58,13 @@ nav .navadd{display:none}
  nav a[aria-current]{border-color:var(--pink)}
  nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  nav .navadd{display:flex;flex:none;width:56px;height:56px;margin:-14px 2px 4px;border-radius:50%;background:var(--pink);color:#fff;border:0;align-items:center;justify-content:center;font-size:30px;line-height:1;box-shadow:0 6px 18px #0008;cursor:pointer}
- .subnav{top:0}
+ .subnav{top:var(--hh,0px)}
+ header.wrap{position:sticky;top:0;z-index:7;background:var(--bg)}
+ header.wrap.compact{padding-top:6px;padding-bottom:6px;box-shadow:0 1px 0 var(--line)}
+ header.wrap.compact h1{display:none}
+ header.wrap.compact #sync{display:none}
+ header.wrap.compact .top>div{width:100%;justify-content:center}
+ header.wrap.compact .mon button{width:36px;height:36px}
  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
  .fab{display:none}
 }
@@ -3668,6 +3674,11 @@ function x2BrokerRoute(rows,name){const k=x2IsBroker(rows);if(!k)return false;co
   n.innerHTML=`<div class="gaps" style="padding:10px 12px;border-radius:10px;margin:6px 0 10px"><p style="margin:0"><b>Export van ${esc(k==='broker'?'een broker':k)} herkend.</b> Dit zijn beleggingen, geen gewone verrichtingen: aankopen, verkopen en dividend worden hier omgezet naar posities met kostprijs. Stortingen naar ${esc(k==='broker'?'de broker':k)} staan al als overschrijving op je bankafschrift.</p>${prev.length?`<p style="margin:8px 0 0">Je las dit bestand eerder in bij Verrichtingen: ${prev.length} regel${prev.length===1?'':'s'}, zonder rekening. <button class="btn ghost" id="x2BrDel" style="min-height:36px;margin-top:6px">Die ${prev.length} regels weghalen</button></p>`:''}</div>`;
   const d=$('x2BrDel');if(d)d.onclick=()=>{const ids=new Set(prev.map(t=>t.id)),ms=new Set(prev.map(t=>'tx-'+t.d.slice(0,7)));const keep=S.tx.slice();S.tx=S.tx.filter(t=>!ids.has(t.id));S.imp=S.imp.filter(e=>!prevBt.has(e.bt));mark('imp',...ms);d.closest('p').textContent=`${ids.size} regels weggehaald uit je verrichtingen.`;toast(`${ids.size} regels weggehaald`,()=>{S.tx=keep;mark('tx',...ms);renderAll()})}}catch(e){console.warn(e);$('piMsg').textContent='Dit bestand kon niet gelezen worden.'}},250);
  $('impMsg').textContent=`Export van ${k==='broker'?'een broker':k} herkend: verder bij Beleggingen › Posities importeren.`;return true}
+
+/* --- kop altijd zichtbaar op de gsm --- */
+{const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
+ const onS=()=>{const c=scrollY>30;if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
+ addEventListener('hashchange',()=>{if(!location.hash.includes('/'))setTimeout(()=>{if(!document.querySelector('.sheet:not([hidden])'))scrollTo(0,0)},0)})}
 
 Object.assign(window.__mf,{x2IsBroker,x2BrokerRoute,x2ImportPurchases,piSetup,x2BankShot,parseWebBon,isWebBon,isGvh,parseGvh,gvhSave,linkGvh,x2TidyAll,x2TidyOne,x2IncomeKinds,rcExpand,x2Yearly,x2B80,x2Forgot,x2NewSubs,x2LbHours,x2Shop,rfKey,x2Pharma,x2Events,docKind,detectSubs,x2Cheques,x2Loon,plOf});
 if(S.cfg.pin)lockNow();
