@@ -103,3 +103,29 @@ Gepland voor Mijn financiën:
 - [x] Schoolrekeningen per schooljaar in plaats van per kalenderjaar
 - [x] Zakgeld van Alana met een eigen kleine weergave voor haar
 - [x] Snelle filter bovenaan: alleen deze rekening of categorie
+
+## Ronde 23 december 2026
+- [ ] Mail doorzoeken in de APK met een app-wachtwoord (IMAP), dagelijks, melding bij nieuwe factuur
+- [ ] Lotto-speelrekening: stortingen, winsten en saldo uit de mails van de Nationale Loterij
+- [ ] Bestellingen die nog onderweg zijn: betaald maar nog niet geleverd, uit de bestelmails
+- [ ] Fiscale fiche 281.10 inlezen en vergelijken met de som van de loonbrieven
+- [ ] Doccle-documenten (Telenet, Stad Aalst) herkennen als de pdf gedeeld wordt
+- [ ] Budget meeschuiven met de indexering, één keer per jaar
+- [ ] Eigen inflatie: prijsstijging van vaste boodschappen naast het officiële cijfer van Statbel
+- [ ] Huismerk tegenover A-merk: besparing met huismerk uit de bonnetjes
+- [ ] Korting en promoties per jaar uit de kortingslijnen op bonnetjes
+- [ ] Leeggoed en statiegeld bijhouden
+- [ ] Gemiddeld bedrag per winkelbezoek en bezoekfrequentie per winkel
+- [ ] Spaarkaarten en cashback (Joyn, Payback, Temu-tegoed) met saldo en vervaldatum
+- [ ] Lotto per jaar: ingezet tegenover gewonnen, kost per week
+- [ ] Maximumfactuur: betaald remgeld tegenover de drempel van het ziekenfonds
+- [ ] Rente op spaarrekeningen (basisrente en getrouwheidspremie) met vrijgestelde schijf roerende voorheffing
+- [ ] Overdracht naar cold wallet bijhouden zonder winst of verlies
+- [ ] Revolut Robo-Advisor inlezen: posities en rendement
+- [ ] Kosten voor Alana per schooljaar en per jaar: school, De Lijn, kleding, zakgeld
+- [ ] Ruwe schatting personenbelasting: terugkrijgen of bijbetalen
+- [ ] Synchronisatiestatus bovenaan: laatste synchronisatie en offline
+- [ ] Zoeken op bedrag in verrichtingen (bv. 64,27)
+- [ ] Eigen notitie per artikel op een bonnetje
+- [ ] Bonnetjes in bulk: meerdere foto's tegelijk delen
+- [ ] Hetzelfde bedrag twee keer bij dezelfde winkel op één dag: vragen of dat klopt
