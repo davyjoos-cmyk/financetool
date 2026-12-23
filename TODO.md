@@ -105,42 +105,46 @@ Gepland voor Mijn financiën:
 - [x] Snelle filter bovenaan: alleen deze rekening of categorie
 
 ## Ronde 23 december 2026
-- [ ] Mail doorzoeken in de APK met een app-wachtwoord (IMAP), dagelijks, melding bij nieuwe factuur
-- [ ] Lotto-speelrekening: stortingen, winsten en saldo uit de mails van de Nationale Loterij
-- [ ] Bestellingen die nog onderweg zijn: betaald maar nog niet geleverd, uit de bestelmails
-- [ ] Fiscale fiche 281.10 inlezen en vergelijken met de som van de loonbrieven
-- [ ] Doccle-documenten (Telenet, Stad Aalst) herkennen als de pdf gedeeld wordt
-- [ ] Budget meeschuiven met de indexering, één keer per jaar
-- [ ] Eigen inflatie: prijsstijging van vaste boodschappen naast het officiële cijfer van Statbel
-- [ ] Huismerk tegenover A-merk: besparing met huismerk uit de bonnetjes
-- [ ] Korting en promoties per jaar uit de kortingslijnen op bonnetjes
-- [ ] Leeggoed en statiegeld bijhouden
-- [ ] Gemiddeld bedrag per winkelbezoek en bezoekfrequentie per winkel
-- [ ] Spaarkaarten en cashback (Joyn, Payback, Temu-tegoed) met saldo en vervaldatum
-- [ ] Lotto per jaar: ingezet tegenover gewonnen, kost per week
-- [ ] Maximumfactuur: betaald remgeld tegenover de drempel van het ziekenfonds
-- [ ] Rente op spaarrekeningen (basisrente en getrouwheidspremie) met vrijgestelde schijf roerende voorheffing
-- [ ] Overdracht naar cold wallet bijhouden zonder winst of verlies
-- [ ] Revolut Robo-Advisor inlezen: posities en rendement
-- [ ] Kosten voor Lotte per schooljaar en per jaar: school, De Lijn, kleding, zakgeld
-- [ ] Ruwe schatting personenbelasting: terugkrijgen of bijbetalen
-- [ ] Synchronisatiestatus bovenaan: laatste synchronisatie en offline
-- [ ] Zoeken op bedrag in verrichtingen (bv. 64,27)
-- [ ] Eigen notitie per artikel op een bonnetje
-- [ ] Bonnetjes in bulk: meerdere foto's tegelijk delen
-- [ ] Hetzelfde bedrag twee keer bij dezelfde winkel op één dag: vragen of dat klopt
-- [ ] Uitkering van het ziekenfonds (ziekte, ouderschapsverlof) herkennen als inkomen
-- [ ] Vinted-verkopen: wat verkocht en opgebracht, tegenover wat er gekocht werd
-- [ ] Pensioen in beeld: link naar mypension.be en opbouw groepsverzekering per jaar
-- [ ] Afvalfactuur van ILvA: kost per jaar en per lediging
-- [ ] Tandarts en opticien per persoon per jaar
-- [ ] Score voor financiële gezondheid met uitleg (buffer, schulden, sparen, vaste lasten)
-- [ ] Waar het boodschappengeld naartoe gaat: groenten, vlees, zuivel, snoep, drank uit de artikels
-- [ ] Temu en AliExpress per jaar, met douane- en inklaringskosten
-- [ ] Douanekosten herkennen bij bpost, DHL of UPS en koppelen aan de bestelling
-- [ ] Exports van Bitpanda, Crypto.com en Bitonic inlezen (de meeste beurzen komen al binnen via de Delta-export)
-- [ ] Keytrade-effectenrekening: overzicht van posities als pdf delen en inlezen
-- [ ] Eigen mandje vergelijken: vaste producten bij Colruyt, Delhaize en Aldi uit eigen bonnetjes
-- [ ] Goedkoopste winkel per product waar het al gekocht werd
-- [ ] Melding bij een prijsstijging van een product dat vaak gekocht wordt
-- [ ] Ecocheques: wat je ermee mag kopen, en melding als ze bijna vervallen
+- [x] Mail doorzoeken in de APK met een app-wachtwoord (IMAP), dagelijks, melding bij nieuwe factuur
+- [x] Lotto-speelrekening: stortingen, winsten en saldo uit de mails van de Nationale Loterij
+- [x] Bestellingen die nog onderweg zijn: betaald maar nog niet geleverd, uit de bestelmails
+- [x] Fiscale fiche 281.10 inlezen en vergelijken met de som van de loonbrieven
+- [x] Doccle-documenten (Telenet, Stad Aalst) herkennen als de pdf gedeeld wordt
+- [x] Budget meeschuiven met de indexering, één keer per jaar
+- [x] Eigen inflatie: prijsstijging van vaste boodschappen naast het officiële cijfer van Statbel
+- [x] Huismerk tegenover A-merk: besparing met huismerk uit de bonnetjes
+- [x] Korting en promoties per jaar uit de kortingslijnen op bonnetjes
+- [x] Leeggoed en statiegeld bijhouden
+- [x] Gemiddeld bedrag per winkelbezoek en bezoekfrequentie per winkel
+- [x] Spaarkaarten en cashback (Joyn, Payback, Temu-tegoed) met saldo en vervaldatum
+- [x] Lotto per jaar: ingezet tegenover gewonnen, kost per week
+- [x] Maximumfactuur: betaald remgeld tegenover de drempel van het ziekenfonds
+- [x] Rente op spaarrekeningen (basisrente en getrouwheidspremie) met vrijgestelde schijf roerende voorheffing
+- [x] Overdracht naar cold wallet bijhouden zonder winst of verlies
+- [x] Revolut Robo-Advisor inlezen: posities en rendement
+- [x] Kosten voor Lotte per schooljaar en per jaar: school, De Lijn, kleding, zakgeld
+- [x] Ruwe schatting personenbelasting: terugkrijgen of bijbetalen
+- [x] Synchronisatiestatus bovenaan: laatste synchronisatie en offline
+- [x] Zoeken op bedrag in verrichtingen (bv. 64,27)
+- [x] Eigen notitie per artikel op een bonnetje
+- [x] Bonnetjes in bulk: meerdere foto's tegelijk delen
+- [x] Hetzelfde bedrag twee keer bij dezelfde winkel op één dag: vragen of dat klopt
+- [x] Uitkering van het ziekenfonds (ziekte, ouderschapsverlof) herkennen als inkomen
+- [x] Vinted-verkopen: wat verkocht en opgebracht, tegenover wat er gekocht werd
+- [x] Pensioen in beeld: link naar mypension.be en opbouw groepsverzekering per jaar
+- [x] Afvalfactuur van ILvA: kost per jaar en per lediging
+- [x] Tandarts en opticien per persoon per jaar
+- [x] Score voor financiële gezondheid met uitleg (buffer, schulden, sparen, vaste lasten)
+- [x] Waar het boodschappengeld naartoe gaat: groenten, vlees, zuivel, snoep, drank uit de artikels
+- [x] Temu en AliExpress per jaar, met douane- en inklaringskosten
+- [x] Douanekosten herkennen bij bpost, DHL of UPS en koppelen aan de bestelling
+- [x] Exports van Bitpanda, Crypto.com en Bitonic inlezen (de meeste beurzen komen al binnen via de Delta-export)
+- [x] Keytrade-effectenrekening: overzicht van posities als pdf delen en inlezen
+- [x] Eigen mandje vergelijken: vaste producten bij Colruyt, Delhaize en Aldi uit eigen bonnetjes
+- [x] Goedkoopste winkel per product waar het al gekocht werd
+- [x] Melding bij een prijsstijging van een product dat vaak gekocht wordt
+- [x] Ecocheques: wat je ermee mag kopen, en melding als ze bijna vervallen
+
+- [x] Kop blijft zichtbaar op de gsm (compact bij scrollen)
+- [x] Delta-export: beurzen (Nasdaq, Xetra…) horen bij de broker; samenvoegen van eerder aangemaakte rekeningen per beurs
+- [x] Uitleg bij Delta: stortingen gaan naar de beurzen, Delta is alleen een abonnement

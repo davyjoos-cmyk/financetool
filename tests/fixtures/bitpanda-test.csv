@@ -1,0 +1,5 @@
+"Disclaimer: synthetische testgegevens"
+"Transaction ID","Timestamp","Transaction Type","In/Out","Amount Fiat","Fiat","Amount Asset","Asset","Asset market price","Asset market price currency","Asset class","Product ID","Fee","Fee asset","Spread","Spread Currency","Tax Fiat"
+"T1","2025-01-02T10:00:00+01:00","deposit","incoming","100.00","EUR","100.00","EUR","-","-","Fiat","-","-","-","-","-","-"
+"T2","2025-01-03T10:00:00+01:00","buy","outgoing","100.00","EUR","0.002","BTC","50000","EUR","Cryptocurrency","1","-","-","-","-","-"
+"T3","2025-02-03T10:00:00+01:00","buy","outgoing","50.00","EUR","0.03","ETH","1600","EUR","Cryptocurrency","2","-","-","-","-","-"

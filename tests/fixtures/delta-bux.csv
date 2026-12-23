@@ -1,0 +1,4 @@
+Date,Way,Base amount,Base currency (name),Base type,Quote amount,Quote currency,Exchange,Sent/Received from,Sent to,Fee amount,Fee currency (name),Broker,Notes,Sync Base Holding
+2026-01-05 10:00:00+01:00,BUY,2,AAPL,STOCK,300,EUR,Nasdaq,,,,,,,
+2026-01-06 10:00:00+01:00,BUY,3,SAP,STOCK,450,EUR,Xetra,,,,,,,
+2026-01-07 10:00:00+01:00,BUY,5,ASML,STOCK,400,EUR,Euronext Amsterdam,,,,,,,
