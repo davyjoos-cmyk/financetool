@@ -138,7 +138,7 @@ Gepland voor Mijn financiën:
 - [ ] Waar het boodschappengeld naartoe gaat: groenten, vlees, zuivel, snoep, drank uit de artikels
 - [ ] Temu en AliExpress per jaar, met douane- en inklaringskosten
 - [ ] Douanekosten herkennen bij bpost, DHL of UPS en koppelen aan de bestelling
-- [ ] Exports van Bitpanda, Crypto.com en Bitonic inlezen voor crypto-aankopen
+- [ ] Exports van Bitpanda, Crypto.com en Bitonic inlezen (de meeste beurzen komen al binnen via de Delta-export)
 - [ ] Keytrade-effectenrekening: overzicht van posities als pdf delen en inlezen
 - [ ] Eigen mandje vergelijken: vaste producten bij Colruyt, Delhaize en Aldi uit eigen bonnetjes
 - [ ] Goedkoopste winkel per product waar het al gekocht werd
