@@ -129,3 +129,12 @@ Gepland voor Mijn financiën:
 - [ ] Eigen notitie per artikel op een bonnetje
 - [ ] Bonnetjes in bulk: meerdere foto's tegelijk delen
 - [ ] Hetzelfde bedrag twee keer bij dezelfde winkel op één dag: vragen of dat klopt
+- [ ] Uitkering van het ziekenfonds (ziekte, ouderschapsverlof) herkennen als inkomen
+- [ ] Vinted-verkopen: wat verkocht en opgebracht, tegenover wat er gekocht werd
+- [ ] Pensioen in beeld: link naar mypension.be en opbouw groepsverzekering per jaar
+- [ ] Afvalfactuur van ILvA: kost per jaar en per lediging
+- [ ] Tandarts en opticien per persoon per jaar
+- [ ] Score voor financiële gezondheid met uitleg (buffer, schulden, sparen, vaste lasten)
+- [ ] Waar het boodschappengeld naartoe gaat: groenten, vlees, zuivel, snoep, drank uit de artikels
+- [ ] Temu en AliExpress per jaar, met douane- en inklaringskosten
+- [ ] Douanekosten herkennen bij bpost, DHL of UPS en koppelen aan de bestelling
