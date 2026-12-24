@@ -219,3 +219,11 @@ Gepland voor Mijn financiën:
 - [x] Per winkel het gemiddelde bonnetje en hoe vaak je er komt
 - [x] Checklist belastingaangifte: per vak welk attest of welke fiche er al is en wat nog ontbreekt
 - [x] Herinnering 7 dagen voor een termijn van een afbetalingsplan, met gestructureerde mededeling om te kopiëren
+
+## Ronde 24 december (3)
+- [ ] Verzekeringspolissen met vervaldag en jaaroverzicht van wat je aan verzekeringen betaalt
+- [ ] Melding bij een grote aankoop op de kindrekening (instelbaar bedrag)
+- [ ] Kalender van vaste lasten: in welke week van de maand het meeste weggaat
+- [ ] Na de laatste vaste last van de maand: wat je per dag nog vrij kan uitgeven
+- [ ] Vermogen opgesplitst in cash, beleggingen en crypto, met verdeling doorheen de tijd
+- [ ] Snelfilter "deze week" en "vorige maand" bovenaan de verrichtingen
