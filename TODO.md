@@ -148,3 +148,25 @@ Gepland voor Mijn financiën:
 - [x] Kop blijft zichtbaar op de gsm (compact bij scrollen)
 - [x] Delta-export: beurzen (Nasdaq, Xetra…) horen bij de broker; samenvoegen van eerder aangemaakte rekeningen per beurs
 - [x] Uitleg bij Delta: stortingen gaan naar de beurzen, Delta is alleen een abonnement
+
+## Ronde 24 december 2026
+- [ ] Gewone bank-CSV's met tekstregels boven de kolomnamen correct inlezen
+- [ ] Jaaroverzicht van Revolut (pdf) inlezen om ontbrekende maanden aan te vullen
+- [ ] Ziekenfondsoverzicht (pdf of mail): terugbetalingen per prestatie koppelen aan uitgaven
+- [ ] Revolut X-API: trades automatisch dagelijks binnenhalen op het toestel
+- [ ] Google Takeout-aankoopgeschiedenis (Google Play) inlezen
+- [ ] Top 10 grootste uitgaven van het jaar, met categorie
+- [ ] Aandeel van het loon dat naar vaste lasten gaat, per jaar
+- [ ] Inkomensevolutie over de jaren (netto per maand, inclusief premies)
+- [ ] Spaardoelen met automatisch voorstel voor het maandbedrag om de datum te halen
+- [ ] Gerealiseerde en niet-gerealiseerde winst per jaar (crypto en aandelen)
+- [ ] Spreiding van beleggingen per type, regio en munt, met waarschuwing bij te grote positie
+- [ ] DCA-resultaat per spaarplan: ingelegd, gemiddelde prijs, waarde nu
+- [ ] Kalenderexport (.ics) van vaste betalingen en vervaldagen
+- [ ] Melding als de zichtrekening onder een drempel dreigt te zakken vóór het volgende loon
+- [ ] Herinnering elk kwartaal om cold wallet- en pensioenwaarden bij te werken
+- [ ] Boodschappenlijst uit vaak gekochte producten, met goedkoopste winkel per product
+- [ ] Zakgeld en sparen van de kinderen opvolgen, met een eigen kindweergave
+- [ ] Automatische back-up naar Google Drive (alleen de map van de app)
+- [ ] Controle op gegevensfouten bij het opstarten
+- [ ] Logboek van wijzigingen per verrichting (import, regel of jij)
