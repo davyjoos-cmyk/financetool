@@ -170,3 +170,13 @@ Gepland voor Mijn financiën:
 - [ ] Automatische back-up naar Google Drive (alleen de map van de app)
 - [ ] Controle op gegevensfouten bij het opstarten
 - [ ] Logboek van wijzigingen per verrichting (import, regel of jij)
+- [ ] Jaaroverzicht in december als "Wrapped": favoriete winkel, duurste dag, zuinigste maand
+- [ ] Saldovoorspelling voor 90 dagen als grafiek (loon, vaste lasten, gewoon uitgavenpatroon)
+- [ ] Vroege waarschuwing als een categorie dit jaar sneller stijgt dan het loon
+- [ ] Financiële onafhankelijkheid: benodigd vermogen en wanneer je daar zou zijn
+- [ ] Kosten van vijver en tuin per seizoen, met stroomverbruik van de pomp
+- [ ] Kosten van de e-bike per km tegenover auto of openbaar vervoer
+- [ ] Kost per gebruik van grote aankopen (robotstofzuiger, 3D-printer, e-bike)
+- [ ] Dividendkalender: wanneer de volgende dividenden binnenkomen
+- [ ] Deel van de crypto op beurzen tegenover eigen wallets, met herinnering om naar de cold wallet over te zetten
+- [ ] Lijst van terugbetalingen die je nog tegoed hebt (ziekenfonds, webshop-retours, voorschotten)
