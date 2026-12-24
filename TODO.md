@@ -227,3 +227,30 @@ Gepland voor Mijn financiën:
 - [ ] Na de laatste vaste last van de maand: wat je per dag nog vrij kan uitgeven
 - [ ] Vermogen opgesplitst in cash, beleggingen en crypto, met verdeling doorheen de tijd
 - [ ] Snelfilter "deze week" en "vorige maand" bovenaan de verrichtingen
+
+## Ronde 24 december (4)
+- [ ] Kassatickets van een foto lezen op het toestel, zonder Gemini
+- [ ] Bancontact- of Payconiq-melding automatisch aan het bijhorende bonnetje koppelen
+- [ ] Creditnota herkennen en tegen de oorspronkelijke factuur wegstrepen
+- [ ] Prijzen per artikel bijhouden uit bonnetjes, met melding als iets duurder werd
+- [ ] Retourzendingen opvolgen tot de terugbetaling binnen is
+- [ ] Schoolkosten per schooljaar (boeken, uitstappen, kleren)
+- [ ] Kosten van vijver en tuin apart, per seizoen
+- [ ] Meterstanden gas, elektriciteit en water per maand met verbruiksgrafiek
+- [ ] Prijs per kWh uit facturen halen en vergelijken met huidige tarieven
+- [ ] Grote toestellen met aankoopdatum, prijs en levensduur, om te sparen voor vervanging
+- [ ] Verkeersboetes en parkeerkosten apart met jaartotaal
+- [ ] Maandelijkse uitdaging (bv. max € 50 aan snacks) met voortgang
+- [ ] Teller voor energiedrankjes en koffie per maand
+- [ ] Verkopen op Vinted bijhouden: opbrengst tegenover aankoopprijs
+- [ ] Loon over de jaren in één grafiek met inflatie ernaast
+- [ ] Schatting vakantiegeld en eindejaarspremie vooraf uit de loonbrieven
+- [ ] Overuren en premies uit de loonbrieven apart tonen
+- [ ] Bij een nieuwe loonbrief tonen wat veranderde tegenover vorige maand en waarom
+- [ ] Ecocheques en maaltijdcheques met vervaldatum per schijf
+- [ ] Wat je vorig jaar terugkreeg of bijbetaalde, met de reden
+- [ ] Kalender met verwachte dividenden
+- [ ] Gemiddelde aankoopprijs bitcoin tegenover huidige koers, per exchange
+- [ ] Noodfonds-meter: hoeveel maanden zonder inkomen
+- [ ] Prognose van het saldo voor de komende 3 maanden
+- [ ] Pensioenrekenaar: wettelijk pensioen, groepsverzekering en eigen sparen
