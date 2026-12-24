@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mijn financiën</title>
+<meta name="claude:search" content="Uitgebreide persoonlijke financiële app op één pagina: verrichtingen bijhouden en bankafschriften importeren als CSV, maandbudget per categorie, abonnementen met volgende betaaldatum, spaar- en beleggingsdoelen, schulden met aflossingsplan, vermogen per rekening met verloop, en een groeiprognose. Donkerblauwe interface met lichtblauwe en roze accenten, grafieken en balken, werkt op gsm. Ook wel huishoudboekje, budgetplanner of vermogenstracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>/*@@CSS@@*/</style>
+</head>
+<body>
+
+<style>
+header{padding:20px 0 14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.top h1{font-size:clamp(30px,5vw,44px)}
+.mon{display:flex;align-items:center;gap:4px;background:var(--bg2);border-radius:10px;padding:2px}
+.mon button{background:none;border:0;width:44px;height:44px;border-radius:8px;cursor:pointer;color:var(--sky);font-size:20px}
+.mon button:hover{background:var(--bg3)}
+.mon button.today{width:auto;padding:0 10px;font-size:14px;font-weight:700;background:var(--bg3)}
+#monLbl{min-width:9em;text-align:center;font-weight:600}
+.upd{background:var(--bg2);color:var(--sky);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer}
+.upd.new{background:var(--pink);border-color:var(--pink);color:#fff}
+#sync{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+#sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sync,#a9c3dd)}
+#sync[data-t]::after{content:attr(data-t)}
+#x3SyncDot{display:none;width:28px;height:28px;min-height:28px;padding:0;border:0;background:transparent;position:relative;cursor:pointer}
+#x3SyncDot::after{content:"";position:absolute;left:9px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--sync,#a9c3dd)}
+nav{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+#tabs{display:flex;gap:2px;white-space:nowrap}
+nav a{flex:none;color:var(--mut);text-decoration:none;padding:12px 14px 10px;min-height:44px;border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px}
+nav a svg{width:20px;height:20px;flex:none}
+nav a:hover{color:var(--ink)}
+nav a[aria-current]{color:var(--ink);border-color:var(--pink)}
+nav .navadd{display:none}
+.subnav{position:sticky;top:47px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.subnav .scroll{display:flex;gap:8px;white-space:nowrap;padding-top:8px;padding-bottom:8px}
+.subnav a{flex:none;color:var(--mut);text-decoration:none;padding:6px 14px;border-radius:18px;border:1px solid var(--line);font-size:14px;min-height:36px;display:flex;align-items:center}
+.subnav a[aria-current]{color:var(--bg);background:var(--sky);border-color:var(--sky);font-weight:600}
+@media (max-width:760px){
+ nav#mainNav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:8}
+ #tabs{justify-content:space-around;padding:0 4px;max-width:none}
+ nav a{flex:1;min-width:0;flex-direction:column;gap:2px;padding:7px 1px 6px;font-size:10.5px;border-bottom:0;border-top:3px solid transparent;min-height:56px;justify-content:center}
+ nav a[aria-current]{border-color:var(--pink)}
+ nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ nav .navadd{display:flex;flex:none;width:56px;height:56px;margin:-14px 2px 4px;border-radius:50%;background:var(--pink);color:#fff;border:0;align-items:center;justify-content:center;font-size:30px;line-height:1;box-shadow:0 6px 18px #0008;cursor:pointer}
+ .subnav{top:var(--hh,0px)}
+ #x3SyncDot{display:block}
+ header.wrap{position:sticky;top:0;z-index:7;background:var(--bg)}
+ header.wrap.compact{padding-top:6px;padding-bottom:6px;box-shadow:0 1px 0 var(--line)}
+ header.wrap.compact h1{display:none}
+ header.wrap.compact #sync{display:none}
+ header.wrap.compact .top>div{width:100%;justify-content:center}
+ header.wrap.compact .mon button{width:36px;height:36px}
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .fab{display:none}
+}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:7;background:var(--pink);color:#fff;border:0;border-radius:28px;padding:0 20px;height:56px;font-weight:700;box-shadow:0 6px 20px #0007;cursor:pointer}
+</style>
+<header class="wrap">
+ <div class="top">
+  <h1>Mijn financiën</h1>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <button id="upd" class="upd" hidden aria-label="Updates zoeken">Update</button>
+  <div class="mon" role="group" aria-label="Maand kiezen">
+   <button id="mPrev" aria-label="Vorige maand">‹</button><span id="monLbl"></span><button id="mNext" aria-label="Volgende maand">›</button><button id="mToday" class="today" hidden aria-label="Naar vandaag">Vandaag</button>
+  </div>
+  <button type="button" id="x3SyncDot" aria-label="Synchronisatie"></button>
+  </div>
+ </div>
+ <div id="sync" role="status">Laden…</div>
+</header>
+<nav id="mainNav" aria-label="Hoofdmenu"><div class="wrap" id="tabs"></div></nav>
+<div class="subnav" id="subNav" hidden><div class="wrap scroll" id="subTabs"></div></div>
+<button class="fab" id="fab" aria-label="Nieuwe verrichting">+ Verrichting</button>
+<div class="sheet" id="pasteBox" hidden style="z-index:30"><div class="sheet-bg" id="pbBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="pbT"><div class="grab" aria-hidden="true"></div>
+ <div class="sh-top"><h3 id="pbT">Vraag het aan je AI-app</h3><button type="button" class="sh-x" id="pbX" aria-label="Sluiten">×</button></div>
+ <ol class="pbs">
+  <li><b>Kopieer de opdracht.</b><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="pbCopy">Opdracht kopiëren</button><button type="button" class="btn ghost" id="pbImg" hidden>Foto bewaren</button></div><p class="mut" id="pbImgNote" hidden style="font-size:13px;margin:0">Voeg in de AI-app ook de foto van het bonnetje toe.</p><details><summary class="mut" style="font-size:13px;cursor:pointer">Opdracht bekijken</summary><textarea id="pbQ" readonly rows="6"></textarea></details></li>
+  <li><b>Plak ze in Gemini, ChatGPT of Claude</b> en verstuur. <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></li>
+  <li><b>Tik in de AI-app op de kopieerknop van het codeblok en plak het hier.</b><textarea id="pbA" rows="6" placeholder="Plak hier het antwoord van de AI"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="pbPaste">Plakken</button><button type="button" class="btn" id="pbGo">Verwerken</button></div><p class="mut" id="pbMsg" style="font-size:14px"></p></li>
+ </ol></div></div>
+<div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheetBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab" aria-hidden="true"></div>
+ <div class="sh-top"><h3 id="shT">Nieuwe verrichting</h3><button type="button" class="sh-x" id="shX" aria-label="Sluiten">×</button></div>
+ <div id="gemBox" class="gembox" hidden><p style="margin:8px 0 4px"><b>1.</b> Deel je foto van het bonnetje rechtstreeks met Gemini en plak er deze opdracht bij. Meerdere bonnetjes tegelijk mag.</p><textarea id="gemQ" readonly rows="4" class="gemta"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="gemCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
+ <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p><textarea id="gemA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="gemPaste">Plakken</button><button type="button" class="btn" id="gemGo">Verwerken</button></div><p class="mut" id="gemMsg" style="font-size:14px;margin:0 0 6px"></p></div>
+ <div id="shSlot"></div></div></div>
+
+<style>
+main{padding-bottom:96px}
+.view{padding:26px 0}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.sh p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+.tot{font-size:clamp(24px,4vw,32px);font-weight:300;font-variant-numeric:tabular-nums;text-align:right}
+.tot small{display:block;font-size:13px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:16px 18px;margin:22px 0 8px}
+.kpis>div{min-width:0}
+.kpis span{display:block;color:var(--mut);font-size:14px}
+.kpis b{display:block;font-weight:300;font-size:clamp(24px,4.6vw,42px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.kpis b{font-size:clamp(22px,6.6vw,34px)}.kpis small{font-size:12px}}
+.kpis small{color:var(--mut);font-size:13px}
+.hero{font-size:clamp(32px,5.6vw,52px)}
+.hero em{font-style:normal;color:var(--sky)}.hero em.neg{color:var(--pink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:26px;margin-top:26px}
+.card{background:var(--bg2);border-radius:14px;padding:18px}
+.card h3{display:flex;justify-content:space-between;gap:8px}
+.card h3 a{font-weight:400;font-size:14px;color:var(--sky)}
+.bar{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--bg3)}
+.bar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--mut)}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;padding:5px 0}
+.hb .tr{height:12px;background:var(--bg3);border-radius:6px;position:relative;overflow:hidden}
+.hb .tr i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--sky)}
+.hb .tr i.over{background:var(--pink)}
+.hb .tr u{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+.cols6{display:flex;gap:8px;align-items:end;height:170px;padding-top:8px}
+.cols6>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:end}
+.cols6 .pr{display:flex;gap:3px;align-items:end;height:100%;width:100%;justify-content:center}
+.cols6 .pr i{width:min(18px,40%);border-radius:4px 4px 0 0;background:var(--sky)}
+.cols6 .pr i+i{background:var(--pink)}
+.cols6 small{font-size:12px;color:var(--mut)}
+svg text{fill:var(--mut);font:12px "Hanken Grotesk",sans-serif}
+.list{list-style:none;margin:0;padding:0}
+.list b{white-space:nowrap}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.list li:first-child{border:0}
+.alert{border-left:3px solid var(--pink);padding:4px 0 4px 12px;margin:8px 0}
+.alert.ok{border-color:var(--sky)}
+.demo{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style>
+<main class="wrap">
+
+<section class="view" id="v-overzicht">
+ <h2 class="hero" id="oHead">–</h2>
+ <p class="demo" id="demoNote">Voorbeeldcijfers — overschrijf ze, of wis alles onder Instellingen en begin met je eigen gegevens.</p>
+ <div class="kpis" id="oKpi"></div>
+ <div class="card gaps" id="oGaps" hidden></div>
+ <div class="card gaps" id="oRise" hidden></div>
+ <div class="card" id="oImp" hidden></div>
+ <div id="oX" class="grid"></div>
+ <div class="grid">
+  <div class="card"><h3>Waar je geld naartoe ging <a href="#budget">Budget</a></h3><div id="oCats"></div></div>
+  <div class="card"><h3>Inkomsten en uitgaven, 6 maanden</h3><div class="cols6" id="o6"></div><div class="leg"><span style="--c:var(--sky)">Inkomsten</span><span style="--c:var(--pink)">Uitgaven</span></div></div>
+  <div class="card"><h3>Nettovermogen <a href="#vermogen">Vermogen</a></h3><svg id="oNet" width="100%" height="190" role="img" aria-label="Verloop nettovermogen"></svg></div>
+  <div class="card"><h3>Signalen</h3><div id="oAlerts"></div></div>
+  <div class="card"><h3>Komende betalingen <a href="#abonnementen">Abonnementen</a></h3><ul class="list" id="oUp"></ul></div>
+  <div class="card"><h3>Doelen <a href="#doelen">Alle doelen</a></h3><div id="oGoals"></div></div>
+ </div>
+</section>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;align-items:end}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:44px}
+.seg button{flex:1;background:none;border:0;cursor:pointer;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--sky);color:var(--bg);font-weight:600}
+.btn{background:var(--sky);color:var(--bg);border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.ghost{background:none;color:var(--sky);border:1px solid var(--line)}
+.btn.warn{background:none;color:var(--pink);border:1px solid var(--pink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin:22px 0 10px}
+.tx{width:100%;border-collapse:collapse;table-layout:fixed}
+.tx td{padding:10px 6px;border-top:1px solid var(--line);vertical-align:middle;min-width:0}
+.tx tr.dh td{border-top:0;padding:18px 6px 6px;font-size:13px;font-weight:600;color:var(--mut);cursor:default;letter-spacing:.02em}
+.tx tr.dh td::first-letter{text-transform:uppercase}
+.tx tr.dh:hover td{background:none}
+.tx tr.dh+tr td{border-top:1px solid var(--line)}
+.tx .tt{font-size:16px;font-weight:500;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.tx tr{cursor:pointer}.tx tr:hover td{background:var(--bg2)}
+.tx .d{color:var(--mut);font-size:14px;white-space:nowrap;width:4.5em}
+.tx .c{font-size:13px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .chip{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}
+.tx .a{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;font-size:16px;vertical-align:top;padding-top:12px}
+.tx .a.mut{font-weight:500}
+.tx col.ca{width:8em}
+.tx .plus{color:var(--sky)}
+.sumrow{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.sumrow b{color:var(--ink);font-weight:600}
+.scan{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.scan label.btn{display:inline-flex;align-items:center}
+.rcbox{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;background:var(--bg2);border-radius:14px;padding:12px;margin-bottom:16px}
+.rcbox img{width:96px;height:128px;object-fit:cover;border-radius:8px;background:var(--bg3);display:block}
+.rcbox ul{margin:6px 0;padding-left:18px;font-size:14px;max-height:160px;overflow:auto}
+.form label .hint,small.hint{font-size:12px;line-height:1.3;color:var(--mut);font-weight:400;opacity:.9}
+.xd{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:6px 12px}.xd summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--sky);font-size:15px}
+.xd dl{display:grid;grid-template-columns:minmax(100px,38%) 1fr;gap:6px 10px;margin:6px 0 8px;font-size:14px}.xd dt{color:var(--mut)}.xd dd{margin:0;overflow-wrap:anywhere}.xd dd.v{font-variant-numeric:tabular-nums}.xd .full{grid-column:1/-1}.xd dd.raw{font-size:12.5px;color:var(--mut);margin-top:-2px}.xd button{display:inline-block;margin:2px 0 0;vertical-align:middle;background:none;border:1px solid var(--line);color:var(--sky);border-radius:8px;font-size:12px;padding:3px 8px;min-height:30px;cursor:pointer}
+#fNt{width:100%;min-height:64px;resize:vertical;font:inherit;background:var(--in,#0e2f52);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-sizing:border-box}
+.txnote{font-size:13px;color:var(--mut);margin-top:3px;font-style:italic;overflow-wrap:anywhere}
+.trs{margin:10px 0;padding:10px 14px}.trs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--sky)}.trs .it{border-top:1px solid var(--line);padding:8px 0;font-size:14px}.trs .it .bt{display:flex;gap:8px;margin-top:6px}.trs .it button{min-height:36px;padding:4px 12px;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet-bg{position:absolute;inset:0;background:#0009}
+.sheet-b{position:relative;width:100%;max-width:640px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:6px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #000a;animation:shUp .18s ease-out}
+@keyframes shUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (min-width:761px){.sheet{align-items:center}.sheet-b{border-radius:20px;max-height:88vh}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 8px}
+.sh-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.sh-top h3{margin:0;font-size:20px}
+.sh-x{background:none;border:0;color:var(--mut);font-size:30px;width:44px;height:44px;cursor:pointer;line-height:1}
+#fA.big{font-size:30px;font-weight:700;text-align:center;min-height:60px;font-variant-numeric:tabular-nums}
+.qchips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.qchips button{background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:16px;padding:5px 12px;min-height:34px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.qchips button[aria-pressed="true"]{border-color:var(--sky);background:#8fd3ff22}
+.qchips .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+body.sheet-open{overflow:hidden}
+.gaps{border-color:#ffd27a66}.gaps h3{display:flex;justify-content:space-between;align-items:center;gap:10px}.gaps h3 a{font-size:14px;font-weight:500}.gap{border-top:1px solid var(--line);padding:6px 0}.gap p{margin:4px 0;font-size:14.5px}.gap .lnk{font-size:13px;min-height:30px;padding:2px 0}
+.cov{margin:8px 0 4px;font-size:14.5px}.cov .hb{padding:6px 0;border-top:1px solid var(--line)}
+.pbs{padding-left:20px;margin:4px 0}.pbs li{margin:0 0 14px}.pbs textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:var(--in,#0e2f52);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+.impsub{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.impsub>summary{cursor:pointer;color:var(--sky);font-size:15px;min-height:40px;display:flex;align-items:center}
+.impbar{align-items:center}
+body.shareMode header,body.shareMode .subnav,body.shareMode #v-verrichtingen>:not(#impBox):not(.impwrap),body.shareMode footer,body.shareMode .fab{display:none!important}
+body.shareMode #impBox>summary{pointer-events:none}
+body.shareMode #impBox{margin-top:8px}
+#impCancel{display:none}#impBox.busy #impCancel{display:inline-flex}
+.impload{display:flex;align-items:center;gap:10px;color:var(--mut);margin:10px 0}
+.impload i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--sky);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#impBox.busy .imp-extra{display:none}
+#impBox.busy .impbar{position:sticky;bottom:0;z-index:4;background:var(--bg2,#0e2f52);margin:12px -16px -4px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -8px 20px #0006}
+@media (max-width:760px){#impBox.busy .impbar{bottom:calc(64px + env(safe-area-inset-bottom))}}
+.bonf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}.bonf label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.hbars{display:grid;gap:8px}.hbars .r{cursor:pointer;border-radius:8px;padding:4px 2px}.hbars .r:hover{background:var(--bg2)}.hbars .r[aria-pressed="true"]{outline:1px solid var(--sky)}
+.hbars .t{display:flex;justify-content:space-between;gap:10px;font-size:14.5px}.hbars .t span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hbars .b{height:8px;border-radius:4px;background:var(--bg2);margin-top:4px;overflow:hidden}.hbars .b i{display:block;height:100%;border-radius:4px;background:var(--c,var(--sky))}
+.hbars small{color:var(--mut);font-size:12.5px}
+.bl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14.5px;padding:6px 0;border-top:1px solid var(--line)}.bl span:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bl small{grid-column:1/-1;color:var(--mut);font-size:12.5px}
+.unc{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,45%);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14.5px}.unc select{min-height:38px;font-size:14px}
+.up{color:var(--pink)}.down{color:var(--sky)}
+.gembox{border:1px solid var(--sky);border-radius:14px;padding:8px 14px;margin:0 0 12px}
+.gemta{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:var(--in,#0e2f52);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
+.form label.chk{display:flex;align-items:center;gap:10px;min-height:44px;grid-column:span 2}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--sky)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--bg3);color:var(--sky);margin-left:6px;vertical-align:1px}
+.hold{grid-column:1/-1;background:var(--bg2);border-radius:10px;padding:8px 12px;margin-top:2px}
+.r-h{display:grid;grid-template-columns:100px minmax(0,1fr) minmax(0,1fr) 120px 44px;gap:8px;align-items:center;padding:4px 0}
+.r-h.hd{color:var(--mut);font-size:12px;padding:0}
+@media(max-width:600px){.r-h{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}.r-h>:nth-child(4){grid-column:1/-2;justify-content:flex-start;font-size:13px}.r-h.hd{display:none}}
+.grp{display:flex;justify-content:space-between;gap:10px;margin:22px 0 2px;padding-top:8px;border-top:2px solid var(--line);font-size:16px}
+.grp span{font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
+.pos{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:4px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
+.pos b{font-weight:600}.pos .num{white-space:nowrap}
+@media(max-width:600px){.pos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+details.imp{margin-top:26px;background:var(--bg2);border-radius:14px;padding:4px 18px}
+details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44px}
+.pv{font-size:13px;width:100%;border-collapse:collapse;margin-top:10px}
+.pv td,.pv th{padding:6px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
+</style>
+<section class="view" id="v-verrichtingen" hidden>
+ <div class="sh"><div><h2>Verrichtingen</h2><p>Elke uitgave of inkomst die je hier noteert, telt mee in je budget en overzicht. Tik op een regel om ze te wijzigen.</p></div></div>
+ <div class="scan" id="scanRow">
+  <label class="btn" for="rcCam">Bonnetje scannen</label><input type="file" id="rcCam" accept="image/*" capture="environment" hidden>
+  <label class="btn ghost" for="rcPick">Foto kiezen</label><button type="button" class="btn ghost" id="scanGem">🧾 Via Gemini</button><button type="button" class="btn ghost" id="goPay">👥 Begunstigden</button><input type="file" id="rcPick" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+  <span id="rcMsg" class="mut" role="status"></span>
+ </div>
+ <div id="rcBox" class="rcbox" hidden><a id="rcLink" target="_blank" rel="noopener"><img id="rcImg" alt="Bonnetje"></a><div id="rcInfo"></div></div>
+ <form class="form" id="txForm" autocomplete="off">
+  <label style="grid-column:1/-1">Soort<div class="seg" id="txType"><button type="button" data-t="out" aria-pressed="true">Uitgave</button><button type="button" data-t="in" aria-pressed="false">Inkomst</button><button type="button" data-t="tr" aria-pressed="false">Overboeking</button></div></label>
+  <label style="grid-column:1/-1">Bedrag<input id="fA" class="big" inputmode="text" autocomplete="off" title="Je kunt ook rekenen, bv. 12,40+3,15" placeholder="0,00" required></label>
+  <label style="grid-column:1/-1">Omschrijving<small class="hint">een bekende naam vult de categorie vanzelf in</small><input id="fN" placeholder="bv. Colruyt" list="dlN"></label>
+  <label style="grid-column:1/-1">Rekeningnummer tegenpartij<small class="hint">optioneel, IBAN; wordt vanzelf uit de omschrijving gehaald</small><input id="fIb" autocomplete="off" autocapitalize="characters" placeholder="bv. BE68 5390 0754 7034"><small id="fIbH" class="hint" style="margin-top:4px"></small></label>
+  <label>Datum<input id="fD" type="date" required></label>
+  <div class="qchips" id="qDate" style="grid-column:auto;align-self:end;margin:0 0 6px"><button type="button" data-qd="0">Vandaag</button><button type="button" data-qd="1">Gisteren</button></div>
+  <label id="lC" style="grid-column:1/-1">Categorie<select id="fC"></select></label>
+  <div class="qchips" id="qCat" aria-label="Vaak gebruikte categorieën"></div>
+  <label id="lAc">Rekening<small class="hint">optioneel</small><select id="fAc"></select></label>
+  <label id="lF" hidden>Van rekening<select id="fF"></select></label>
+  <label id="lT" hidden>Naar rekening<select id="fT"></select></label>
+  <label id="lAdj" class="chk" hidden><input type="checkbox" id="fAdj" checked> Saldo’s van beide rekeningen aanpassen</label>
+  <label style="grid-column:1/-1">Labels<small class="hint">optioneel, komma ertussen, bv. vakantie 2026, Lotte, 3D-printen</small><input id="fTg" list="dlTg" autocomplete="off" placeholder="bv. vakantie 2026"><datalist id="dlTg"></datalist></label>
+  <label style="grid-column:1/-1">Eigen notitie<small class="hint">alleen voor jezelf, bv. garantie tot 2028 of terug te krijgen</small><textarea id="fNt" rows="2" maxlength="1000" placeholder="Schrijf hier een notitie (optioneel)"></textarea></label>
+  <div id="rcMatchBox" class="xd" hidden></div>
+  <div id="fLk" class="xd" hidden></div>
+  <details id="fXe" class="xd"><summary id="fXeS">Gegevens van de verrichting</summary><div class="form" id="fXeF" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:6px 0 10px"></div><datalist id="dlLand"></datalist><datalist id="dlPlace"></datalist></details>
+  <details id="fXd" class="xd" hidden><summary>Origineel uit het afschrift</summary><dl id="fXl"></dl></details>
+  <div id="fx" class="fx">
+   <label class="chk"><input type="checkbox" id="fSpOn"> Opsplitsen over categorieën</label>
+   <div id="fSp" hidden><div id="fSpRows"></div><div class="btns" style="margin-top:6px"><button type="button" class="add" id="fSpAdd" style="margin:0">+ Deel</button><span id="fSpRest" class="mut" style="align-self:center;font-size:14px"></span></div></div>
+   <label class="chk"><input type="checkbox" id="fShOn"> Gedeeld met <span class="pn">partner</span></label>
+   <div id="fSh" class="form" hidden><label>Betaald door<select id="fShBy"><option value="ik">Ik</option><option value="p" class="pn">Partner</option></select></label><label>Aandeel <span class="pn">partner</span> %<input id="fShP" inputmode="decimal" value="50"></label></div>
+  </div>
+  <div class="btns" style="margin:0"><button class="btn" id="fSave">Toevoegen</button><button type="button" class="btn ghost" id="fSaveN">Toevoegen en nog één</button><label class="btn ghost" for="rcCam" id="fScan">📷 Bonnetje</label><button type="button" class="btn ghost" id="fGem">🧾 Bonnetje via Gemini</button><button type="button" class="btn ghost" id="fCancel" hidden>Annuleren</button><button type="button" class="btn warn" id="fDel" hidden>Verwijderen</button></div>
+ </form>
+ <datalist id="dlN"></datalist>
+ <div class="filters"><input id="qS" type="search" placeholder="Zoeken, ook in notities en details" aria-label="Zoeken"><select id="qC" aria-label="Filter op categorie"></select></div>
+ <details class="card trs" id="trSugBox" hidden><summary id="trSugT"></summary><p class="mut" style="font-size:13px;margin:6px 0">Zelfde bedrag eraf op de ene en erbij op de andere rekening, binnen 3 dagen. Koppel je ze, dan tellen ze als eigen overboeking en niet als uitgave of inkomen.</p><div id="trSugL"></div></details>
+ <details class="card trs" id="dupBox" hidden open><summary id="dupT"></summary><p class="mut" style="font-size:13px;margin:6px 0">Twee keer hetzelfde bedrag op (bijna) dezelfde dag, waarvan minstens één zelf ingevoerd of van een bonnetje. Bij verwijderen blijft de vollediger versie over; foto, artikelen en notitie van de andere gaan erin over.</p><div id="dupL"></div></details>
+ <details class="card trs" id="rfSugBox" hidden><summary id="rfSugT"></summary><p class="mut" style="font-size:13px;margin:6px 0">Geld dat terugkwam van dezelfde winkel of tegenpartij, of van je ziekenfonds na een uitgave voor gezondheid. Gekoppeld krijgt het de categorie van de uitgave en telt het netto: de uitgave wordt kleiner in plaats van dat je inkomen stijgt.</p><div id="rfSugL"></div></details>
+ <div class="sumrow" id="txSum"></div>
+ <div class="scroll"><table class="tx"><colgroup><col><col class="ca"></colgroup><tbody id="txList"></tbody></table></div>
+ <details class="imp" id="impBox">
+  <summary>Bankafschrift importeren (pdf, CSV of JSON)</summary>
+  <div class="form" style="margin-bottom:10px"><label>Naar rekening<small class="hint">als het bestand zelf geen rekening of IBAN vermeldt</small><select id="mAcc"></select></label></div>
+  <input type="file" id="csvFile" multiple accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+  <p id="impMsg" class="mut"></p>
+  <div id="impMap" hidden>
+   <div class="form" style="margin-top:12px">
+    <label>Kolom datum<small class="hint">dag/maand/jaar of jaar-maand-dag</small><select id="mD"></select></label>
+    <label>Kolom bedrag<small class="hint">min-teken = uitgave</small><select id="mA"></select></label>
+    <label>Kolom omschrijving<small class="hint">tegenpartij of winkel</small><select id="mN"></select></label>
+    <label>Extra omschrijving<small class="hint">bv. mededeling, optioneel</small><select id="mN2"></select></label>
+   </div>
+   <details id="mMore" style="margin-top:10px"><summary class="mut" style="cursor:pointer;font-size:14px">Meer kolommen (optioneel)</summary><div class="form" style="margin-top:8px">
+    <label>Kolom uitgaven<small class="hint">alleen als uitgaven in een aparte kolom staan</small><select id="mOut"></select></label>
+    <label>Kolom af/bij<small class="hint">teken apart, bv. Af/Bij of D/C</small><select id="mSg"></select></label>
+    <label>Kolom eigen rekening<small class="hint">naam, IBAN of nummer: kiest per regel de rekening</small><select id="mAc"></select></label>
+    <label>Kolom tegenrekening<small class="hint">IBAN tegenpartij: herkent overboekingen naar jezelf</small><select id="mCp"></select></label>
+   </div></details>
+   <div class="scroll"><table class="pv" id="impPv"></table></div>
+   <div class="btns impbar"><button class="btn" id="impGo">Importeren</button><span id="impCnt" class="mut"></span><button type="button" class="btn ghost" id="impCancel">Annuleren</button><button class="btn ghost" id="impAi" hidden>Laat een AI het afschrift lezen</button></div>
+  </div>
+  <div class="imp-extra">
+   <div class="card gaps" id="impGaps" hidden style="margin:10px 0"></div>
+   <details class="impsub" id="impCovBox"><summary id="impCovT">Ingelezen per rekening</summary><div id="impCov"></div></details>
+   <details class="impsub"><summary>Uitleg</summary>
+  <p class="mut" style="margin-top:0">Kies één of meerdere rekeningafschriften als pdf (zoals je ze in je bankapp downloadt), Excel- of CSV-exports (bv. Revolut: Rekening → Afschrift → Excel). Bekende omschrijvingen krijgen automatisch een categorie via je regels onder Instellingen. Dubbele regels worden overgeslagen.</p>
+   <p class="mut" style="font-size:13px">Een automatische bankkoppeling (PSD2) kan deze app niet maken: daarvoor is een erkende aggregator nodig. Een CSV-export uit je bankapp werkt wel bij elke bank.</p>
+   </details>
+  </div>
+ </details>
+</section>
+
+<style>
+.row{display:grid;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row.head{border:0;color:var(--mut);font-size:13px;padding:0 0 4px}
+.del{background:none;border:0;color:var(--mut);width:44px;height:44px;border-radius:8px;cursor:pointer;font-size:20px}
+.del:hover{color:var(--pink);background:var(--bg2)}
+.add{margin-top:10px;background:none;border:1px dashed var(--line);color:var(--sky);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+.add:hover{border-color:var(--sky)}
+.meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--bg2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sky)}
+.meter i.over{background:var(--pink)}
+.note{font-size:13px;color:var(--mut);grid-column:1/-1;margin-top:-4px}
+.ro{min-height:44px;display:flex;align-items:center;justify-content:flex-end;font-variant-numeric:tabular-nums;color:var(--mut)}
+.r-inc{grid-template-columns:minmax(0,1fr) 110px 70px 44px}
+.r-cat{grid-template-columns:minmax(0,1fr) 120px 100px 100px 44px}
+.r-scat{grid-template-columns:18px minmax(0,1fr) 150px 90px 44px;padding-top:4px;padding-bottom:4px;border-bottom:0}.r-scat input,.r-scat select{min-height:38px;font-size:15px}
+button.lnk{background:none;border:0;color:var(--sky);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;min-height:36px}
+.r-sub{grid-template-columns:minmax(0,1fr) 95px 125px 150px 44px}
+.r-goal{grid-template-columns:minmax(0,1.3fr) 100px 100px 90px 140px 44px}
+.r-debt{grid-template-columns:minmax(0,1fr) 110px 80px 100px 70px 44px}
+.r-acc{grid-template-columns:minmax(0,1fr) 150px 120px 44px}
+.r-rule{grid-template-columns:minmax(0,1fr) 90px 90px minmax(0,1fr) 44px}
+.r-pay{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) 44px}.r-pay .note{grid-column:1/-1;margin-top:0}
+@media(max-width:700px){
+ .r-cat,.r-debt,.r-doc{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .r-cat{grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr) minmax(0,.85fr)}
+ .r-sub{grid-template-columns:minmax(0,.7fr) minmax(0,1.1fr) minmax(0,1.25fr)}
+ .r-sub input[type=date]{padding-left:8px;padding-right:4px;font-size:14px}
+ .r-sub select,.r-cat select{padding-left:8px;padding-right:22px}
+ .r-inc{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 54px 36px}
+ .r-scat{grid-template-columns:18px minmax(0,1fr) auto 44px;gap:8px}.r-scat>select{display:none}.r-scat>*{grid-row:1!important;grid-column:auto!important}.r-scat>.ro{font-size:13px}
+ .r-rule{grid-template-columns:repeat(3,minmax(0,1fr))}.r-sc{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .r-acc,.r-goal{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .r-cat>:first-child,.r-sub>:first-child,.r-acc>:first-child,.r-debt>:first-child,.r-goal>:first-child,.r-doc>:first-child,.r-rule>:first-child,.r-sc>:first-child{grid-column:1/-2;grid-row:1}
+ .r-pay{grid-template-columns:minmax(0,1fr) 44px}.r-pay>:nth-child(1){grid-column:1;grid-row:1}.r-pay>:nth-child(4){grid-column:2;grid-row:1}.r-pay>:nth-child(2),.r-pay>:nth-child(3){grid-column:1/-1}
+ .r-cat>.del,.r-sub>.del,.r-acc>.del,.r-debt>.del,.r-goal>.del,.r-doc>.del,.r-rule>.del,.r-sc>.del{grid-column:-2/-1;grid-row:1;justify-self:end}
+ .r-cat .ro{justify-content:flex-start}
+ .row.head{display:none}
+}
+</style>
+<section class="view" id="v-budget" hidden>
+ <div class="sh"><div><h2>Budget</h2><p>Geef elke euro een bestemming: inkomen min vaste kosten, variabele kosten, abonnementen en spaarinleg. Wat je deze maand al uitgaf, komt uit je verrichtingen.</p></div>
+  <div class="tot"><span id="bFree">–</span><small>nog niet ingepland per maand</small></div></div>
+ <div class="bar" id="bBar"></div><div class="leg" id="bLeg"></div>
+ <div class="grid">
+  <div>
+   <h3>Gepland inkomen</h3>
+   <div class="row head r-inc"><span>Bron</span><span class="num">Per maand</span><span class="num">Op dag</span><span></span></div>
+   <div id="L-inc"></div><button class="add" data-add="inc">+ Inkomen</button>
+  </div>
+  <div class="card" style="align-self:start">
+   <h3>Deze maand</h3><div id="bNow"></div>
+  </div>
+ </div>
+ <h3 style="margin-top:30px">Categorieën</h3>
+ <div class="row head r-cat"><span>Categorie</span><span>Groep</span><span class="num">Budget</span><span class="num">Besteed · beschikbaar</span><span></span></div>
+ <div class="card" id="bProp" style="margin:0 0 14px"><details id="bPropD"><summary style="cursor:pointer;color:var(--sky);font-weight:600">💡 Budgetvoorstel op basis van je laatste 6 maanden</summary><p class="mut" style="font-size:13px">Gemiddelde uitgaven per maand over de laatste 6 volledige maanden, naar boven afgerond. Vink aan wat je wilt overnemen.</p><div class="scroll"><table class="pv" id="bPropT"></table></div><div class="btns"><button class="btn" id="bPropGo">Aangevinkte budgetten overnemen</button></div></details></div>
+<div id="L-cats"></div>
+ <div class="btns"><button class="btn ghost" id="bTree">Uitgebreide categorielijst aanvullen</button></div><button class="add" data-add="cats">+ Categorie</button>
+</section>
+
+<section class="view" id="v-abonnementen" hidden>
+ <div class="sh"><div><h2>Abonnementen en vaste lasten</h2><p>Met een betaaldatum zie je wat eraan komt. Jaar-, kwartaal- en weekbedragen worden omgerekend naar per maand.</p></div>
+  <div class="tot"><span id="sTot">–</span><small id="sTotY"></small></div></div>
+ <div class="row head r-sub"><span>Naam</span><span class="num">Bedrag</span><span>Frequentie</span><span>Volgende betaling</span><span></span></div>
+ <div id="L-sub"></div><button class="add" data-add="sub">+ Abonnement</button>
+ <div class="grid">
+  <div class="card"><h3>Duurste eerst, per jaar</h3><div id="sRank"></div></div>
+  <div class="card"><h3>Kalender, komende 60 dagen</h3><ul class="list" id="sCal"></ul><div class="btns"><button class="btn ghost" id="bIcs">Zet in mijn agenda (.ics)</button></div><p class="mut" style="font-size:13px;margin-bottom:0">Het agendabestand maakt herhalende afspraken met een herinnering de dag vóór elke betaling.</p></div>
+  <div class="card"><h3>Mogelijke abonnementen</h3><p class="mut" style="margin-top:0;font-size:14px">Gevonden in je verrichtingen: betalingen die minstens drie maanden terugkomen met een vergelijkbaar bedrag.</p><div id="sDet"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-doelen" hidden>
+ <div class="sh"><div><h2>Spaar- en beleggingsdoelen</h2><p>Met een streefdatum rekent de app uit hoeveel je per maand moet inleggen. Storten werkt het huidige bedrag meteen bij.</p></div>
+  <div class="tot"><span id="gTot">–</span><small>maandelijkse inleg</small></div></div>
+ <div class="row head r-goal"><span>Doel</span><span class="num">Doelbedrag</span><span class="num">Nu</span><span class="num">Per maand</span><span>Streefdatum</span><span></span></div>
+ <div id="L-goal"></div><button class="add" data-add="goal">+ Doel</button>
+</section>
+
+<section class="view" id="v-schulden" hidden>
+ <div class="sh"><div><h2>Schulden en leningen</h2><p>Openstaand saldo, jaarrente en maandelijkse aflossing geven de einddatum en de totale rente. Leningen tellen negatief mee in je vermogen.</p></div>
+  <div class="tot"><span id="dTot">–</span><small>openstaand</small></div></div>
+ <div class="row head r-debt"><span>Lening</span><span class="num">Saldo</span><span class="num">Rente %</span><span class="num">Per maand</span><span class="num">Op dag</span><span></span></div>
+ <div id="L-debt"></div><button class="add" data-add="debt">+ Lening</button>
+ <div class="grid"><div class="card"><h3>Volgorde</h3><div id="dOrder"></div></div>
+ <div class="card"><h3>Aflossingsstrategie vergelijken</h3><label class="mut" style="display:grid;gap:4px;font-size:13px;max-width:240px">Extra aflossing per maand<input id="dX" inputmode="decimal" placeholder="0"></label><div id="dStrat" style="margin-top:12px"></div></div></div>
+</section>
+
+<section class="view" id="v-vermogen" hidden>
+ <div class="sh"><div><h2>Vermogen</h2><p>Saldo per rekening of platform. Leg één keer per maand een momentopname vast om je verloop te zien.</p></div>
+  <div class="tot"><span id="aNet">–</span><small id="aSub">netto</small></div></div>
+ <div class="bar" id="aBar"></div><div class="leg" id="aLeg"></div>
+ <div class="row head r-acc" style="margin-top:22px"><span>Rekening</span><span>Soort</span><span class="num">Saldo</span><span></span></div>
+ <div id="L-acc"></div><button class="add" data-add="acc">+ Rekening</button>
+ <p class="mut" style="font-size:13px">Geef elke rekening een instelling (Keytrade, BNP Paribas Fortis, Revolut, BUX, Finst, KuCoin, cold wallet…). Bij een effectenrekening, crypto-exchange of cold wallet vul je posities in; de waarde volgt uit de koersen onder Beleggingen. ‘Apart houden’ (zoals een kindrekening) telt niet mee in je vermogen en budget.</p>
+ <div class="card" style="margin-top:22px"><h3>Per instelling</h3><div id="aInst"></div></div>
+ <div class="card" style="margin-top:26px">
+  <h3>Verloop</h3>
+  <svg id="aChart" width="100%" height="220" role="img" aria-label="Verloop nettovermogen per maand"></svg>
+  <p class="mut" style="font-size:13px;margin:8px 0 0">De stand van deze maand wordt automatisch bijgehouden; aan het einde van de maand blijft de laatste stand staan.</p>
+  <div class="btns" hidden><button class="btn" id="snap">Momentopname van deze maand opslaan</button></div>
+  <ul class="list" id="aHist" style="margin-top:14px"></ul>
+ </div>
+</section>
+
+<section class="view" id="v-cashflow" hidden>
+ <div class="sh"><div><h2>Vooruitblik</h2><p>Eerst de komende weken: verwacht saldo op je zichtrekening(en), dag per dag. Daaronder je vermogen op lange termijn.</p><p class="mut" style="font-size:14px;margin-top:4px">Dag per dag: geplande inkomsten op hun dag, abonnementen op hun betaaldatum, leningen, spaarinleg op loondag, vaste kosten op de 1e en je variabele budget gespreid over de dagen.</p></div></div>
+ <div class="form">
+  <label>Startsaldo<input id="cfS" inputmode="decimal"></label>
+  <label>Periode<select id="cfN"><option value="30">30 dagen</option><option value="60">60 dagen</option><option value="90" selected>90 dagen</option><option value="180">6 maanden</option></select></label>
+  <label>Inkomen wijzigt met %<input id="cfP" inputmode="decimal" placeholder="0"></label>
+ </div>
+ <div class="kpis" id="cfK"></div>
+ <div class="card"><svg id="cfChart" width="100%" height="240" role="img" aria-label="Verwacht saldo"></svg></div>
+ <div class="grid">
+  <div><h3>Scenario’s: eenmalige bedragen</h3><p class="mut" style="margin-top:0;font-size:14px">Bv. autokeuring, vakantie, eindejaarspremie. Uitgaven negatief.</p>
+   <div class="row head r-sc"><span>Omschrijving</span><span class="num">Bedrag</span><span>Datum</span><span></span></div>
+   <div id="L-scen"></div><button class="add" data-add="scen">+ Scenario</button></div>
+  <div class="card"><h3>Komende bewegingen</h3><ul class="list" id="cfL"></ul></div>
+ </div>
+
+ <h2 style="margin-top:40px;font-size:26px;font-weight:400" id="vbProg">Vermogensgroei op lange termijn</h2><p class="mut" style="margin-top:0">Rekenvoorbeeld van samengestelde groei bij een vaste maandelijkse inleg. Rendement is nooit gegarandeerd; dit is geen financieel advies.</p>
+ <div class="form">
+  <label>Startkapitaal<input id="pS" data-p="s" inputmode="decimal"></label>
+  <label>Inleg per maand<input id="pM" data-p="m" inputmode="decimal"></label>
+  <label>Rendement per jaar %<input id="pR" data-p="r" inputmode="decimal"></label>
+  <label>Inflatie per jaar %<input id="pI" data-p="i" inputmode="decimal"></label>
+  <label>Jaren<input id="pY" data-p="y" inputmode="numeric"></label>
+ </div>
+ <div class="btns"><button class="btn ghost" id="pFill">Vul in met mijn beleggingen en inleg</button></div>
+ <div class="kpis" id="pKpi"></div>
+ <div class="card"><svg id="pChart" width="100%" height="240" role="img" aria-label="Groei van inleg en waarde"></svg>
+  <div class="leg"><span style="--c:var(--sky)">Waarde</span><span style="--c:#4f8fc0">Na inflatie</span><span style="--c:var(--pink)">Totale inleg</span></div></div>
+ <div class="card" style="margin-top:26px"><h3>Financiële onafhankelijkheid (4%-vuistregel)</h3><div id="pFire"></div></div>
+</section>
+
+<section class="view" id="v-beleggingen" hidden>
+ <div class="sh"><div><h2>Beleggingen</h2><p>Aandelen, ETF's, fondsen en crypto over al je platformen en wallets heen. Kostprijs vul je per positie in, of komt mee bij een import.</p></div>
+  <div class="tot"><span id="bvTot">–</span><small id="bvSub">waarde</small></div></div>
+ <div class="kpis" id="bvK"></div>
+ <div class="grid">
+  <div class="card"><h3>Per soort</h3><div id="bvSoort"></div></div>
+  <div class="card"><h3>Per platform</h3><div id="bvPlat"></div></div>
+ </div>
+ <div class="card" style="margin-top:26px"><h3>Posities</h3><div id="bvPos"></div></div>
+ <div id="bvX" style="margin-top:26px"></div>
+ <div class="grid">
+  <div class="card"><h3>Koersen in EUR</h3>
+   <p class="mut" style="margin-top:0;font-size:13px">Effecten: gebruik het symbool van de beurs (bv. VWCE.DE, IWDA.AS, AAPL) of de ISIN.</p>
+   <b style="font-size:14px">Effecten</b><div id="spList"></div>
+   <b style="font-size:14px;display:block;margin-top:10px">Crypto</b><div id="pxList"></div>
+   <div class="btns"><button class="btn" id="pxFetch" hidden>Koersen bijwerken</button><button class="btn ghost" id="rxSync" hidden>Ophalen uit Revolut X</button></div>
+   <p class="mut" id="pxMsg" style="font-size:13px;margin-bottom:0"></p></div>
+  <div class="card"><h3>Crypto per exchange en wallet</h3><div id="cxBars"></div></div>
+ </div>
+ <div class="grid">
+  <div class="card"><h3>Spaarplannen (DCA)</h3><p class="mut" style="margin-top:0;font-size:13px">Vaste aankopen, bv. €2 per dag BTC of €200 per maand in een ETF. ‘Verwerken’ telt de aankopen sinds de vorige keer op bij de positie, aan de huidige koers.</p>
+   <div id="L-dca"></div><button class="add" data-add="dca">+ Spaarplan</button>
+   <p class="mut" id="dcaTot" style="font-size:13px"></p><div class="btns"><button class="btn ghost" id="dcaRun">Verwerken t/m vandaag</button></div></div>
+  <div class="card"><h3>Wisselkoersen</h3><p class="mut" style="margin-top:0;font-size:13px">Om kostprijzen en dividenden in andere munten naar euro om te rekenen bij een import. 1 euro = … ; USDT en USDC volgen de dollar.</p>
+   <div id="fxList"></div><div class="btns"><button class="btn ghost" id="fxFetch">Wisselkoersen bijwerken</button></div><p class="mut" id="fxMsg" style="font-size:13px;margin-bottom:0"></p></div>
+ </div>
+ <div class="card" id="exCard" style="margin-top:26px" hidden><h3>Beurzen koppelen</h3>
+  <p class="mut" style="margin-top:0;font-size:13px">Maak bij de beurs een API-sleutel met <b>alleen leesrechten</b> (geen handelen, geen opnames). De sleutels blijven op deze gsm, buiten je back-ups. Saldo's worden bij het openen van de app bijgewerkt (hoogstens om de 6 uur) of met ‘Ophalen’.</p>
+  <div id="exList"></div>
+  <div class="btns"><button class="btn" id="exAll">Alles ophalen</button></div><p class="mut" id="exMsg" style="font-size:13px;margin-bottom:0"></p></div>
+ <div class="card" style="margin-top:26px"><h3>Posities importeren</h3>
+  <p class="mut" style="margin-top:0;font-size:14px">Een export van Delta (eToro), BUX, Revolut X, KuCoin, Finst, Keytrade of een ander platform (CSV, Excel, JSON of pdf). Een lijst met posities wordt overgenomen; een lijst met aankopen en verkopen wordt opgeteld tot posities.</p>
+  <div class="form"><label>Naar rekening<select id="piAcc"></select></label><label>Bestand<input type="file" id="piFile" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label></div>
+  <div id="piMap" hidden>
+   <div class="form" style="margin-top:10px"><label>Kolom symbool<select id="piS"></select></label><label>Kolom aantal<select id="piQ"></select></label><label>Kolom kostprijs<select id="piK"></select></label><label>Kolom koop/verkoop<select id="piT"></select></label><label>Kolom datum<select id="piD"></select></label><label>Alleen vanaf datum<input type="date" id="piFrom"></label></div>
+   <p class="mut" style="font-size:13px;margin:6px 0 0">Komen je posities al uit Delta? Importeer dan bij de exchange alleen de transacties ná de laatste datum uit Delta, en kies ‘Aanvullen’.</p>
+   <div class="scroll"><table class="pv" id="piPv"></table></div>
+   <div class="form" style="margin-top:8px"><label>Bestaande posities<select id="piMode"><option value="r">Vervangen door deze</option><option value="a">Aanvullen</option></select></label></div>
+  </div>
+  <div class="btns"><button class="btn" id="piGo" hidden>Posities overnemen</button><button class="btn ghost" id="piAi" hidden>Laat een AI het bestand lezen</button></div>
+  <p class="mut" id="piMsg" style="font-size:13px;margin-bottom:0"></p>
+ </div>
+</section>
+
+<section class="view" id="v-analyse" hidden>
+ <div class="sh"><div><h2>Analyse</h2><p>Uitgavenpatronen over een langere periode. Gedeelde kosten tellen voor jouw deel; overboekingen tellen niet mee.</p></div>
+  <label class="mut" style="display:grid;gap:4px;font-size:13px">Periode<select id="anP"><option value="3">3 maanden</option><option value="6" selected>6 maanden</option><option value="12">12 maanden</option><option value="y">Dit jaar</option></select></label></div>
+ <div class="kpis" id="anK"></div>
+ <div class="grid">
+  <div class="card"><h3>Per categorie</h3><div class="donut"><svg id="anD" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Uitgaven per categorie"></svg><div id="anL" class="dl"></div></div></div>
+  <div class="card"><h3>Verloop per categorie</h3><select id="anC" aria-label="Categorie"></select><div class="cols6" id="anT" style="margin-top:10px"></div></div>
+  <div class="card"><h3>Grootste uitgavenposten</h3><div id="anTop"></div></div>
+  <div class="card"><h3>Per maand</h3><div class="scroll"><table class="pv" id="anM"></table></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-bonnetjes" hidden>
+ <div class="sh"><div><h2>Bonnetjes</h2><p>Wat je in winkels kocht, per artikel, uit je gescande bonnetjes. Tik op een productgroep of winkel om te filteren.</p></div></div>
+ <div class="bonf">
+  <label>Periode<select id="bP"><option value="m">Deze maand</option><option value="pm">Vorige maand</option><option value="3" selected>3 maanden</option><option value="6">6 maanden</option><option value="12">12 maanden</option><option value="y">Dit jaar</option><option value="py">Vorig jaar</option><option value="all">Alles</option><option value="c">Zelf kiezen…</option></select></label>
+  <label id="bFromL" hidden>Van<input type="date" id="bFrom"></label><label id="bToL" hidden>Tot<input type="date" id="bTo"></label>
+  <label>Winkel<select id="bS"></select></label>
+  <label>Productgroep<select id="bG"></select></label>
+ </div>
+ <div id="bEmpty" class="card" hidden><p style="margin:0">Nog geen bonnetjes met artikelen in deze periode. Scan een bonnetje via <b>+</b> › <b>📷 Bonnetje</b>; de artikelen komen dan hier.</p></div>
+ <div id="bBody">
+  <div class="kpis" id="bK"></div>
+  <div class="grid">
+   <div class="card"><h3>Per productgroep</h3><div id="bPG"></div></div>
+   <div class="card"><h3>Voeding, dranken en de rest</h3><div id="bFam"></div><h3 style="margin-top:18px">Per weekdag</h3><div id="bWd"></div></div>
+   <div class="card"><h3>Per winkel</h3><div id="bShop"></div></div>
+   <div class="card"><h3>Grootste uitgaven per product</h3><div id="bTop"></div></div>
+   <div class="card"><h3>Meest gekocht</h3><div id="bFreq"></div></div>
+   <div class="card"><h3>Prijsevolutie</h3><p class="mut" style="font-size:13px;margin-top:0">Producten die je minstens 3 keer kocht: eerste en laatste prijs per stuk.</p><div id="bPrice"></div></div>
+   <div class="card" style="grid-column:1/-1"><h3>Per maand</h3><div class="scroll"><table class="pv" id="bMon"></table></div></div>
+   <div class="card" style="grid-column:1/-1" id="bUncC"><h3>Nog niet ingedeeld</h3><p class="mut" style="font-size:13px;margin-top:0">Kies een productgroep; de app onthoudt het voor elk volgend bonnetje.</p><div class="btns" style="margin:0 0 8px"><button class="btn ghost" id="bAi">Laat een AI ze indelen</button></div><div id="bUnc"></div></div>
+   <div class="card" style="grid-column:1/-1"><h3>Alle artikelen</h3><div class="form" style="margin-bottom:8px"><label>Zoeken<input id="bQ" placeholder="bv. cola, kip, monster"></label></div><div class="scroll"><table class="pv" id="bAll"></table></div><div class="btns"><button class="btn ghost" id="bCsv">Exporteren als CSV</button></div></div>
+  </div>
+ </div>
+ <div class="grid" id="bnX" style="margin-top:26px"></div>
+</section>
+
+<section class="view" id="v-loon" hidden>
+ <div class="card gaps" id="lbGaps" hidden style="margin-bottom:20px"></div>
+ <div class="card" id="lbX" hidden style="margin-bottom:20px"></div>
+ <div class="sh"><div><h2>Loon</h2><p>Je loonbrieven: bruto, inhoudingen, netto, premies, afwezigheden en tellers. Lees ze in via Gemini.</p></div></div>
+ <details class="card" id="lbAdd"><summary style="cursor:pointer;color:var(--sky);font-weight:600">＋ Loonbrief toevoegen via Gemini</summary>
+  <p style="margin:10px 0 4px"><b>1.</b> Deel je loonbrief (pdf of foto) met Gemini en plak er deze opdracht bij. Meerdere loonbrieven tegelijk mag.</p>
+  <textarea id="lbQ" readonly rows="4" class="gemta"></textarea>
+  <div class="btns" style="margin:6px 0"><button type="button" class="btn" id="lbCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
+  <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p>
+  <textarea id="lbA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea>
+  <div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="lbPaste">Plakken</button><button type="button" class="btn" id="lbGo">Verwerken</button></div>
+  <p class="mut" id="lbMsg" style="font-size:14px;margin:0"></p>
+ </details>
+ <div id="lbEmpty" class="card" hidden><p style="margin:0">Nog geen loonbrieven. Open hierboven <b>Loonbrief toevoegen via Gemini</b>.</p></div>
+ <div id="lbBody">
+  <div class="bonf"><label>Jaar<select id="lbY"></select></label></div>
+  <div class="kpis" id="lbK"></div>
+  <div class="grid">
+   <div class="card"><h3>Van bruto naar netto</h3><div id="lbSplit"></div></div>
+   <div class="card"><h3>Loonelementen</h3><p class="mut" style="font-size:13px;margin-top:0">Wat in je brutoloon zit, opgeteld over het jaar.</p><div id="lbEl"></div></div>
+   <div class="card"><h3>Dagen en uren</h3><div id="lbDays"></div></div>
+   <div class="card"><h3>Voordelen en vergoedingen</h3><div id="lbAdv"></div></div>
+   <div class="card"><h3>Tellers</h3><div id="lbCnt"></div></div>
+   <div class="card"><h3>Wat je werkgever betaalt</h3><div id="lbEmp"></div></div>
+   <div class="card" style="grid-column:1/-1"><h3>Per maand</h3><div class="scroll"><table class="pv" id="lbMon"></table></div><p class="mut" style="font-size:13px">Tik op een maand voor de volledige loonbrief.</p></div>
+   <div class="card" style="grid-column:1/-1" id="lbDet" hidden></div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-belasting" hidden>
+ <div class="sh"><div><h2>Belasting</h2><p>Overzicht per jaar om je aangifte voor te bereiden: pensioensparen, rente, dividenden en een schatting van de beurstaks. Dit is een rekenhulp, geen fiscaal advies; vergelijk met de bedragen en vrijstellingen van dat aanslagjaar.</p></div>
+  <label class="mut" style="display:grid;gap:4px;font-size:13px">Jaar<select id="txY"></select></label></div>
+ <div class="kpis" id="txK"></div>
+ <div class="grid">
+  <div class="card"><h3>Pensioensparen</h3><div id="txPen"></div></div>
+  <div class="card"><h3>Rente en dividend</h3><div id="txDiv"></div></div>
+  <div class="card"><h3>Beurstaks (schatting)</h3><div id="txTob"></div>
+   <div class="form" style="margin-top:10px" id="tobRates"></div>
+   <p class="mut" style="font-size:13px;margin-bottom:0">Tarieven per soort zelf na te kijken. Belgische brokers houden de beurstaks meestal zelf in; bij een buitenlandse broker moet je ze vaak zelf aangeven en betalen.</p></div>
+  <div class="card"><h3>Buitenlandse rekeningen</h3><div id="txFor"></div><p class="mut" style="font-size:13px;margin-bottom:0">Rekeningen bij buitenlandse instellingen (ook bij beurzen en brokers) meld je in de aangifte en bij het Centraal Aanspreekpunt van de Nationale Bank. Duid hieronder aan welke instellingen buitenlands zijn.</p></div>
+ </div>
+ <div class="card" id="txX" style="margin-top:26px"></div>
+</section>
+
+<section class="view" id="v-gedeeld" hidden>
+ <div class="sh"><div><h2>Gedeeld</h2><p>Kosten die je deelt met <span class="pn">partner</span>. Vink bij een verrichting ‘Gedeeld’ aan; in je budget telt alleen jouw deel.</p></div></div>
+ <h2 class="hero" id="shHead">–</h2>
+ <div class="btns"><button class="btn" id="shSettle">Verrekenen</button></div>
+ <div class="grid">
+  <div class="card"><h3>Instellingen</h3><div class="form"><label>Naam<input id="shName" placeholder="Partner of huisgenoot"></label><label>Standaard aandeel %<input id="shDef" inputmode="decimal" placeholder="50"></label></div></div>
+  <div class="card"><h3>Gedeelde verrichtingen</h3><ul class="list" id="shL"></ul></div>
+ </div>
+</section>
+
+<section class="view" id="v-archief" hidden>
+ <div class="sh"><div><h2>Documenten</h2><p>Alles wat je met de app deelde of bewaarde: facturen, bonnetjes, loonbrieven, aanslagbiljetten, terugbetalingen en contracten.</p></div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><input id="dcQ" type="search" placeholder="Zoek op naam, bedrag of nummer" aria-label="Zoek document" style="max-width:300px"><select id="dcY" aria-label="Jaar"></select></div>
+ <div id="dcF" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px"></div>
+ <div class="card" style="margin-bottom:26px"><div id="dcL"></div></div>
+ <h3>Contracten, polissen en garanties</h3><p class="mut" style="margin-top:0;font-size:14px">Met hun einddatum. Je krijgt een signaal in het overzicht 60 dagen vóór iets afloopt.</p>
+ <div class="row head r-doc"><span>Titel</span><span>Soort</span><span>Leverancier</span><span>Einddatum</span><span class="num">Bedrag</span><span></span></div>
+ <div id="L-docs"></div><button class="add" data-add="docs">+ Document</button>
+ <input type="file" id="docFile" accept="image/*,application/pdf" hidden>
+</section>
+
+
+
+<style>
+textarea{width:100%;min-height:100px;font:14px/1.4 ui-monospace,monospace;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;background:#fff;color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px #0008;width:max-content;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;line-height:1.35}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.calh{font-size:11px;color:var(--mut);text-align:center;padding:2px 0}
+.calc{background:var(--bg2);border:1px solid transparent;border-radius:8px;min-height:46px;padding:3px 2px;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.calc b{font-size:13px;font-weight:500}.calc small{font-size:10px;color:var(--mut);line-height:1}.calc span{display:flex;gap:2px;min-height:6px}.calc.today{border-color:var(--sky)}.calc.sel{background:var(--bg3);border-color:var(--pink)}
+.cd{display:inline-block;width:6px;height:6px;border-radius:50%;vertical-align:middle}.cd-vast{background:#7cc4fa}.cd-inc{background:#6ee7b7}.cd-fact{background:#ff5a8a}.cd-jaar{background:#ffd166}.cd-tax{background:#c4b5fd}.cd-doc{background:#fdba74}.cd-doel{background:#e5e7eb}
+.x2chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.x2chips::-webkit-scrollbar{display:none}
+.x2chip{flex-shrink:0;border:1px solid var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;min-height:36px;cursor:pointer;white-space:nowrap}.x2chip.on{background:var(--sky);color:var(--bg);border-color:var(--sky)}
+#x2KidV,#x2CatP{position:fixed;inset:0;z-index:30;background:#000a;display:flex;align-items:flex-start;justify-content:center;overflow:auto}#x2KidV[hidden],#x2CatP[hidden]{display:none}
+.kidv{position:relative;background:var(--bg);width:100%;max-width:520px;min-height:100%;padding:24px 20px 40px;box-sizing:border-box}
+.x2pop{background:var(--bg);border-radius:14px;margin:auto 12px;padding:16px;width:100%;max-width:420px;box-shadow:0 10px 30px #000a}.x2pop select{min-height:auto}
+#txList tr[data-tx]{touch-action:pan-y}
+
+/* actieknoppen naast lange tekst: niet laten overlappen */
+[style*="justify-content:space-between"]>span:first-child,[style*="justify-content:space-between"]>div:first-child{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+[style*="justify-content:space-between"]>span:last-child,[style*="justify-content:space-between"]>div:last-child,span[style*="display:flex"]:has(>button){flex-shrink:0}
+span[style*="display:flex"]>button,div[style*="display:flex"]>button,.hb>button,.hb>a.btn{flex-shrink:0;white-space:nowrap}
+.hb>span:first-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){[style*="justify-content:space-between"]>span[style*="display:flex"]:last-child{flex-direction:column;align-items:stretch}[style*="justify-content:space-between"]>span[style*="display:flex"]:last-child>.lnk{min-height:32px}}
+#toast button{background:none;border:0;color:#0a5bd8;font-weight:700;min-height:36px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+#updSheet{position:fixed;inset:0;z-index:19;background:#0a2540f2;display:grid;place-items:center;padding:24px}
+#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px}
+.lk{width:min(340px,100%);text-align:center}.lk input{text-align:center;font-size:24px;letter-spacing:.4em;margin-top:12px}
+.fx{grid-column:1/-1;display:grid;gap:6px}
+.r-sp{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;align-items:center;padding:3px 0}
+.r-sc{grid-template-columns:minmax(0,1fr) 110px 150px 44px}
+.r-dca{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 90px 110px 44px}
+@media(max-width:700px){.r-dca{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}}
+.r-doc{grid-template-columns:minmax(0,1.3fr) 150px minmax(0,1fr) 150px 100px 44px}
+@media(max-width:700px){.r-sc{grid-template-columns:repeat(2,minmax(0,1fr))}.r-doc{grid-template-columns:repeat(3,minmax(0,1fr))}.r-sc>:first-child,.r-doc>:first-child{grid-column:1/-2;grid-row:1}.r-sc>.del,.r-doc>.del{grid-column:-2/-1;grid-row:1;justify-self:end}}
+.donut{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.donut svg{flex:none}.dl{flex:1;min-width:200px;font-size:14px}
+.dl div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.dl span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
+</style>
+<section class="view" id="v-planner" hidden>
+ <div class="sh"><div><h2>Planner</h2><p>Wat je nog veilig kunt uitgeven, wat eraan komt en wat je moet opvolgen: vaste en jaarlijkse kosten, cheques, garanties, onderhoud en meer.</p></div></div>
+ <div class="grid" id="plBody"></div>
+</section>
+
+<section class="view" id="v-opschonen" hidden>
+ <div class="sh"><div><h2>Opschonen</h2><p>Hulpmiddelen om je gegevens netjes te houden: dubbels, verrichtingen zonder categorie, onduidelijke namen, verschillende schrijfwijzen en vreemde bedragen. Elke wijziging geldt meteen voor de hele groep.</p></div></div>
+ <div class="grid" id="clBody"></div>
+</section>
+
+<section class="view" id="v-inzichten" hidden>
+ <div class="sh"><div><h2>Inzichten</h2><p>Patronen in je uitgaven: vergelijkingen, gewoontes, online winkels, labels en je weg naar financiële onafhankelijkheid.</p></div>
+  <label class="mut" style="display:grid;gap:4px;font-size:13px">Periode<select id="inP"><option value="3">3 maanden</option><option value="6" selected>6 maanden</option><option value="12">12 maanden</option><option value="y">Dit jaar</option></select></label></div>
+ <div class="grid" id="inBody"></div>
+ <div class="card" style="margin-top:26px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">🎆 Jaaroverzicht</h3><select id="inY" aria-label="Jaar"></select></div><div id="inYear"></div></div>
+</section>
+
+<section class="view" id="v-instellingen" hidden>
+ <div class="sh"><div><h2>Instellingen</h2><p id="setSync"></p></div></div>
+ <div class="grid" style="margin-top:0">
+  <div class="card">
+   <h3>Back-up en export</h3>
+   <div class="btns"><button class="btn" id="bJson">Back-up downloaden</button><button class="btn ghost" id="bCsv">Verrichtingen als CSV</button><button class="btn ghost" id="bXlsx">Alles naar Excel</button><button class="btn ghost" id="bCopy">Kopieer back-up</button><button class="btn ghost" id="bShare" hidden>Back-up delen (bv. naar Google Drive)</button></div>
+   <p class="mut" id="bkInfo" style="font-size:13px;margin:6px 0 0"></p>
+   <textarea id="io" placeholder="Plak hier een back-up en tik op ‘Back-up laden’" aria-label="Back-up"></textarea>
+   <div class="form" style="margin-top:10px"><label>Bij laden<select id="bMode"><option value="m">Samenvoegen met wat er al staat</option><option value="r">Alles vervangen</option></select></label></div>
+   <label class="chk" id="abRow" hidden style="display:flex;gap:10px;align-items:center;margin-top:10px"><input type="checkbox" id="abOn" style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> Wekelijks automatisch een back-up in Downloads/Mijn financien <span class="mut" id="abTxt" style="font-size:13px"></span></label>
+   <div class="btns"><button class="btn ghost" id="bLoad">Back-up laden</button><label class="btn ghost" for="bFile" style="display:inline-flex;align-items:center">Back-up uit bestand</label><input type="file" id="bFile" accept=".json,application/json" hidden></div>
+  </div>
+  <div class="card" id="aiCard" hidden>
+   <h3>Automatisch importeren</h3>
+   <b style="font-size:15px">Meldingen van bankapps</b>
+   <p class="mut" style="font-size:13px;margin:4px 0 8px">Betalingsmeldingen van bv. Easy Banking en Revolut worden meteen verrichtingen. Alleen de apps die je hieronder aanvinkt worden gelezen; alles blijft op je gsm. Komt de betaling later in een afschrift, dan vervangt die de melding.</p>
+   <p id="nlState" style="font-size:14px;margin:0 0 6px"></p>
+   <div class="btns" style="margin-top:0"><button class="btn ghost" id="nlAccess">Toegang tot meldingen geven</button></div>
+   <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="nlOn" style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> Verrichtingen aanmaken uit meldingen</label>
+   <div id="nlApps" style="margin-top:6px"></div>
+   <b style="font-size:15px;display:block;margin-top:16px">Map volgen</b>
+   <p class="mut" style="font-size:13px;margin:4px 0 8px">Nieuwe afschriften (pdf, CSV, Excel) in deze map worden bij het openen van de app vanzelf ingelezen, met controle op dubbels.</p>
+   <p id="fdState" style="font-size:14px;margin:0 0 6px"></p>
+   <div class="btns" style="margin-top:0"><button class="btn ghost" id="fdPick">Map kiezen</button><button class="btn ghost" id="fdScan" hidden>Nu controleren</button><button class="btn warn" id="fdStop" hidden>Stoppen</button></div>
+  </div>
+  <div class="card" id="ntCard" hidden>
+   <h3>Meldingen en ontgrendelen</h3>
+   <label class="chk" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ntOn" style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> Meldingen op mijn gsm</label>
+   <p class="mut" style="font-size:13px;margin:4px 0 8px">De dag vóór een betaling (9 uur), als een categorie boven budget gaat, en 30 en 7 dagen voor een garantie of contract afloopt.</p>
+   <label class="chk" id="bioRow" hidden style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="bioOn" style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> Ontgrendelen met vingerafdruk of gezicht</label>
+   <p class="mut" id="bioTxt" style="font-size:13px;margin:4px 0 0"></p>
+   <p class="mut" style="font-size:13px;margin:8px 0 0">Widget: houd je startscherm ingedrukt → Widgets → Mijn financiën.</p>
+   <label class="mut" style="font-size:13px;display:grid;gap:4px;margin-top:8px">Tweede regel van de widget<select id="xWg"><option value="nw">Nettovermogen</option><option value="safe">Veilig te besteden tot je loon</option></select></label>
+  </div>
+  <div class="card" id="updCard" hidden>
+   <h3>Updates</h3>
+   <p class="mut" style="margin-top:0">De knop ‘Update’ bovenaan zoekt nieuwe versies op GitHub en installeert ze. Je gegevens blijven behouden.</p>
+   <div class="btns"><button class="btn ghost" id="ghCheck">Nu controleren</button></div>
+   <p class="mut" id="verTxt" style="font-size:13px;margin-bottom:0"></p>
+  </div>
+  <div class="card" id="fillCard">
+   <h3>Gegevens aanvullen</h3>
+   <p class="mut" style="margin-top:0">Zoekt rekeningnummers voor je rekeningen in wat al geïmporteerd is, en laat de AI tegenpartij, IBAN, soort en mededeling invullen bij verrichtingen waar die nog ontbreken. Bestaande gegevens worden nooit overschreven.</p>
+   <div class="form"><label>Hoe vraagt de app het aan een AI?<small class="hint">bij kopiëren en plakken heb je geen sleutel nodig</small><select id="aiProv"></select></label></div>
+   <div class="btns"><button class="btn" id="bFill">Nu aanvullen</button><button class="btn ghost" id="bLook">Rekeningnummers opzoeken</button></div>
+   <p class="mut" style="font-size:13px;margin:4px 0 0">Opzoeken: de AI zoekt online van welk bedrijf of welke organisatie de rekeningnummers van je tegenpartijen zijn. Privépersonen worden niet opgezocht.</p><p class="mut" id="fillMsg" style="font-size:14px"></p>
+  </div>
+  <div class="card" id="apiCard" hidden>
+   <h3>AI voor bonnetjes, afschriften en details</h3>
+   <p class="mut" style="margin-top:0">In de Android-app leest een AI je bonnetjes en moeilijke afschriften, en vult ze ontbrekende gegevens aan. Dat kan met je eigen sleutel van Claude (console.anthropic.com, betalend per gebruik) of van Gemini (aistudio.google.com, met een gratis tegoed). De tekst van je afschriften gaat dan naar die dienst. Sleutels blijven alleen op dit toestel en zitten niet in je back-up.</p>
+   <div class="form"><label>Claude API-sleutel<small class="hint" id="apiSt">niet ingesteld</small><input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label></div>
+   <div class="btns"><button class="btn ghost" id="apiSave">Opslaan</button><button class="btn warn" id="apiDel">Verwijderen</button></div>
+   <div class="form"><label>Gemini API-sleutel<small class="hint" id="gemSt">niet ingesteld</small><input id="gemKey" type="password" autocomplete="off" placeholder="AIza…"></label></div>
+   <div class="btns"><button class="btn ghost" id="gemSave">Opslaan</button><button class="btn warn" id="gemDel">Verwijderen</button></div>
+  </div>
+  <div class="card">
+   <h3>Maand en budget</h3>
+   <div class="form"><label>Maand begint op dag (loondag)<input id="cSd" type="number" min="1" max="28" inputmode="numeric"></label></div>
+   <p class="mut" style="font-size:13px;margin-bottom:0">Kies bv. 25 als je loon dan binnenkomt: ‘december’ loopt dan van 25 november tot 24 december.</p>
+   <div class="btns"><button class="btn ghost" id="xPayBtn" hidden></button></div>
+  </div>
+  <div class="card"><h3>Kleur en icoon per categorie</h3><p class="mut" style="font-size:13px;margin-top:0">Het icoon (een emoji) staat voor de naam van de categorie, de kleur in grafieken.</p><div id="csList"></div></div>
+  <div class="card">
+   <h3>Pincode</h3>
+   <p class="mut" style="margin-top:0" id="pinTxt"></p>
+   <div class="form"><label>Nieuwe pincode (4–8 cijfers)<input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password"></label><label>Vergrendelen na (minuten)<input id="pinMin" type="number" min="1" max="60" inputmode="numeric"></label></div>
+   <div class="btns"><button class="btn ghost" id="pinSet">Pincode instellen</button><button class="btn warn" id="pinOff" hidden>Pincode uitzetten</button></div>
+   <p id="pinRec" style="font-weight:600"></p>
+  </div>
+  <div class="card">
+   <h3>Opnieuw beginnen</h3>
+   <p class="mut" style="margin-top:0">Wissen verwijdert al je gegevens, ook op je andere toestellen. Maak eerst een back-up.</p>
+   <div class="btns"><button class="btn ghost" id="bDemo">Voorbeeld laden</button><button class="btn warn" id="bClear">Alles wissen</button></div>
+  </div>
+ </div>
+ <h3 style="margin-top:30px" id="payHead">Begunstigden en opdrachtgevers</h3>
+ <p class="mut" style="margin-top:0">Mensen en bedrijven aan wie je betaalt of van wie je geld krijgt. Bij import en invoer herkent de app ze aan hun IBAN of aan hun naam in de omschrijving, en geeft ze hun vaste categorie. Je eigen rekeningen horen hier niet: die vul je in bij Vermogen, met hun IBAN.</p>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><input id="payQ" type="search" placeholder="Zoek op naam of rekeningnummer" aria-label="Zoek begunstigde" style="max-width:320px"><small class="mut" id="payCnt"></small></div>
+ <div class="row head r-pay"><span>Naam</span><span>IBAN of nummer</span><span>Categorie</span><span></span></div>
+ <div id="L-pay"></div><button class="add" data-add="pay">+ Begunstigde</button>
+ <div class="btns"><button class="btn ghost" id="bPaySug">Voorstellen uit je verrichtingen</button></div><div id="paySug"></div>
+ <h3 style="margin-top:30px">Regels voor automatische categorieën</h3>
+ <p class="mut" style="margin-top:0">Bevat de omschrijving dit woord (en ligt het bedrag tussen de grenzen, als je die invult), dan krijgt de verrichting deze categorie. Geldt bij toevoegen en bij import.</p>
+ <div class="row head r-rule"><span>Woord in omschrijving</span><span class="num">Vanaf €</span><span class="num">Tot €</span><span>Categorie</span><span></span></div>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><input id="rulQ" type="search" placeholder="Zoek op woord of categorie" aria-label="Zoek regel" style="max-width:280px"><label class="mut" style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="rulAll" style="width:18px;height:18px;min-height:18px"> Toon ook de standaardregels</label><small class="mut" id="rulCnt"></small></div>
+ <div id="L-rules"></div><button class="add" data-add="rules">+ Regel</button> <button class="btn ghost" id="xActGo" style="margin-left:8px">Acties toepassen op alle verrichtingen</button>
+ <p class="mut" style="font-size:13px">Bij <b>Acties</b> kan een regel ook de naam wijzigen, labels of een notitie zetten, of een vast deel naar een tweede categorie splitsen (bv. Colruyt 20% naar Huishouden). Dat gebeurt vanzelf bij elke import.</p>
+ <div class="btns"><button class="btn ghost" id="bApply">Regels toepassen op niet-ingedeelde verrichtingen</button></div>
+</section>
+</main>
+<footer class="wrap">Geen financieel advies — een rekenhulp voor je eigen overzicht.</footer>
+<div id="updSheet" hidden><div class="lk" style="text-align:left"><h2 id="usT">Update</h2><p id="usB" class="mut"></p><div class="bar" id="usBar" hidden style="height:10px"><i id="usP" style="width:0;background:var(--sky)"></i></div><div class="btns" id="usBtns"></div></div></div>
+<div id="lock" hidden><div class="lk"><h2>Mijn financiën</h2><p class="mut" id="lkMsg">Voer je pincode in</p><input id="lkIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Pincode"><div class="btns" style="justify-content:center"><button class="btn" id="lkGo">Ontgrendelen</button></div><button class="btn ghost" id="lkBio" hidden style="margin-top:12px">Vingerafdruk gebruiken</button><br><button class="btn ghost" id="lkRec" style="margin-top:18px">Pincode vergeten? Herstelcode gebruiken</button></div></div>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">Ongedaan maken</button></div>
+
+<script>/*@@JS@@*/</script>
+</body>
+</html>
