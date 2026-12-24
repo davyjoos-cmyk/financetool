@@ -124,8 +124,67 @@ final class Exchanges {
         return out;
     }
 
+    /* Revolut X: Ed25519-ondertekende verzoeken (alleen lezen: saldo en eigen trades). */
+    static byte[] rxSeed(String pem) {
+        String b = pem.replaceAll("-----[A-Z ]+-----", "").replaceAll("\\s", "");
+        byte[] der = Base64.decode(b, Base64.DEFAULT);
+        if (der.length <= 32) return der;
+        byte[] seed = new byte[32];
+        System.arraycopy(der, der.length - 32, seed, 0, 32);
+        return seed;
+    }
+
+    static String rxGet(String key, String pem, String path, String query) throws Exception {
+        String ts = String.valueOf(System.currentTimeMillis());
+        byte[] msg = (ts + "GET" + path + query).getBytes(StandardCharsets.UTF_8);
+        org.bouncycastle.crypto.signers.Ed25519Signer sg = new org.bouncycastle.crypto.signers.Ed25519Signer();
+        sg.init(true, new org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters(rxSeed(pem), 0));
+        sg.update(msg, 0, msg.length);
+        String sig = Base64.encodeToString(sg.generateSignature(), Base64.NO_WRAP);
+        return http("GET", "https://revx.revolut.com" + path + (query.isEmpty() ? "" : "?" + query), new String[]{"X-Revx-API-Key", key, "X-Revx-Timestamp", ts, "X-Revx-Signature", sig, "Accept", "application/json"}, null);
+    }
+
+    static JSONObject revolutx(String key, String pem, long since) throws Exception {
+        String raw = rxGet(key, pem, "/api/1.0/balances", "");
+        JSONArray d = raw.trim().startsWith("[") ? new JSONArray(raw) : new JSONObject(raw).optJSONArray("data");
+        JSONObject out = new JSONObject();
+        JSONArray tr = new JSONArray();
+        long now = System.currentTimeMillis();
+        if (since <= 0) since = now - 365L * 86400000L;
+        for (int i = 0; d != null && i < d.length(); i++) {
+            JSONObject a = d.getJSONObject(i);
+            String cur = a.optString("currency").toUpperCase();
+            double tot = a.has("total") ? a.optDouble("total", 0) : a.optDouble("available", 0) + a.optDouble("reserved", 0);
+            add(out, cur, tot);
+            if (cur.equals("EUR") || tot <= 0) continue;
+            for (long s = since; s < now; s += 30L * 86400000L) {
+                long e = Math.min(now, s + 30L * 86400000L - 1);
+                String cursor = "";
+                for (int page = 0; page < 20; page++) {
+                    String q = "start_date=" + s + "&end_date=" + e + "&limit=100" + (cursor.isEmpty() ? "" : "&cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8"));
+                    JSONObject r;
+                    try { r = new JSONObject(rxGet(key, pem, "/api/1.0/trades/private/" + cur + "-EUR", q)); } catch (Exception ex) { break; }
+                    JSONArray t = r.optJSONArray("data");
+                    for (int j = 0; t != null && j < t.length(); j++) {
+                        JSONObject x = t.getJSONObject(j);
+                        JSONObject o = new JSONObject();
+                        o.put("c", cur); o.put("id", x.optString("tid")); o.put("t", x.optLong("tdt")); o.put("p", x.optString("p")); o.put("q", x.optString("q")); o.put("s", x.optString("s"));
+                        tr.put(o);
+                    }
+                    JSONObject md = r.optJSONObject("metadata");
+                    cursor = md != null ? md.optString("next_cursor", "") : "";
+                    if (cursor.isEmpty() || cursor.equals("null") || t == null || t.length() == 0) break;
+                }
+            }
+        }
+        out.put("_tr", tr);
+        out.put("_next", now - 2L * 86400000L);
+        return out;
+    }
+
     static JSONObject fetch(String name, JSONObject k) throws Exception {
         switch (name) {
+            case "revolutx": return revolutx(k.optString("key"), k.optString("secret"), k.optLong("since", 0));
             case "kucoin": return kucoin(k.optString("key"), k.optString("secret"), k.optString("pass"));
             case "bitvavo": return bitvavo(k.optString("key"), k.optString("secret"));
             case "kraken": return kraken(k.optString("key"), k.optString("secret"));
