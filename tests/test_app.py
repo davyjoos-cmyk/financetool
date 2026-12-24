@@ -854,6 +854,8 @@ with sync_playwright() as p:
     km = pz.evaluate("""(()=>{const m=window.__mf;const a=m.x7Match('Rekeningafschrift EUR\\nLotte Peeters\\nDorpsstraat 12');return a&&a.id})()""")
     mv = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;const t=S.tx.find(t=>t.ac&&t.ac!=='kid1');m.x7Move([t.id],'kid1','test');return S.tx.find(x=>x.id===t.id).ac==='kid1'&&m.x7IsKid(t)})()""")
     check('verrichtingen van je kind herkennen en verplaatsen', km == 'kid1' and mv, f'{km} {mv}')
+    od = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;const t={id:'odt',d:'2026-03-05',a:-12.34,n:'Bakkerij Test',on:'BAKKERIJ TEST',src:'csv',c:'bood'};S.tx.push(t);m.editTx('odt');document.getElementById('fD').value='2026-03-07';document.getElementById('fA').value='13,00';document.getElementById('txForm').requestSubmit(document.getElementById('fSave'));const u=S.tx.find(x=>x.id==='odt');return u.od==='2026-03-05'&&u.oa===-12.34&&u.d==='2026-03-07'})()""")
+    check('oorspronkelijke datum en bedrag blijven bewaard na wijzigen', od, str(od))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
