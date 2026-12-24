@@ -103,15 +103,20 @@ volgt het runnummer, dus elke build installeert als update.
 Opbouw van het project:
 
 ```
-app/src/main/assets/index.html   de app zelf (zelfde pagina als de webversie)
+src/app.html                     de pagina (met plaatshouders voor stijl en code)
+src/css/app.css                  de stijl
+src/js/*.js                      de code, per onderdeel (00-06 kern, 50-99 uitbreidingen)
+tools/build.py                   voegt alles samen tot één bestand
+app/src/main/assets/index.html   de gebouwde app (zelfde pagina als de webversie)
 app/src/main/assets/shim.js      koppeling naar Android: opslag, downloads, bonnetjes
 app/src/main/java/.../MainActivity.java   WebView, camera, bestanden, Downloads, updates
 app/release.keystore             publieke ondertekensleutel
 .github/workflows/build.yml      bouwen en releasen
 ```
 
-Een nieuwe versie van de pagina: vervang `app/src/main/assets/index.html` en zorg dat
-de regel `<script src="shim.js"></script>` direct na `<meta charset="utf-8">` blijft staan.
+Een nieuwe versie van de pagina: pas de bestanden in `src/` aan en voer
+`python3 tools/build.py` uit. Dat schrijft `financien.html` (webversie) en
+`app/src/main/assets/index.html` (met `<script src="shim.js"></script>` voor de APK).
 De APK wordt ondertekend met de **publieke** sleutel `app/release.keystore`
 (wachtwoord in `app/build.gradle`), zodat bouwen zonder instellingen werkt en elke
 nieuwe versie als update installeert. Wie meer zekerheid wil, zet een eigen sleutel in
