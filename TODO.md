@@ -212,3 +212,10 @@ Gepland voor Mijn financiën:
 - [x] Contante uitgaven schatten: geldafhalingen min ingevoerde contante uitgaven
 - [x] Vragenlijst van vijf minuten per maand met alleen wat de app niet zelf kon afleiden
 - [x] Overzicht "Wat de app nog niet weet" (loon, huur, abonnementen, kinderen, auto)
+
+## Ronde 24 december (2)
+- [ ] Zakgeldoverzicht van de kindrekening: ontvangen, uitgegeven en waaraan, per maand
+- [ ] Vast zakgeld als terugkerende overboeking herkennen, met melding als het niet doorging
+- [ ] Per winkel het gemiddelde bonnetje en hoe vaak je er komt
+- [ ] Checklist belastingaangifte: per vak welk attest of welke fiche er al is en wat nog ontbreekt
+- [ ] Herinnering 7 dagen voor een termijn van een afbetalingsplan, met gestructureerde mededeling om te kopiëren
