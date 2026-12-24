@@ -187,3 +187,28 @@ Gepland voor Mijn financiën:
 - [ ] Kosten per huisdier per maand (voer, dierenarts, speelgoed)
 - [ ] Bonnetje en betaling automatisch koppelen als het bonnetje later op de dag gedeeld wordt
 - [ ] Herinnering voor de belastingaangifte met lijst van aanwezige en ontbrekende attesten
+
+## Volledigheid van de gegevens (24 december 2026)
+- [ ] Volledigheidsscore per rekening en per maand (afschriften, saldo, bonnetjes)
+- [ ] Tijdlijn per rekening met grijze stukken voor periodes zonder verrichtingen
+- [ ] Overschrijvingen naar eigen rekening zonder tegenboeking opsporen
+- [ ] Eigen rekeningen en beurzen herkennen die nog niet in de app staan, met voorstel om toe te voegen
+- [ ] Lijst "verwacht maar niet gezien": ontbrekende vaste betalingen, loon of uitkeringen per maand
+- [ ] Beurzen en brokers waar je naar stort zonder posities of trades in de app
+- [ ] Wachtrij "Nog na te kijken": verrichtingen zonder categorie, tegenpartij of label, met snelle knoppen
+- [ ] Tegenpartijen samenvoegen die dezelfde zijn maar anders geschreven
+- [ ] Grote aankopen zonder bonnetje of factuur, met herinnering om te fotograferen
+- [ ] Bonnetjes zonder betaling en betalingen zonder bonnetje naast elkaar om met één tik te koppelen
+- [ ] Facturen zonder betaling en betalingen zonder factuur, met herinnering na de vervaldag
+- [ ] Betaling via gestructureerde mededeling automatisch aan de juiste factuur koppelen
+- [ ] Soort winkel aanvullen via een ingebouwde lijst van Belgische ketens
+- [ ] Echte winkelnaam uit Payconiq- en kaartbetalingen halen
+- [ ] Verrichtingen in de toekomst of met een onmogelijke datum opsporen
+- [ ] Bedragen die 10 of 100 keer groter zijn dan gewoonlijk bij dezelfde tegenpartij markeren
+- [ ] Posities met negatief aantal of zonder kostprijs, met voorstel om ontbrekende aankopen in te lezen
+- [ ] Inhaalmodus: ontbrekende maanden per rekening met stappen om ze in de bank-app te downloaden
+- [ ] Importgeschiedenis per bestand (toegevoegd, overgeslagen, dubbel) met knop om ongedaan te maken
+- [ ] Onbekend bestandsformaat onthouden na één keer kolommen aanduiden
+- [ ] Contante uitgaven schatten: geldafhalingen min ingevoerde contante uitgaven
+- [ ] Vragenlijst van vijf minuten per maand met alleen wat de app niet zelf kon afleiden
+- [ ] Overzicht "Wat de app nog niet weet" (loon, huur, abonnementen, kinderen, auto)
