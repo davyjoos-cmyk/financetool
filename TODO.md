@@ -278,3 +278,35 @@ Gepland voor Mijn financiën:
 - [x] Vergelijking met het gemiddelde Belgische gezin per categorie
 - [x] Gsm en tablet gelijk houden via eigen Google Drive
 - [x] Tabletweergave met twee kolommen
+
+## Ronde 24 december (6): maximum aan gegevens bijhouden
+- [ ] Volledige originele tekst van elke geïmporteerde regel bewaren, ook genegeerde kolommen
+- [ ] Origineel bestand (PDF/CSV) bewaren en koppelen aan de verrichtingen eruit
+- [ ] Per verrichting tonen uit welk bestand, welke pagina en welke regel
+- [ ] Onbekende CSV-kolommen als extra velden bijhouden
+- [ ] Saldo na elke verrichting bewaren als het afschrift dat vermeldt
+- [ ] Valuta, wisselkoers en kosten van buitenlandse betalingen apart bewaren
+- [ ] Kaart (laatste 4), terminal, plaats en uur van kaartbetalingen bewaren
+- [ ] Revolut: categorie, handelaar en land van Revolut meenemen
+- [ ] Beurzen: koers, kosten, beurstaks en ordertype per transactie
+- [ ] Crypto: netwerk, walletadressen en transactie-ID bij opnames en stortingen
+- [ ] Historiek per verrichting met oude waarden bij elke wijziging
+- [ ] Prullenbak: gewiste verrichtingen 90 dagen bewaren
+- [ ] Overgeslagen dubbels noteren met verwijzing naar de bestaande regel
+- [ ] Samenvatting per import: bestand, periode, regels, nieuw, dubbel, onleesbaar
+- [ ] Controle na import op ontbrekende dagen of afschriftnummers
+- [ ] Facturen: artikelregels, btw en klantnummer
+- [ ] Loonbrieven: elk vakje, ook barema, anciënniteit, uurloon en uren per soort
+- [ ] Energiefacturen: EAN, meterstanden en tarieven per kWh
+- [ ] Bonnetjes: winkel, kassa, uur en betaalwijze naast de artikelen
+- [ ] Polissen: dekking, franchise en verzekerd bedrag
+- [ ] Foto's of documenten aan elke verrichting hangen
+- [ ] "Waarom" bij elke verrichting: notitie, persoon of project
+- [ ] Locatie bij een contante uitgave
+- [ ] Garantieperiode en serienummer bij een aankoop
+- [ ] Wekelijkse versie van de gegevens met mogelijkheid om terug te gaan
+- [ ] Volledige export met alle velden en bijlagen
+- [ ] Waarschuwing als de opslag bijna vol is, met voorstel om bijlagen te verkleinen
+- [ ] Overzicht per bron: wat ingelezen is, met oudste en nieuwste datum
+- [ ] Soort zaak opzoeken voor onbekende winkels (alleen bedrijven)
+- [ ] Dagkoersen van beleggingen en crypto bewaren voor vermogen op vroegere dagen
