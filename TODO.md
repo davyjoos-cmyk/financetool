@@ -221,60 +221,60 @@ Gepland voor Mijn financiën:
 - [x] Herinnering 7 dagen voor een termijn van een afbetalingsplan, met gestructureerde mededeling om te kopiëren
 
 ## Ronde 24 december (3)
-- [ ] Verzekeringspolissen met vervaldag en jaaroverzicht van wat je aan verzekeringen betaalt
-- [ ] Melding bij een grote aankoop op de kindrekening (instelbaar bedrag)
-- [ ] Kalender van vaste lasten: in welke week van de maand het meeste weggaat
-- [ ] Na de laatste vaste last van de maand: wat je per dag nog vrij kan uitgeven
-- [ ] Vermogen opgesplitst in cash, beleggingen en crypto, met verdeling doorheen de tijd
-- [ ] Snelfilter "deze week" en "vorige maand" bovenaan de verrichtingen
+- [x] Verzekeringspolissen met vervaldag en jaaroverzicht van wat je aan verzekeringen betaalt
+- [x] Melding bij een grote aankoop op de kindrekening (instelbaar bedrag)
+- [x] Kalender van vaste lasten: in welke week van de maand het meeste weggaat
+- [x] Na de laatste vaste last van de maand: wat je per dag nog vrij kan uitgeven
+- [x] Vermogen opgesplitst in cash, beleggingen en crypto, met verdeling doorheen de tijd
+- [x] Snelfilter "deze week" en "vorige maand" bovenaan de verrichtingen
 
 ## Ronde 24 december (4)
-- [ ] Kassatickets van een foto lezen op het toestel, zonder Gemini
-- [ ] Bancontact- of Payconiq-melding automatisch aan het bijhorende bonnetje koppelen
-- [ ] Creditnota herkennen en tegen de oorspronkelijke factuur wegstrepen
-- [ ] Prijzen per artikel bijhouden uit bonnetjes, met melding als iets duurder werd
-- [ ] Retourzendingen opvolgen tot de terugbetaling binnen is
-- [ ] Schoolkosten per schooljaar (boeken, uitstappen, kleren)
-- [ ] Kosten van vijver en tuin apart, per seizoen
-- [ ] Meterstanden gas, elektriciteit en water per maand met verbruiksgrafiek
-- [ ] Prijs per kWh uit facturen halen en vergelijken met huidige tarieven
-- [ ] Grote toestellen met aankoopdatum, prijs en levensduur, om te sparen voor vervanging
-- [ ] Verkeersboetes en parkeerkosten apart met jaartotaal
-- [ ] Maandelijkse uitdaging (bv. max € 50 aan snacks) met voortgang
-- [ ] Teller voor energiedrankjes en koffie per maand
-- [ ] Verkopen op Vinted bijhouden: opbrengst tegenover aankoopprijs
-- [ ] Loon over de jaren in één grafiek met inflatie ernaast
-- [ ] Schatting vakantiegeld en eindejaarspremie vooraf uit de loonbrieven
-- [ ] Overuren en premies uit de loonbrieven apart tonen
-- [ ] Bij een nieuwe loonbrief tonen wat veranderde tegenover vorige maand en waarom
-- [ ] Ecocheques en maaltijdcheques met vervaldatum per schijf
-- [ ] Wat je vorig jaar terugkreeg of bijbetaalde, met de reden
-- [ ] Kalender met verwachte dividenden
-- [ ] Gemiddelde aankoopprijs bitcoin tegenover huidige koers, per exchange
-- [ ] Noodfonds-meter: hoeveel maanden zonder inkomen
-- [ ] Prognose van het saldo voor de komende 3 maanden
-- [ ] Pensioenrekenaar: wettelijk pensioen, groepsverzekering en eigen sparen
+- [x] Kassatickets van een foto lezen op het toestel, zonder Gemini
+- [x] Bancontact- of Payconiq-melding automatisch aan het bijhorende bonnetje koppelen
+- [x] Creditnota herkennen en tegen de oorspronkelijke factuur wegstrepen
+- [x] Prijzen per artikel bijhouden uit bonnetjes, met melding als iets duurder werd
+- [x] Retourzendingen opvolgen tot de terugbetaling binnen is
+- [x] Schoolkosten per schooljaar (boeken, uitstappen, kleren)
+- [x] Kosten van vijver en tuin apart, per seizoen
+- [x] Meterstanden gas, elektriciteit en water per maand met verbruiksgrafiek
+- [x] Prijs per kWh uit facturen halen en vergelijken met huidige tarieven
+- [x] Grote toestellen met aankoopdatum, prijs en levensduur, om te sparen voor vervanging
+- [x] Verkeersboetes en parkeerkosten apart met jaartotaal
+- [x] Maandelijkse uitdaging (bv. max € 50 aan snacks) met voortgang
+- [x] Teller voor energiedrankjes en koffie per maand
+- [x] Verkopen op Vinted bijhouden: opbrengst tegenover aankoopprijs
+- [x] Loon over de jaren in één grafiek met inflatie ernaast
+- [x] Schatting vakantiegeld en eindejaarspremie vooraf uit de loonbrieven
+- [x] Overuren en premies uit de loonbrieven apart tonen
+- [x] Bij een nieuwe loonbrief tonen wat veranderde tegenover vorige maand en waarom
+- [x] Ecocheques en maaltijdcheques met vervaldatum per schijf
+- [x] Wat je vorig jaar terugkreeg of bijbetaalde, met de reden
+- [x] Kalender met verwachte dividenden
+- [x] Gemiddelde aankoopprijs bitcoin tegenover huidige koers, per exchange
+- [x] Noodfonds-meter: hoeveel maanden zonder inkomen
+- [x] Prognose van het saldo voor de komende 3 maanden
+- [x] Pensioenrekenaar: wettelijk pensioen, groepsverzekering en eigen sparen
 
 ## Ronde 24 december (5)
-- [ ] Abonnementen die enkel in de mail opduiken maar nooit van een rekening gaan (andere kaart)
-- [ ] Voorraadlijst uit bonnetjes: wat je regelmatig koopt en wanneer het weer op is
-- [ ] Bespaarde kortingen en promo's bijhouden
-- [ ] Aandeel huismerk tegenover A-merk uit bonnetjes
-- [ ] Voedselkosten per dier per maand, met melding als de voorraad bijna op is
-- [ ] Verlofdagen en saldo uit de loonbrieven halen
-- [ ] Tijdelijke werkloosheid per maand, met verlies tegenover een volle maand
-- [ ] Verplaatsings- en fietsvergoeding per jaar
-- [ ] Waarschuwing bij een mogelijke fout in de loonbrief (bv. weggevallen premie)
-- [ ] Bruto loon tegenover wat de werkgever echt voor je betaalt
-- [ ] Zorgkosten per jaar met terugbetaling van het ziekenfonds
-- [ ] Brillen, lenzen en tandarts apart, met terugbetaling hospitalisatieverzekering
-- [ ] Besparing door met de fiets te gaan in plaats van met de auto
-- [ ] Crypto per bewaarplaats (exchange of eigen wallet) met risico per plaats
-- [ ] Dagelijkse bitcoin-aankopen in één grafiek met de koers erboven
-- [ ] Jaarkalender met alle grote betalingen per maand
-- [ ] Voorspelling van de rustigste maand om te sparen
-- [ ] Vermogen omgerekend in maanden leven aan het huidige uitgavenniveau
-- [ ] Jaarlijkse financiële gezondheidscheck met score en tips
-- [ ] Vergelijking met het gemiddelde Belgische gezin per categorie
-- [ ] Gsm en tablet gelijk houden via eigen Google Drive
-- [ ] Tabletweergave met twee kolommen
+- [x] Abonnementen die enkel in de mail opduiken maar nooit van een rekening gaan (andere kaart)
+- [x] Voorraadlijst uit bonnetjes: wat je regelmatig koopt en wanneer het weer op is
+- [x] Bespaarde kortingen en promo's bijhouden
+- [x] Aandeel huismerk tegenover A-merk uit bonnetjes
+- [x] Voedselkosten per dier per maand, met melding als de voorraad bijna op is
+- [x] Verlofdagen en saldo uit de loonbrieven halen
+- [x] Tijdelijke werkloosheid per maand, met verlies tegenover een volle maand
+- [x] Verplaatsings- en fietsvergoeding per jaar
+- [x] Waarschuwing bij een mogelijke fout in de loonbrief (bv. weggevallen premie)
+- [x] Bruto loon tegenover wat de werkgever echt voor je betaalt
+- [x] Zorgkosten per jaar met terugbetaling van het ziekenfonds
+- [x] Brillen, lenzen en tandarts apart, met terugbetaling hospitalisatieverzekering
+- [x] Besparing door met de fiets te gaan in plaats van met de auto
+- [x] Crypto per bewaarplaats (exchange of eigen wallet) met risico per plaats
+- [x] Dagelijkse bitcoin-aankopen in één grafiek met de koers erboven
+- [x] Jaarkalender met alle grote betalingen per maand
+- [x] Voorspelling van de rustigste maand om te sparen
+- [x] Vermogen omgerekend in maanden leven aan het huidige uitgavenniveau
+- [x] Jaarlijkse financiële gezondheidscheck met score en tips
+- [x] Vergelijking met het gemiddelde Belgische gezin per categorie
+- [x] Gsm en tablet gelijk houden via eigen Google Drive
+- [x] Tabletweergave met twee kolommen

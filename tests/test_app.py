@@ -869,6 +869,27 @@ with sync_playwright() as p:
         pz.evaluate(f"location.hash='{v}'"); pz.wait_for_timeout(500)
     ok8 = pz.evaluate("!!document.querySelector('#x8Apl .card')&&document.querySelector('#x8Apl').textContent.includes('123/4567')")
     check('termijnherinnering zichtbaar op overzicht', ok8, str(ok8))
+    x9 = pz.evaluate("""(()=>{const m=window.__mf,S=m.S,r={};
+      S.pl.push({id:'invA',k:'inv',lev:'Testshop',nr:'F1',a:-50,d:'2026-11-01',st:'open'},{id:'cnA',k:'inv',lev:'Testshop',nr:'C1',a:50,d:'2026-11-05',credit:true,st:'open'});
+      r.cn=m.x9Credit()>=1&&S.pl.find(i=>i.id==='invA').st==='paid';
+      S.tx.push({id:'rt1',d:'2026-11-10',a:-40,n:'Webwinkel Test',c:'kled',ret:{d:'2026-11-12'}},{id:'rt2',d:'2026-11-20',a:40,n:'Webwinkel Test',c:'inc'});
+      m.x9RetMatch();r.ret=S.tx.find(t=>t.id==='rt1').ret.back==='rt2';
+      S.lb.push({id:'lb1',per:'2026-09',soort:'maandloon',bruto:3000,net:2100,fnet:2100,L:[{o:'Basisloon',s:'bruto',a:3000},{o:'Ploegenpremie',s:'bruto',a:120}]},{id:'lb2',per:'2026-10',soort:'maandloon',bruto:3000,net:2100,fnet:2100,L:[{o:'Basisloon',s:'bruto',a:3000},{o:'Ploegenpremie',s:'bruto',a:120}]},{id:'lb3',per:'2026-11',soort:'maandloon',bruto:3000,net:2100,fnet:2100,L:[{o:'Basisloon',s:'bruto',a:3000},{o:'Ploegenpremie',s:'bruto',a:120}]},{id:'lb4',per:'2026-12',soort:'maandloon',bruto:3000,net:2000,fnet:2000,L:[{o:'Basisloon',s:'bruto',a:3000}]});
+      const d=m.x9LbDiff();r.lb=!!d&&d.warn.some(w=>/Ploegenpremie/.test(w))&&d.ch.length>=1;
+      r.run=m.x9Runway().avg>=0; const mx=m.x9MixNow(); r.mix=('cash' in mx)&&('crypto' in mx);
+      S.cfg.mord=(S.cfg.mord||[]).concat([1,2,3,4].map(k=>({k:'ms'+k,shop:'Streamdienst Test',d:'2026-0'+(k+4)+'-03',a:9.99,st:'besteld'})));
+      r.mail=m.x9MailSubs().some(o=>/streamdienst/i.test(o.n));
+      const rem=JSON.parse(JSON.stringify(S));rem.app='mijn-financien';rem.cfg.wAt=Date.now()+60000;rem.cfg.wDev='ander';rem.tx.push({id:'syncx',d:'2026-12-01',a:-1,n:'Sync test',c:'bood'});
+      const oc=window.confirm;window.confirm=()=>true;S.cfg.wAt=1;m.x9SyncGot(JSON.stringify(rem));window.confirm=oc;r.sync=S.tx.some(t=>t.id==='syncx');
+      return r})()""")
+    check('creditnota, retour, loonbriefcontrole, noodfonds, mailabonnement, sync', all(x9.values()), str(x9))
+    for v in ['planner','vermogen','loon','inzichten','beleggingen','instellingen','verrichtingen']:
+        pz.evaluate(f"location.hash='{v}'"); pz.wait_for_timeout(450)
+    q = pz.evaluate("(()=>{const b=document.querySelector('[data-x9q=\"week\"]');if(!b)return 'geen knop';b.click();return !!document.querySelector('[data-x9q=\"week\"].btn:not(.ghost)')})()")
+    check('snelfilters in verrichtingen', q is True, str(q))
+    pz.evaluate("location.hash='planner'"); pz.wait_for_timeout(450)
+    cards = pz.evaluate("['x9P'].map(id=>document.getElementById(id)?.querySelectorAll('.card').length||0)")
+    check('nieuwe kaartjes in planner', cards[0] >= 3, str(cards))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()

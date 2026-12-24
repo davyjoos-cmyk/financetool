@@ -786,6 +786,31 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void bakOpen() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"});
+                    startActivityForResult(i, REQ_BAK);
+                } catch (Exception e) { toast("Kan geen bestand kiezen"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void bakRead() {
+            new Thread(() -> {
+                String u = getSharedPreferences("bak", MODE_PRIVATE).getString("uri", "");
+                if (u.isEmpty()) return;
+                try (java.io.InputStream is = getContentResolver().openInputStream(Uri.parse(u))) {
+                    if (is == null) return;
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[65536]; int n;
+                    while ((n = is.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 40_000_000) return; }
+                    js("bakr", new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+                } catch (Exception ignored) { }
+            }).start();
+        }
+
+        @JavascriptInterface
         public boolean bakHas() { return !getSharedPreferences("bak", MODE_PRIVATE).getString("uri", "").isEmpty(); }
 
         @JavascriptInterface
