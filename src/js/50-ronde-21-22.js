@@ -79,11 +79,11 @@ function x2PharmaApply(){const p=S.cfg.phP;if(!p)return;const t=S.tx.find(t=>t.i
 const x2Num=v=>+String(v||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')||0;
 
 /* --- bonnetje uit een webshop-pdf --- */
-const X2WEB=/bol\.com|amazon|colruyt|collect ?& ?go|xtra|delhaize|albert heijn|coolblue|zalando|temu|aliexpress|ikea|action\.com|decathlon|mediamarkt|zooplus|krefel|vanden borre|hema|kruidvat/i;
+const X2WEB=/bol\.com|amazon|foodello|nom ?nomz|esmokingspain|vapoteur|smartfood|colruyt|collect ?& ?go|xtra|delhaize|albert heijn|coolblue|zalando|temu|aliexpress|ikea|action\.com|decathlon|mediamarkt|zooplus|krefel|vanden borre|hema|kruidvat/i;
 function isWebBon(L){const T=(Array.isArray(L)?L.join('\n'):'').slice(0,8000);if(!X2WEB.test(T))return false;if(!/bestel|order|kasticket|kassaticket|aankoopbewijs|ticket|factuur|invoice|rekening/i.test(T))return false;return parseWebBon(L).artikelen.length>=2}
 function parseWebBon(L){const lines=(Array.isArray(L)?L:[]).map(l=>String(l).replace(/\s+/g,' ').trim()).filter(l=>l&&l!=='<<pagina>>');const T=lines.join('\n');const shopM=T.match(X2WEB);const shop=shopM?(x2Chain(shopM[0])||nice(shopM[0].replace(/\.com$/i,''))):'Webshop';
  const P='(\\d{1,4}[.,]\\d{2})';const arts=[];let tot=0;
- lines.forEach(l=>{if(/totaal|total|te betalen|subtotaal|btw|verzend|levering|korting|bezorg|shipping|tax|vat/i.test(l)){const m=l.match(new RegExp('(?:€\\s?)?'+P+'\\s*(?:€|eur)?\\s*$','i'));if(m&&/^(totaal|total|te betalen|totaalbedrag|totaal te betalen|order total|grand total)/i.test(l.replace(/^[^a-z]*/i,'')))tot=Math.max(tot,x2Num(m[1]));return}
+ lines.forEach(l=>{{const q=l.match(/^(.{3,100}?)\s+\d{1,2}[.\/-]\d{1,2}[.\/-]20\d{2}\s+(\d{1,4})\s+(?:€?\s?\d{1,4},\d{2}\s*€?\s+){0,2}€?\s?(\d{1,4},\d{2})\s*€?$/);if(q&&!/datum|verzend|betaal/i.test(q[1])){arts.push({naam:q[1],bedrag:x2Num(q[3]),aantal:+q[2]});return}}if(/totaal|total|te betalen|subtotaal|btw|verzend|levering|korting|bezorg|shipping|tax|vat/i.test(l)){const m=l.match(new RegExp('(?:€\\s?)?'+P+'\\s*(?:€|eur)?\\s*$','i'));if(m&&/^(totaal|total|te betalen|totaalbedrag|totaal te betalen|order total|grand total)/i.test(l.replace(/^[^a-z]*/i,'')))tot=Math.max(tot,x2Num(m[1]));return}
   let m=l.match(new RegExp('^(\\d{1,3})\\s*[x×]\\s+(.{3,80}?)\\s+(?:€\\s?)?'+P+'\\s*(?:€|eur)?$','i'));if(m){arts.push({naam:m[2],bedrag:x2Num(m[3]),aantal:+m[1]});return}
   m=l.match(new RegExp('^(.{3,80}?)\\s+(\\d{1,3})\\s+(?:€\\s?)?'+P+'\\s+(?:€\\s?)?'+P+'\\s*(?:€|eur)?$','i'));if(m){arts.push({naam:m[1],bedrag:x2Num(m[4]),aantal:+m[2]});return}
   m=l.match(new RegExp('^([A-Za-zÀ-ÿ].{2,80}?)\\s+(?:€\\s?)'+P+'$','i'));if(m&&!/datum|nummer|order|bestel|klant|iban|bic/i.test(m[1]))arts.push({naam:m[1],bedrag:x2Num(m[2])})});
