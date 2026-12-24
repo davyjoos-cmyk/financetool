@@ -902,6 +902,21 @@ with sync_playwright() as p:
     pz.evaluate("location.hash='vermogen'"); pz.wait_for_timeout(500)
     sel = pz.evaluate("document.querySelectorAll('[data-x11who]').length")
     check('keuze "Van" bij rekeningen', sel > 0, str(sel))
+    x12 = pz.evaluate("""(async()=>{const m=window.__mf,S=m.S,r={};
+      const kv=m.x12KV(['Klantnummer: 123456789','EAN 541448800000000001','Prijs 0,325 €/kWh','Kassa 4  14:32','Betaald met Bancontact','Franchise: 250,00']);
+      r.kv=kv.Klantnummer==='123456789'&&kv.EAN&&kv['Prijs per kWh']==='0,325'&&kv.Kassa==='4'&&kv.Uur==='14:32'&&/bancontact/i.test(kv.Betaalwijze)&&kv.Franchise;
+      S.acc.push({id:'bal1',n:'Saldotest',t:'Zichtrekening',s:0});
+      S.tx.push({id:'b1',d:'2026-10-01',a:-10,n:'A',ac:'bal1',x:{Saldo:'90,00'}},{id:'b2',d:'2026-10-02',a:-10,n:'B',ac:'bal1',x:{Saldo:'80,00'}},{id:'b3',d:'2026-10-04',a:-5,n:'C',ac:'bal1',x:{Saldo:'50,00'}});m.mark('tx-2026-10');
+      r.gap=m.x12Gaps().some(g=>g.t&&g.t.id==='b3'&&Math.abs(g.diff+25)<0.01);
+      S.tx.push({id:'fx1',d:'2026-09-01',a:-20,n:'Shop US',x:{Valuta:'USD',Kosten:'0,50'}});r.fx=(m.x12Fx()['2026']||{}).fee>=0.5;
+      const id=await m.x12Store(new File(['hallo'],'test.txt',{type:'text/plain'}),'test');r.file=!!id&&!!(await m.x12DB.get('files',id));
+      m.editTx('b1');document.getElementById('fDel').click();await new Promise(r=>setTimeout(r,400));r.trash=(await m.x12Trash()).some(o=>o.t.id==='b1');
+      S.px=S.px||{};S.px.BTC={p:80000};m.x12PxDay();r.px=!!S.cfg.pxh[Object.keys(S.cfg.pxh).pop()].BTC;
+      return r})()""")
+    check('gegevens: documentvelden, saldocontrole, valuta, bestanden, prullenbak, dagkoersen', all(x12.values()), str(x12))
+    pz.evaluate("location.hash='instellingen'"); pz.wait_for_timeout(700)
+    c12 = pz.evaluate("document.getElementById('x12S')?.querySelectorAll('.card').length||0")
+    check('kaartjes voor al je gegevens in instellingen', c12 >= 3, str(c12))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()

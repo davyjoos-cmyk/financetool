@@ -280,33 +280,33 @@ Gepland voor Mijn financiën:
 - [x] Tabletweergave met twee kolommen
 
 ## Ronde 24 december (6): maximum aan gegevens bijhouden
-- [ ] Volledige originele tekst van elke geïmporteerde regel bewaren, ook genegeerde kolommen
-- [ ] Origineel bestand (PDF/CSV) bewaren en koppelen aan de verrichtingen eruit
-- [ ] Per verrichting tonen uit welk bestand, welke pagina en welke regel
-- [ ] Onbekende CSV-kolommen als extra velden bijhouden
-- [ ] Saldo na elke verrichting bewaren als het afschrift dat vermeldt
-- [ ] Valuta, wisselkoers en kosten van buitenlandse betalingen apart bewaren
-- [ ] Kaart (laatste 4), terminal, plaats en uur van kaartbetalingen bewaren
-- [ ] Revolut: categorie, handelaar en land van Revolut meenemen
-- [ ] Beurzen: koers, kosten, beurstaks en ordertype per transactie
-- [ ] Crypto: netwerk, walletadressen en transactie-ID bij opnames en stortingen
-- [ ] Historiek per verrichting met oude waarden bij elke wijziging
-- [ ] Prullenbak: gewiste verrichtingen 90 dagen bewaren
-- [ ] Overgeslagen dubbels noteren met verwijzing naar de bestaande regel
-- [ ] Samenvatting per import: bestand, periode, regels, nieuw, dubbel, onleesbaar
-- [ ] Controle na import op ontbrekende dagen of afschriftnummers
-- [ ] Facturen: artikelregels, btw en klantnummer
-- [ ] Loonbrieven: elk vakje, ook barema, anciënniteit, uurloon en uren per soort
-- [ ] Energiefacturen: EAN, meterstanden en tarieven per kWh
-- [ ] Bonnetjes: winkel, kassa, uur en betaalwijze naast de artikelen
-- [ ] Polissen: dekking, franchise en verzekerd bedrag
-- [ ] Foto's of documenten aan elke verrichting hangen
-- [ ] "Waarom" bij elke verrichting: notitie, persoon of project
-- [ ] Locatie bij een contante uitgave
-- [ ] Garantieperiode en serienummer bij een aankoop
-- [ ] Wekelijkse versie van de gegevens met mogelijkheid om terug te gaan
-- [ ] Volledige export met alle velden en bijlagen
-- [ ] Waarschuwing als de opslag bijna vol is, met voorstel om bijlagen te verkleinen
-- [ ] Overzicht per bron: wat ingelezen is, met oudste en nieuwste datum
-- [ ] Soort zaak opzoeken voor onbekende winkels (alleen bedrijven)
-- [ ] Dagkoersen van beleggingen en crypto bewaren voor vermogen op vroegere dagen
+- [x] Volledige originele tekst van elke geïmporteerde regel bewaren, ook genegeerde kolommen
+- [x] Origineel bestand (PDF/CSV) bewaren en koppelen aan de verrichtingen eruit
+- [x] Per verrichting tonen uit welk bestand, welke pagina en welke regel
+- [x] Onbekende CSV-kolommen als extra velden bijhouden
+- [x] Saldo na elke verrichting bewaren als het afschrift dat vermeldt
+- [x] Valuta, wisselkoers en kosten van buitenlandse betalingen apart bewaren
+- [x] Kaart (laatste 4), terminal, plaats en uur van kaartbetalingen bewaren
+- [x] Revolut: categorie, handelaar en land van Revolut meenemen
+- [x] Beurzen: koers, kosten, beurstaks en ordertype per transactie
+- [x] Crypto: netwerk, walletadressen en transactie-ID bij opnames en stortingen
+- [x] Historiek per verrichting met oude waarden bij elke wijziging
+- [x] Prullenbak: gewiste verrichtingen 90 dagen bewaren
+- [x] Overgeslagen dubbels noteren met verwijzing naar de bestaande regel
+- [x] Samenvatting per import: bestand, periode, regels, nieuw, dubbel, onleesbaar
+- [x] Controle na import op ontbrekende dagen of afschriftnummers
+- [x] Facturen: artikelregels, btw en klantnummer
+- [x] Loonbrieven: elk vakje, ook barema, anciënniteit, uurloon en uren per soort
+- [x] Energiefacturen: EAN, meterstanden en tarieven per kWh
+- [x] Bonnetjes: winkel, kassa, uur en betaalwijze naast de artikelen
+- [x] Polissen: dekking, franchise en verzekerd bedrag
+- [x] Foto's of documenten aan elke verrichting hangen
+- [x] "Waarom" bij elke verrichting: notitie, persoon of project
+- [x] Locatie bij een contante uitgave
+- [x] Garantieperiode en serienummer bij een aankoop
+- [x] Wekelijkse versie van de gegevens met mogelijkheid om terug te gaan
+- [x] Volledige export met alle velden en bijlagen
+- [x] Waarschuwing als de opslag bijna vol is, met voorstel om bijlagen te verkleinen
+- [x] Overzicht per bron: wat ingelezen is, met oudste en nieuwste datum
+- [x] Soort zaak opzoeken voor onbekende winkels (alleen bedrijven)
+- [x] Dagkoersen van beleggingen en crypto bewaren voor vermogen op vroegere dagen
