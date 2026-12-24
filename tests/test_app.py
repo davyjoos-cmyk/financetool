@@ -890,6 +890,13 @@ with sync_playwright() as p:
     pz.evaluate("location.hash='planner'"); pz.wait_for_timeout(450)
     cards = pz.evaluate("['x9P'].map(id=>document.getElementById(id)?.querySelectorAll('.card').length||0)")
     check('nieuwe kaartjes in planner', cards[0] >= 3, str(cards))
+    nt = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;const t=S.tx.find(x=>+x.a<0);S.cfg.inbox=[{k:'odd'+t.id,t:'Ongewone uitgave',b:'test',d:'2026-12-24 10:00'},{k:'fasttest',t:'Test stijgt snel',b:'x',d:'2026-12-24 10:00'}];m.mark('cfg');document.getElementById('x6Bell').click();
+      const bs=[...document.querySelectorAll('#x6Inbox [data-x10a]')].map(b=>b.dataset.x10a);return bs})()""")
+    check('meldingen hebben knoppen om aan te passen', any(b.endswith('|edit') for b in nt) and any(b.endswith('|ok') for b in nt) and any(b.endswith('|go') for b in nt), str(nt))
+    pz.evaluate("document.querySelector('#x6Inbox [data-x10a$=\"|ok\"]').click()")
+    okd = pz.evaluate("(()=>{const S=window.__mf.S;return Object.keys(S.cfg.oddOk||{}).length>0&&S.cfg.inbox[0].r===1})()")
+    check('melding "klopt" onthouden', okd, str(okd))
+    pz.evaluate("document.getElementById('x6Inbox').hidden=true")
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
