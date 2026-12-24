@@ -180,3 +180,10 @@ Gepland voor Mijn financiën:
 - [ ] Dividendkalender: wanneer de volgende dividenden binnenkomen
 - [ ] Deel van de crypto op beurzen tegenover eigen wallets, met herinnering om naar de cold wallet over te zetten
 - [ ] Lijst van terugbetalingen die je nog tegoed hebt (ziekenfonds, webshop-retours, voorschotten)
+- [ ] Ochtendbriefing van één zin bij het openen (wat vandaag afgaat, dagbudget)
+- [ ] De app stelt zelf een vraag bij een onduidelijke uitgave en leert van het antwoord
+- [ ] Detector voor rare uitgaven: nooit eerder gekocht, bij een winkel waar je nog nooit was
+- [ ] Voorspelling van het eindsaldo van de maand, dagelijks bijgestuurd met vergelijking met gisteren
+- [ ] Kosten per huisdier per maand (voer, dierenarts, speelgoed)
+- [ ] Bonnetje en betaling automatisch koppelen als het bonnetje later op de dag gedeeld wordt
+- [ ] Herinnering voor de belastingaangifte met lijst van aanwezige en ontbrekende attesten
