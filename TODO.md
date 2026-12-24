@@ -254,3 +254,27 @@ Gepland voor Mijn financiën:
 - [ ] Noodfonds-meter: hoeveel maanden zonder inkomen
 - [ ] Prognose van het saldo voor de komende 3 maanden
 - [ ] Pensioenrekenaar: wettelijk pensioen, groepsverzekering en eigen sparen
+
+## Ronde 24 december (5)
+- [ ] Abonnementen die enkel in de mail opduiken maar nooit van een rekening gaan (andere kaart)
+- [ ] Voorraadlijst uit bonnetjes: wat je regelmatig koopt en wanneer het weer op is
+- [ ] Bespaarde kortingen en promo's bijhouden
+- [ ] Aandeel huismerk tegenover A-merk uit bonnetjes
+- [ ] Voedselkosten per dier per maand, met melding als de voorraad bijna op is
+- [ ] Verlofdagen en saldo uit de loonbrieven halen
+- [ ] Tijdelijke werkloosheid per maand, met verlies tegenover een volle maand
+- [ ] Verplaatsings- en fietsvergoeding per jaar
+- [ ] Waarschuwing bij een mogelijke fout in de loonbrief (bv. weggevallen premie)
+- [ ] Bruto loon tegenover wat de werkgever echt voor je betaalt
+- [ ] Zorgkosten per jaar met terugbetaling van het ziekenfonds
+- [ ] Brillen, lenzen en tandarts apart, met terugbetaling hospitalisatieverzekering
+- [ ] Besparing door met de fiets te gaan in plaats van met de auto
+- [ ] Crypto per bewaarplaats (exchange of eigen wallet) met risico per plaats
+- [ ] Dagelijkse bitcoin-aankopen in één grafiek met de koers erboven
+- [ ] Jaarkalender met alle grote betalingen per maand
+- [ ] Voorspelling van de rustigste maand om te sparen
+- [ ] Vermogen omgerekend in maanden leven aan het huidige uitgavenniveau
+- [ ] Jaarlijkse financiële gezondheidscheck met score en tips
+- [ ] Vergelijking met het gemiddelde Belgische gezin per categorie
+- [ ] Gsm en tablet gelijk houden via eigen Google Drive
+- [ ] Tabletweergave met twee kolommen
