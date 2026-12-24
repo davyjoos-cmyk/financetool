@@ -144,7 +144,7 @@ function analyse(){const rows=csv.rows.map(mapRow),byDA={};const taken=new Set()
  const bySeq={};S.tx.forEach(t=>{if(mset.has(t.id))return;const q=seqKey(t,t.oa??t.a);if(q)(bySeq[q]=bySeq[q]||[]).push(t)});
  rows.forEach((x,i)=>{x.i=i;if(!x.d||x.a===''){x.st='bad';return}const L=(byDA[x.d+'|'+(+x.a).toFixed(2)]||[]).filter(t=>!taken.has(t.id));
   const ra=x.ac&&!String(x.ac).startsWith('+')?x.ac:(!x.ac&&csv&&csv.acc==null&&mv&&!mv.startsWith('+')?mv:'');const accOk=t=>!ra||!t.ac||t.ac===ra||t.c==='tr';
-  const k=dKey(x);const sq=seqKey(x,x.a);const ex=(sq&&(bySeq[sq]||[]).find(t=>!taken.has(t.id)&&(!ra||!t.ac||t.ac===ra)))||L.find(t=>dKey(t)===k||dKeyO(t)===k)||L.find(t=>accOk(t)&&sameTx(t,x.n))||(ra?L.find(t=>t.ac===ra&&(t.bt||t.src)&&t.src!=='notif'&&t.c!=='tr'&&t.c!=='set'):null)||(ra?S.tx.find(t=>!taken.has(t.id)&&t.ac===ra&&(t.bt||t.src)&&t.src!=='notif'&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=4&&sameTx(t,x.n)):null);
+  const k=dKey(x);const sq=seqKey(x,x.a);const ex=(sq&&(bySeq[sq]||[]).find(t=>!taken.has(t.id)&&(!ra||!t.ac||t.ac===ra)))||L.find(t=>dKey(t)===k||dKeyO(t)===k)||L.find(t=>accOk(t)&&sameTx(t,x.n));
   if(ex){taken.add(ex.id);x.st='dup';x.dupOf=ex;if(x.xd&&!ex.x)x.enr=ex;return}
   const m=manual.find(t=>!used.has(t.id)&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=3);
   if(m){used.add(m.id);x.m=m;if(m.src==='notif'||m.r||(m.it&&m.it.length))x.st='merge';else{x.st='maybe';x.take=false}}else x.st='new'});
