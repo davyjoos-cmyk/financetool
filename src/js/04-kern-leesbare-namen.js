@@ -138,11 +138,13 @@ const nmWords=s=>new Set(String(s||'').toLowerCase().replace(/\b[a-z]{2}\d{2}(?:
 function nmSim(a,b){const A=nmWords(a),B=nmWords(b);if(!A.size||!B.size)return normN(a)===normN(b);let c=0;A.forEach(w=>{if(B.has(w))c++});return c/Math.min(A.size,B.size)>=0.6}
 const txNames=t=>[t.on,t.n,t.x&&t.x['Originele tekst'],t.x&&t.x['Tegenpartij']].filter(Boolean);
 const sameTx=(t,n)=>txNames(t).some(v=>nmSim(v,n));
+const seqKey=(o,a)=>{const tx=String((o.xd||o.x||{})['Originele tekst']||'');const m=tx.match(/^\s*(\d{3,4})\s+(\d{2})-(\d{2})-(\d{4})\b/);return m?m[4]+'|'+m[1]+'|'+(+a).toFixed(2):''};
 const dKeyO=t=>(t.od||t.d)+'|'+(+(t.oa??t.a)).toFixed(2)+'|'+String(t.on||t.n||'').toLowerCase().replace(/\s+/g,' ').trim();
 function analyse(){const rows=csv.rows.map(mapRow),byDA={};const taken=new Set(),used=new Set(),manual=S.tx.filter(t=>(!t.src||t.src==='notif')&&t.c!=='tr'&&t.c!=='set'),mv=$('mAcc')?.value||'',mset=new Set(manual.map(t=>t.id));S.tx.forEach(t=>{if(mset.has(t.id))return;const ks=new Set([t.d+'|'+(+t.a).toFixed(2),(t.od||t.d)+'|'+(+(t.oa??t.a)).toFixed(2)]);ks.forEach(k=>(byDA[k]=byDA[k]||[]).push(t))});
+ const bySeq={};S.tx.forEach(t=>{if(mset.has(t.id))return;const q=seqKey(t,t.oa??t.a);if(q)(bySeq[q]=bySeq[q]||[]).push(t)});
  rows.forEach((x,i)=>{x.i=i;if(!x.d||x.a===''){x.st='bad';return}const L=(byDA[x.d+'|'+(+x.a).toFixed(2)]||[]).filter(t=>!taken.has(t.id));
   const ra=x.ac&&!String(x.ac).startsWith('+')?x.ac:(!x.ac&&csv&&csv.acc==null&&mv&&!mv.startsWith('+')?mv:'');const accOk=t=>!ra||!t.ac||t.ac===ra||t.c==='tr';
-  const k=dKey(x);const ex=L.find(t=>dKey(t)===k||dKeyO(t)===k)||L.find(t=>accOk(t)&&sameTx(t,x.n));
+  const k=dKey(x);const sq=seqKey(x,x.a);const ex=(sq&&(bySeq[sq]||[]).find(t=>!taken.has(t.id)&&(!ra||!t.ac||t.ac===ra)))||L.find(t=>dKey(t)===k||dKeyO(t)===k)||L.find(t=>accOk(t)&&sameTx(t,x.n))||(ra?L.find(t=>t.ac===ra&&(t.bt||t.src)&&t.src!=='notif'&&t.c!=='tr'&&t.c!=='set'):null)||(ra?S.tx.find(t=>!taken.has(t.id)&&t.ac===ra&&(t.bt||t.src)&&t.src!=='notif'&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=4&&sameTx(t,x.n)):null);
   if(ex){taken.add(ex.id);x.st='dup';x.dupOf=ex;if(x.xd&&!ex.x)x.enr=ex;return}
   const m=manual.find(t=>!used.has(t.id)&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=3);
   if(m){used.add(m.id);x.m=m;if(m.src==='notif'||m.r||(m.it&&m.it.length))x.st='merge';else{x.st='maybe';x.take=false}}else x.st='new'});

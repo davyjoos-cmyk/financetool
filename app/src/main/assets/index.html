@@ -2690,11 +2690,13 @@ const nmWords=s=>new Set(String(s||'').toLowerCase().replace(/\b[a-z]{2}\d{2}(?:
 function nmSim(a,b){const A=nmWords(a),B=nmWords(b);if(!A.size||!B.size)return normN(a)===normN(b);let c=0;A.forEach(w=>{if(B.has(w))c++});return c/Math.min(A.size,B.size)>=0.6}
 const txNames=t=>[t.on,t.n,t.x&&t.x['Originele tekst'],t.x&&t.x['Tegenpartij']].filter(Boolean);
 const sameTx=(t,n)=>txNames(t).some(v=>nmSim(v,n));
+const seqKey=(o,a)=>{const tx=String((o.xd||o.x||{})['Originele tekst']||'');const m=tx.match(/^\s*(\d{3,4})\s+(\d{2})-(\d{2})-(\d{4})\b/);return m?m[4]+'|'+m[1]+'|'+(+a).toFixed(2):''};
 const dKeyO=t=>(t.od||t.d)+'|'+(+(t.oa??t.a)).toFixed(2)+'|'+String(t.on||t.n||'').toLowerCase().replace(/\s+/g,' ').trim();
 function analyse(){const rows=csv.rows.map(mapRow),byDA={};const taken=new Set(),used=new Set(),manual=S.tx.filter(t=>(!t.src||t.src==='notif')&&t.c!=='tr'&&t.c!=='set'),mv=$('mAcc')?.value||'',mset=new Set(manual.map(t=>t.id));S.tx.forEach(t=>{if(mset.has(t.id))return;const ks=new Set([t.d+'|'+(+t.a).toFixed(2),(t.od||t.d)+'|'+(+(t.oa??t.a)).toFixed(2)]);ks.forEach(k=>(byDA[k]=byDA[k]||[]).push(t))});
+ const bySeq={};S.tx.forEach(t=>{if(mset.has(t.id))return;const q=seqKey(t,t.oa??t.a);if(q)(bySeq[q]=bySeq[q]||[]).push(t)});
  rows.forEach((x,i)=>{x.i=i;if(!x.d||x.a===''){x.st='bad';return}const L=(byDA[x.d+'|'+(+x.a).toFixed(2)]||[]).filter(t=>!taken.has(t.id));
   const ra=x.ac&&!String(x.ac).startsWith('+')?x.ac:(!x.ac&&csv&&csv.acc==null&&mv&&!mv.startsWith('+')?mv:'');const accOk=t=>!ra||!t.ac||t.ac===ra||t.c==='tr';
-  const k=dKey(x);const ex=L.find(t=>dKey(t)===k||dKeyO(t)===k)||L.find(t=>accOk(t)&&sameTx(t,x.n));
+  const k=dKey(x);const sq=seqKey(x,x.a);const ex=(sq&&(bySeq[sq]||[]).find(t=>!taken.has(t.id)&&(!ra||!t.ac||t.ac===ra)))||L.find(t=>dKey(t)===k||dKeyO(t)===k)||L.find(t=>accOk(t)&&sameTx(t,x.n))||(ra?L.find(t=>t.ac===ra&&(t.bt||t.src)&&t.src!=='notif'&&t.c!=='tr'&&t.c!=='set'):null)||(ra?S.tx.find(t=>!taken.has(t.id)&&t.ac===ra&&(t.bt||t.src)&&t.src!=='notif'&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=4&&sameTx(t,x.n)):null);
   if(ex){taken.add(ex.id);x.st='dup';x.dupOf=ex;if(x.xd&&!ex.x)x.enr=ex;return}
   const m=manual.find(t=>!used.has(t.id)&&Math.abs((+t.a)-(+x.a))<0.005&&Math.abs((pd(t.d)-pd(x.d))/864e5)<=3);
   if(m){used.add(m.id);x.m=m;if(m.src==='notif'||m.r||(m.it&&m.it.length))x.st='merge';else{x.st='maybe';x.take=false}}else x.st='new'});
@@ -4878,7 +4880,7 @@ x3W('instellingen',()=>{const el=x2Box('instellingen','x9S');if(el)el.innerHTML=
 x3W('overzicht',()=>{try{x9MixSnap();x9Credit();x9RetMatch()}catch(e){}x9InsCheck();x9KidCheck();x9LbCheck();x9PetCheck()});
 Object.assign(window.__mf,{x9Credit,x9RetMatch,x9LbDiff,x9Runway,x9MixNow,x9Quiet,x9MailSubs,x9PetFood,x9YearCal,x9SyncGot,x9Kind});
 /* ===== meldingen: rechtstreeks aanpassen ===== */
-const X10V={fast:['inzichten','stijgt'],b80:['budget','budget'],qrem:['overzicht','Kwartaalcontrole'],cust:['vermogen','beurzen'],low:['overzicht','krap'],chq:['vermogen','cheques'],pu:['bonnetjes','Duurder'],late:['planner','Facturen'],soon:['planner','Facturen'],apl7:['overzicht','Afbetalingsplan'],bijbet:['loon','Bedrijfsvoorheffing'],lbw:['loon','Loonbrief'],pol:['planner','Verzekeringen'],zak:['vermogen','Zakgeld'],pet:['inzichten','Dierenvoeding'],ds:['abonnementen','terugkerende'],yr:['planner','jaarlijkse'],mail:['planner','mail'],stor:['instellingen','Opslag'],ret:['planner','Teruggestuurd']};
+const X10V={fast:['inzichten','stijgt'],b80:['budget','budget'],qrem:['overzicht','Kwartaalcontrole'],cust:['vermogen','beurzen'],low:['overzicht','krap'],chq:['vermogen','cheques'],pu:['bonnetjes','Duurder'],late:['planner','Facturen'],soon:['planner','Facturen'],apl7:['overzicht','Afbetalingsplan'],bijbet:['loon','Bedrijfsvoorheffing'],lbw:['loon','Loonbrief'],pol:['planner','Verzekeringen'],zak:['vermogen','Zakgeld'],pet:['inzichten','Dierenvoeding'],ds:['abonnementen','terugkerende'],yr:['planner','jaarlijkse'],mail:['planner','mail'],stor:['instellingen','Opslag'],ret:['planner','Teruggestuurd'],x13:['opschonen','Dubbel ingelezen']};
 const X10P=Object.keys(X10V).concat(['kb','odd']).sort((a,b)=>b.length-a.length);
 const x10Pre=k=>X10P.find(p=>String(k).startsWith(p))||'';
 const x10Tx=(k,p)=>{const id=String(k).slice(p.length);return S.tx.find(t=>t.id===id)};
@@ -5043,6 +5045,15 @@ x3W('overzicht',()=>{x12PxDay();x12Week();x12GarCheck()});
 Object.assign(window.__mf,{x12KV,x12Gaps,x12Fx,x12Trash,x12Store,x12ValOn,x12PxDay,x12Src,x12DB});
 /* ===== categorie Tabaksproducten toevoegen bij bestaande gegevens ===== */
 if(!S.demo&&S.cats&&S.cats.length&&!S.cfg.ct4){S.cfg.ct4=1;try{addTree();mark('cats','cfg')}catch(e){}}
+/* ===== dubbels met hetzelfde verrichtingsnummer van de bank opruimen ===== */
+function x13Dups(){const G={};S.tx.forEach(t=>{const q=seqKey(t,t.oa??t.a);if(!q)return;const k=(t.ac||'')+'|'+q;(G[k]=G[k]||[]).push(t)});return Object.values(G).filter(g=>g.length>1)}
+const x13Score=t=>(t.c&&t.c!=='ov'?2:0)+(t.nmTouched?2:0)+(t.nt?1:0)+((t.tg||[]).length?1:0)+(t.r||t.it?2:0)+((t.att||[]).length?1:0)+(t.sp?1:0)+(t.lg||[]).filter(l=>l.w==='jij').length*0.1;
+function x13Clean(){let n=0;const ms=new Set();x13Dups().forEach(g=>{g.sort((a,b)=>x13Score(b)-x13Score(a));const keep=g[0];g.slice(1).forEach(t=>{if(!keep.nt&&t.nt)keep.nt=t.nt;keep.tg=[...new Set([...(keep.tg||[]),...(t.tg||[])])];if(!keep.tg.length)delete keep.tg;if(!keep.r&&t.r)keep.r=t.r;if(!keep.it&&t.it)keep.it=t.it;if(t.att)keep.att=[...(keep.att||[]),...t.att];if(!keep.c&&t.c)keep.c=t.c;try{applyAdj(t,-1)}catch(e){}S.tx=S.tx.filter(x=>x.id!==t.id);ms.add('tx-'+t.d.slice(0,7));n++});try{x4Log(keep,'app','dubbel met hetzelfde verrichtingsnummer opgeruimd')}catch(e){}ms.add('tx-'+keep.d.slice(0,7))});if(n){mark(...ms);renderAll()}return n}
+function x13Card(){const D=x13Dups();if(!D.length)return'';const n=sum(D,g=>g.length-1);return x2Card('♊ Dubbel ingelezen (zelfde verrichtingsnummer)',`<p style="margin:0 0 6px">${n} verrichting${n===1?' staat':'en staan'} er twee keer in, met hetzelfde volgnummer van de bank. Meestal komt dat door een afschrift dat vroeger met een andere datum of naam werd ingelezen.</p>${D.slice(0,6).map(g=>x2Row(esc(titleOf(g[0])),esc(f2(+g[0].a)),g.map(t=>x4Dl(t.d)+(t.n!==g[0].n?' · '+esc(t.n):'')).join(' / '))).join('')}${D.length>6?`<p class="mut" style="font-size:12px">+ ${D.length-6} meer</p>`:''}<div class="btns"><button class="btn" id="x13Go">Alles opruimen</button></div><p class="mut" style="font-size:12px">Per paar blijft de versie met de meeste gegevens (categorie, naam, notitie, bonnetje). Wat je zelf aanvulde bij de andere wordt overgenomen. De verwijderde staan 90 dagen in de prullenbak.</p>`)}
+document.addEventListener('click',e=>{if(e.target.id==='x13Go'){const n=x13Clean();toast(`${n} dubbel${n===1?'':'s'} opgeruimd`);R.opschonen()}});
+x3W('opschonen',()=>{const el=x2Box('opschonen','x13O',$('v-opschonen')?.querySelector('.card'));if(el)el.innerHTML=x13Card()});
+x3W('overzicht',()=>{try{const n=sum(x13Dups(),g=>g.length-1);if(n)x2Notify('x13'+n,'Dubbele verrichtingen gevonden',`${n} verrichting${n===1?'':'en'} van je bank staan er twee keer in. Ruim ze op bij Opschonen.`)}catch(e){}});
+Object.assign(window.__mf,{x13Dups,x13Clean,seqKey});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const c=scrollY>30;if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
