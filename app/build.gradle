@@ -42,4 +42,5 @@ android {
 dependencies {
     implementation 'com.sun.mail:android-mail:1.6.7'
     implementation 'com.sun.mail:android-activation:1.6.7'
+    implementation 'org.bouncycastle:bcprov-jdk15to18:1.78.1'
 }

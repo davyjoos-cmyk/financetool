@@ -150,65 +150,65 @@ Gepland voor Mijn financiën:
 - [x] Uitleg bij Delta: stortingen gaan naar de beurzen, Delta is alleen een abonnement
 
 ## Ronde 24 december 2026
-- [ ] Gewone bank-CSV's met tekstregels boven de kolomnamen correct inlezen
-- [ ] Jaaroverzicht van Revolut (pdf) inlezen om ontbrekende maanden aan te vullen
-- [ ] Ziekenfondsoverzicht (pdf of mail): terugbetalingen per prestatie koppelen aan uitgaven
-- [ ] Revolut X-API: trades automatisch dagelijks binnenhalen op het toestel
-- [ ] Google Takeout-aankoopgeschiedenis (Google Play) inlezen
-- [ ] Top 10 grootste uitgaven van het jaar, met categorie
-- [ ] Aandeel van het loon dat naar vaste lasten gaat, per jaar
-- [ ] Inkomensevolutie over de jaren (netto per maand, inclusief premies)
-- [ ] Spaardoelen met automatisch voorstel voor het maandbedrag om de datum te halen
-- [ ] Gerealiseerde en niet-gerealiseerde winst per jaar (crypto en aandelen)
-- [ ] Spreiding van beleggingen per type, regio en munt, met waarschuwing bij te grote positie
-- [ ] DCA-resultaat per spaarplan: ingelegd, gemiddelde prijs, waarde nu
-- [ ] Kalenderexport (.ics) van vaste betalingen en vervaldagen
-- [ ] Melding als de zichtrekening onder een drempel dreigt te zakken vóór het volgende loon
-- [ ] Herinnering elk kwartaal om cold wallet- en pensioenwaarden bij te werken
-- [ ] Boodschappenlijst uit vaak gekochte producten, met goedkoopste winkel per product
-- [ ] Zakgeld en sparen van de kinderen opvolgen, met een eigen kindweergave
-- [ ] Automatische back-up naar Google Drive (alleen de map van de app)
-- [ ] Controle op gegevensfouten bij het opstarten
-- [ ] Logboek van wijzigingen per verrichting (import, regel of jij)
-- [ ] Jaaroverzicht in december als "Wrapped": favoriete winkel, duurste dag, zuinigste maand
-- [ ] Saldovoorspelling voor 90 dagen als grafiek (loon, vaste lasten, gewoon uitgavenpatroon)
-- [ ] Vroege waarschuwing als een categorie dit jaar sneller stijgt dan het loon
-- [ ] Financiële onafhankelijkheid: benodigd vermogen en wanneer je daar zou zijn
-- [ ] Kosten van vijver en tuin per seizoen, met stroomverbruik van de pomp
-- [ ] Kosten van de e-bike per km tegenover auto of openbaar vervoer
-- [ ] Kost per gebruik van grote aankopen (robotstofzuiger, 3D-printer, e-bike)
-- [ ] Dividendkalender: wanneer de volgende dividenden binnenkomen
-- [ ] Deel van de crypto op beurzen tegenover eigen wallets, met herinnering om naar de cold wallet over te zetten
-- [ ] Lijst van terugbetalingen die je nog tegoed hebt (ziekenfonds, webshop-retours, voorschotten)
-- [ ] Ochtendbriefing van één zin bij het openen (wat vandaag afgaat, dagbudget)
-- [ ] De app stelt zelf een vraag bij een onduidelijke uitgave en leert van het antwoord
-- [ ] Detector voor rare uitgaven: nooit eerder gekocht, bij een winkel waar je nog nooit was
-- [ ] Voorspelling van het eindsaldo van de maand, dagelijks bijgestuurd met vergelijking met gisteren
-- [ ] Kosten per huisdier per maand (voer, dierenarts, speelgoed)
-- [ ] Bonnetje en betaling automatisch koppelen als het bonnetje later op de dag gedeeld wordt
-- [ ] Herinnering voor de belastingaangifte met lijst van aanwezige en ontbrekende attesten
+- [x] Gewone bank-CSV's met tekstregels boven de kolomnamen correct inlezen
+- [x] Jaaroverzicht van Revolut (pdf) inlezen om ontbrekende maanden aan te vullen
+- [x] Ziekenfondsoverzicht (pdf of mail): terugbetalingen per prestatie koppelen aan uitgaven
+- [x] Revolut X-API: trades automatisch dagelijks binnenhalen op het toestel
+- [x] Google Takeout-aankoopgeschiedenis (Google Play) inlezen
+- [x] Top 10 grootste uitgaven van het jaar, met categorie
+- [x] Aandeel van het loon dat naar vaste lasten gaat, per jaar
+- [x] Inkomensevolutie over de jaren (netto per maand, inclusief premies)
+- [x] Spaardoelen met automatisch voorstel voor het maandbedrag om de datum te halen
+- [x] Gerealiseerde en niet-gerealiseerde winst per jaar (crypto en aandelen)
+- [x] Spreiding van beleggingen per type, regio en munt, met waarschuwing bij te grote positie
+- [x] DCA-resultaat per spaarplan: ingelegd, gemiddelde prijs, waarde nu
+- [x] Kalenderexport (.ics) van vaste betalingen en vervaldagen
+- [x] Melding als de zichtrekening onder een drempel dreigt te zakken vóór het volgende loon
+- [x] Herinnering elk kwartaal om cold wallet- en pensioenwaarden bij te werken
+- [x] Boodschappenlijst uit vaak gekochte producten, met goedkoopste winkel per product
+- [x] Zakgeld en sparen van de kinderen opvolgen, met een eigen kindweergave
+- [x] Automatische back-up naar Google Drive (alleen de map van de app)
+- [x] Controle op gegevensfouten bij het opstarten
+- [x] Logboek van wijzigingen per verrichting (import, regel of jij)
+- [x] Jaaroverzicht in december als "Wrapped": favoriete winkel, duurste dag, zuinigste maand
+- [x] Saldovoorspelling voor 90 dagen als grafiek (loon, vaste lasten, gewoon uitgavenpatroon)
+- [x] Vroege waarschuwing als een categorie dit jaar sneller stijgt dan het loon
+- [x] Financiële onafhankelijkheid: benodigd vermogen en wanneer je daar zou zijn
+- [x] Kosten van vijver en tuin per seizoen, met stroomverbruik van de pomp
+- [x] Kosten van de e-bike per km tegenover auto of openbaar vervoer
+- [x] Kost per gebruik van grote aankopen (robotstofzuiger, 3D-printer, e-bike)
+- [x] Dividendkalender: wanneer de volgende dividenden binnenkomen
+- [x] Deel van de crypto op beurzen tegenover eigen wallets, met herinnering om naar de cold wallet over te zetten
+- [x] Lijst van terugbetalingen die je nog tegoed hebt (ziekenfonds, webshop-retours, voorschotten)
+- [x] Ochtendbriefing van één zin bij het openen (wat vandaag afgaat, dagbudget)
+- [x] De app stelt zelf een vraag bij een onduidelijke uitgave en leert van het antwoord
+- [x] Detector voor rare uitgaven: nooit eerder gekocht, bij een winkel waar je nog nooit was
+- [x] Voorspelling van het eindsaldo van de maand, dagelijks bijgestuurd met vergelijking met gisteren
+- [x] Kosten per huisdier per maand (voer, dierenarts, speelgoed)
+- [x] Bonnetje en betaling automatisch koppelen als het bonnetje later op de dag gedeeld wordt
+- [x] Herinnering voor de belastingaangifte met lijst van aanwezige en ontbrekende attesten
 
 ## Volledigheid van de gegevens (24 december 2026)
-- [ ] Volledigheidsscore per rekening en per maand (afschriften, saldo, bonnetjes)
-- [ ] Tijdlijn per rekening met grijze stukken voor periodes zonder verrichtingen
-- [ ] Overschrijvingen naar eigen rekening zonder tegenboeking opsporen
-- [ ] Eigen rekeningen en beurzen herkennen die nog niet in de app staan, met voorstel om toe te voegen
-- [ ] Lijst "verwacht maar niet gezien": ontbrekende vaste betalingen, loon of uitkeringen per maand
-- [ ] Beurzen en brokers waar je naar stort zonder posities of trades in de app
-- [ ] Wachtrij "Nog na te kijken": verrichtingen zonder categorie, tegenpartij of label, met snelle knoppen
-- [ ] Tegenpartijen samenvoegen die dezelfde zijn maar anders geschreven
-- [ ] Grote aankopen zonder bonnetje of factuur, met herinnering om te fotograferen
-- [ ] Bonnetjes zonder betaling en betalingen zonder bonnetje naast elkaar om met één tik te koppelen
-- [ ] Facturen zonder betaling en betalingen zonder factuur, met herinnering na de vervaldag
-- [ ] Betaling via gestructureerde mededeling automatisch aan de juiste factuur koppelen
-- [ ] Soort winkel aanvullen via een ingebouwde lijst van Belgische ketens
-- [ ] Echte winkelnaam uit Payconiq- en kaartbetalingen halen
-- [ ] Verrichtingen in de toekomst of met een onmogelijke datum opsporen
-- [ ] Bedragen die 10 of 100 keer groter zijn dan gewoonlijk bij dezelfde tegenpartij markeren
-- [ ] Posities met negatief aantal of zonder kostprijs, met voorstel om ontbrekende aankopen in te lezen
-- [ ] Inhaalmodus: ontbrekende maanden per rekening met stappen om ze in de bank-app te downloaden
-- [ ] Importgeschiedenis per bestand (toegevoegd, overgeslagen, dubbel) met knop om ongedaan te maken
-- [ ] Onbekend bestandsformaat onthouden na één keer kolommen aanduiden
-- [ ] Contante uitgaven schatten: geldafhalingen min ingevoerde contante uitgaven
-- [ ] Vragenlijst van vijf minuten per maand met alleen wat de app niet zelf kon afleiden
-- [ ] Overzicht "Wat de app nog niet weet" (loon, huur, abonnementen, kinderen, auto)
+- [x] Volledigheidsscore per rekening en per maand (afschriften, saldo, bonnetjes)
+- [x] Tijdlijn per rekening met grijze stukken voor periodes zonder verrichtingen
+- [x] Overschrijvingen naar eigen rekening zonder tegenboeking opsporen
+- [x] Eigen rekeningen en beurzen herkennen die nog niet in de app staan, met voorstel om toe te voegen
+- [x] Lijst "verwacht maar niet gezien": ontbrekende vaste betalingen, loon of uitkeringen per maand
+- [x] Beurzen en brokers waar je naar stort zonder posities of trades in de app
+- [x] Wachtrij "Nog na te kijken": verrichtingen zonder categorie, tegenpartij of label, met snelle knoppen
+- [x] Tegenpartijen samenvoegen die dezelfde zijn maar anders geschreven
+- [x] Grote aankopen zonder bonnetje of factuur, met herinnering om te fotograferen
+- [x] Bonnetjes zonder betaling en betalingen zonder bonnetje naast elkaar om met één tik te koppelen
+- [x] Facturen zonder betaling en betalingen zonder factuur, met herinnering na de vervaldag
+- [x] Betaling via gestructureerde mededeling automatisch aan de juiste factuur koppelen
+- [x] Soort winkel aanvullen via een ingebouwde lijst van Belgische ketens
+- [x] Echte winkelnaam uit Payconiq- en kaartbetalingen halen
+- [x] Verrichtingen in de toekomst of met een onmogelijke datum opsporen
+- [x] Bedragen die 10 of 100 keer groter zijn dan gewoonlijk bij dezelfde tegenpartij markeren
+- [x] Posities met negatief aantal of zonder kostprijs, met voorstel om ontbrekende aankopen in te lezen
+- [x] Inhaalmodus: ontbrekende maanden per rekening met stappen om ze in de bank-app te downloaden
+- [x] Importgeschiedenis per bestand (toegevoegd, overgeslagen, dubbel) met knop om ongedaan te maken
+- [x] Onbekend bestandsformaat onthouden na één keer kolommen aanduiden
+- [x] Contante uitgaven schatten: geldafhalingen min ingevoerde contante uitgaven
+- [x] Vragenlijst van vijf minuten per maand met alleen wat de app niet zelf kon afleiden
+- [x] Overzicht "Wat de app nog niet weet" (loon, huur, abonnementen, kinderen, auto)

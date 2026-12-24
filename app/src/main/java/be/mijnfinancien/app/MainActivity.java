@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private volatile String pendingShare = "";
     private volatile String pendingFolder = "";
     private static final int REQ_TREE = 9;
+    private static final int REQ_BAK = 10;
     private static final String ACTION_INSTALL = "be.mijnfinancien.app.INSTALL_STATUS";
 
     private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
@@ -279,6 +280,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_BAK) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                Uri u = data.getData();
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+                getSharedPreferences("bak", MODE_PRIVATE).edit().putString("uri", u.toString()).apply();
+                js("bakset", "1");
+            } else js("bakset", "");
+            return;
+        }
         if (req == REQ_TREE) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
                 Uri tree = data.getData();
@@ -766,6 +776,38 @@ public class MainActivity extends Activity {
         public String takeFolder() { String s = pendingFolder; pendingFolder = ""; return s; }
 
         @JavascriptInterface
+        public void bakPick() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "Mijn financien back-up.json");
+                    startActivityForResult(i, REQ_BAK);
+                } catch (Exception e) { toast("Kan geen bestand kiezen"); }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean bakHas() { return !getSharedPreferences("bak", MODE_PRIVATE).getString("uri", "").isEmpty(); }
+
+        @JavascriptInterface
+        public void bakDel() {
+            String u = getSharedPreferences("bak", MODE_PRIVATE).getString("uri", "");
+            try { if (!u.isEmpty()) getContentResolver().releasePersistableUriPermission(Uri.parse(u), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+            getSharedPreferences("bak", MODE_PRIVATE).edit().clear().apply();
+        }
+
+        @JavascriptInterface
+        public void bakWrite(String json) {
+            new Thread(() -> {
+                String u = getSharedPreferences("bak", MODE_PRIVATE).getString("uri", "");
+                try (OutputStream os = getContentResolver().openOutputStream(Uri.parse(u), "wt")) {
+                    if (os == null) throw new Exception("geen toegang");
+                    os.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    js("bak", "1");
+                } catch (Exception e) { js("bak", "0" + e.getMessage()); }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void mailSave(String user, String pass, String host) {
             getSharedPreferences("keys", MODE_PRIVATE).edit().putString("mail_user", user).putString("mail_pass", pass).putString("mail_host", host == null || host.isEmpty() ? "imap.gmail.com" : host).apply();
             Mail.schedule(MainActivity.this);
@@ -822,7 +864,9 @@ public class MainActivity extends Activity {
                 try {
                     res.put("n", name);
                     JSONObject k = new JSONObject(getSharedPreferences("keys", MODE_PRIVATE).getString(name, "{}"));
-                    res.put("bal", Exchanges.fetch(name, k));
+                    JSONObject bal = Exchanges.fetch(name, k);
+                    if (bal.has("_next")) { k.put("since", bal.optLong("_next")); bal.remove("_next"); getSharedPreferences("keys", MODE_PRIVATE).edit().putString(name, k.toString()).apply(); }
+                    res.put("bal", bal);
                     res.put("ok", true);
                 } catch (Exception e) {
                     try { res.put("ok", false); res.put("err", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
