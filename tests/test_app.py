@@ -921,6 +921,8 @@ with sync_playwright() as p:
     pz.wait_for_timeout(700)
     uk = pz.evaluate("""(()=>{const S=window.__mf.S;const box=[...document.querySelectorAll('[data-x12k]')].find(b=>/onbekende zaak xyz/i.test(b.textContent));if(!box)return 'geen rij';box.querySelector('[data-x12kn]').value='Zaak Xyz';const sel=box.querySelector('[data-x12kc]');sel.value=[...sel.options].find(o=>o.value&&o.value!=='tr'&&o.value!=='inc')?.value;box.querySelector('[data-x12ks]').click();const a=S.tx.find(t=>t.id==='okz1'),b=S.tx.find(t=>t.id==='okz2');return (a.n==='Zaak Xyz'&&b.n==='Zaak Xyz'&&!!a.c&&a.c===b.c&&a.on==='ONBEKENDE ZAAK XYZ')||JSON.stringify([a,b])})()""")
     check('onbekende tegenpartij hernoemen en indelen in Opschonen', uk is True, str(uk))
+    tb = pz.evaluate("window.__mf.S.cats.some(c=>c.n==='Tabaksproducten')")
+    check('categorie Tabaksproducten bestaat', tb is True, str(tb))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
