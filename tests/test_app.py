@@ -856,6 +856,19 @@ with sync_playwright() as p:
     check('verrichtingen van je kind herkennen en verplaatsen', km == 'kid1' and mv, f'{km} {mv}')
     od = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;const t={id:'odt',d:'2026-03-05',a:-12.34,n:'Bakkerij Test',on:'BAKKERIJ TEST',src:'csv',c:'bood'};S.tx.push(t);m.editTx('odt');document.getElementById('fD').value='2026-03-07';document.getElementById('fA').value='13,00';document.getElementById('txForm').requestSubmit(document.getElementById('fSave'));const u=S.tx.find(x=>x.id==='odt');return u.od==='2026-03-05'&&u.oa===-12.34&&u.d==='2026-03-07'})()""")
     check('oorspronkelijke datum en bedrag blijven bewaard na wijzigen', od, str(od))
+    x8 = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;const td=new Date();const ym=(o)=>{const d=new Date(td.getFullYear(),td.getMonth()-o,5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+      if(!S.acc.some(a=>a.id==='kid1'))S.acc.push({id:'kid1',n:'Revolut Lotte',inst:'Revolut',t:'Kindrekening',s:0});
+      [1,2,3].forEach(o=>S.tx.push({id:'zk'+o,d:ym(o)+'-05',a:20,n:'Zakgeld',ac:'kid1',c:'inc'}));
+      [1,2,3,4].forEach(o=>S.tx.push({id:'sh'+o,d:ym(o)+'-10',a:-30-o,n:'Winkel Testmarkt',c:'bood'}));
+      const due=new Date(td.getTime()+3*864e5);const ds=due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-'+String(due.getDate()).padStart(2,'0');
+      S.pl.push({id:'aplt',k:'inv',apl:'aplX',st:'open',due:ds,a:-100,ogm:'+++123/4567/89002+++',nr:'Afbetalingsplan termijn 1/8'});m.mark('tx','pl','acc');
+      const p=m.x8Pocket(S.acc.find(a=>a.id==='kid1'));const sh=m.x8Shops().find(x=>/testmarkt/i.test(x.n));const c=m.x8Check();
+      return [p&&p.a===20, !!sh&&sh.c===4&&Math.abs(sh.avg-32.5)<0.01, Array.isArray(c.L), m.x8AplDue().some(i=>i.id==='aplt')]})()""")
+    check('zakgeld, winkels, aangiftechecklist en termijnherinnering', all(x8), str(x8))
+    for v in ['vermogen','inzichten','belasting','overzicht']:
+        pz.evaluate(f"location.hash='{v}'"); pz.wait_for_timeout(500)
+    ok8 = pz.evaluate("!!document.querySelector('#x8Apl .card')&&document.querySelector('#x8Apl').textContent.includes('123/4567')")
+    check('termijnherinnering zichtbaar op overzicht', ok8, str(ok8))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
