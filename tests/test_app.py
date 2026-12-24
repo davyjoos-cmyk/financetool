@@ -824,6 +824,8 @@ with sync_playwright() as p:
     check('volledigheid en wat de app nog niet weet', 'Hoe volledig' in pz.inner_text('#x4S'), pz.inner_text('#x4S')[:100])
     pz.evaluate("location.hash='inzichten'"); pz.wait_for_timeout(500)
     check('inzichten: top 10, vaste lasten, inkomen, onafhankelijkheid', all(k in pz.inner_text('#x4I') for k in ['Grootste uitgaven','inkomen ligt vast','Inkomen over de jaren','onafhankelijkheid']), '')
+    ap = pz.evaluate("""(()=>{const m=window.__mf,S=m.S,L=['FOD Financiën - Team Invordering Test','Aalst, 3 december 2026','Afbetalingsplan toegekend','Betaal telkens op het rekeningnummer BE00 0000 0000 0000 met de gestructureerde mededeling','+++123/4567/89012+++.','Betaaldatum Te betalen Betaaldatum Te betalen','1 10/01/2027 €100,00 3 10/03/2027 €100,00','2 10/02/2027 €100,00 4 12/04/2027 €50,25','Totaal te betalen €350,25','Personenbelasting 200000000001 €348,10 €0,00 €0,00 €348,10'];if(!m.x4IsApl(L))return 'niet herkend';const o=m.x4ParseApl(L);const r=m.x4SaveApl(o);S.tx.push({id:'ap1',d:'2027-01-08',a:-100,n:'FOD FINANCIEN',x:{'Mededeling':'+++123/4567/89012+++'},ac:S.acc[0].id});const r2=m.x4SaveApl(o);m.x4InvOpen();const T=S.pl.filter(i=>i.apl==='apl123456789012');return [o.T.length,o.tot,o.ogm,r.add,r2.dup,T.filter(i=>i.st==='paid').length].join('|')})()""")
+    check('afbetalingsplan FOD Financiën: termijnen, dubbel, betaling afgevinkt', ap == '4|350.25|+++123/4567/89012+++|4|true|1', str(ap))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
