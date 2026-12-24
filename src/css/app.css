@@ -31,3 +31,6 @@ html.x6light .card,html.x6light .sheet>.card{box-shadow:0 1px 3px #0001}
  .view:not(#v-verrichtingen):not(#v-instellingen) .card{break-inside:avoid;-webkit-column-break-inside:avoid;display:inline-block;width:100%;box-sizing:border-box}
  .view>h2,.view>.x6tabs,.view>#x6Pins,.view>.seg{column-span:all}
 }
+/* lange keuzelijsten in een venster: zelf scrollen in plaats van buiten beeld te vallen */
+.sheet>.card{max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:100%;box-sizing:border-box}
+#x7Pick{display:flex;align-items:center;justify-content:center}
