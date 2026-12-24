@@ -343,10 +343,10 @@ with sync_playwright() as p:
     if vis: pg4.click('#rcLk'); pg4.wait_for_timeout(150)
     bk = pg4.evaluate("window.__mf.S.tx.find(t=>t.id==='bk1')")
     check('bonnetje gekoppeld aan bestaande betaling', vis and bk.get('it') and bk['it'][0]['n'] == 'Brood', str(bk)+str(dbg))
-    tt = pg4.evaluate('''()=>[window.__mf.titleOf({n:"Overschrijving in euro BE81 3930 0298 1124 EUR Referte opdrachtgever : BBRUBEBB 00050858-261216-01348286-0374-00022 PENNE NV Mededeling : /A"}),
-      window.__mf.titleOf({n:"Uw doorlopende opdracht BE33 6512 5538 5646 EUR Mededeling : Overdracht KEYTBEBB Bankreferentie : 2612160317265823 Davy Joos spaarrekening k"}),
+    tt = pg4.evaluate('''()=>[window.__mf.titleOf({n:"Overschrijving in euro BE71 0961 2345 6769 EUR Referte opdrachtgever : BBRUBEBB 00012345-261216-01234567-0001-00022 TESTFABRIEK NV Mededeling : /A"}),
+      window.__mf.titleOf({n:"Uw doorlopende opdracht BE68 5390 0754 7034 EUR Mededeling : Overdracht KEYTBEBB Bankreferentie : 2612160000000001 Jan Peeters spaarrekening"}),
       window.__mf.titleOf({n:"BETALING MET DEBETKAART NUMMER 4871 04XX XXXX 1234 COLRUYT AALST 15/12 OM 10.23 UUR"})]''')
-    check('leesbare namen in de lijst', tt == ['Penne NV', 'Davy Joos spaarrekening k', 'Colruyt Aalst'], str(tt))
+    check('leesbare namen in de lijst', tt == ['Testfabriek NV', 'Jan Peeters spaarrekening', 'Colruyt Aalst'], str(tt))
     csvtxt = open(os.path.join(FX, 'revolut.csv')).read()
     pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(150)
     pg4.evaluate("t=>window.__mf.routeShare(new File([t],'revolut.csv',{type:'text/csv'}))", csvtxt)
@@ -682,7 +682,7 @@ with sync_playwright() as p:
     # ---- ronde 21-22 december ----
     pz, _ = fresh(b)
     r = pz.evaluate(r"""(()=>{const m=window.__mf,S=m.S;const out={};
-      const bs=m.x2BankShot('Vandaag\nColruyt Aalst -64,27 €\nBakkerij Test -4,20 €\nGisteren\nPenne NV +2.780,00 €\n21 december\nSpotify - 11,99');out.bank=bs.map(x=>[x.n,x.a,x.d.length]);
+      const bs=m.x2BankShot('Vandaag\nColruyt Aalst -64,27 €\nBakkerij Test -4,20 €\nGisteren\nTestfabriek NV +2.780,00 €\n21 december\nSpotify - 11,99');out.bank=bs.map(x=>[x.n,x.a,x.d.length]);
       out.notbank=m.x2BankShot('COLRUYT AALST\nKaas 4,20\nMelk 1,10\nTOTAAL 5,30').length;
       const L=['bol.com','Bestelbevestiging','Besteldatum: 12-12-2026','1 x USB-kabel € 9,99','2 x Batterijen AA € 12,50','Verzendkosten € 0,00','Totaal € 22,49'];out.web=[m.isWebBon(L),m.docKind(L),JSON.stringify(m.parseWebBon(L))];
       const G=['Getuigschrift voor verstrekte hulp','Naam zorgverlener: Dr. Test','Datum 03/12/2026','Ontvangen bedrag 30,00 EUR'];const g=m.parseGvh(G);out.gvh=[m.isGvh(G),m.docKind(G),g.a,g.d];m.gvhSave(g);S.tx.push({id:'gv1',d:'2026-12-10',a:21.5,n:'CM terugbetaling',c:'inc'});m.linkGvh();out.gvhOk=m.plOf('gvh')[0].st;
@@ -695,7 +695,7 @@ with sync_playwright() as p:
       out.hours=m.x2LbHours({L:[{o:'Prestaties',s:'bruto',u:'151:40',d:20,a:2500}]});
       out.ph=m.x2Pharma('APOTHEEK TEST\nRemgeld 4,50\nTussenkomst ZIV 12,30\nTotaal 4,50');
       m.mark('tx');return out})()""")
-    check('schermafbeelding bankapp: 4 verrichtingen met juiste tekens', r['bank'] == [['Colruyt Aalst', -64.27, 10], ['Bakkerij Test', -4.2, 10], ['Penne NV', 2780.0, 10], ['Spotify', -11.99, 10]] and r['notbank'] == 0, str(r['bank']))
+    check('schermafbeelding bankapp: 4 verrichtingen met juiste tekens', r['bank'] == [['Colruyt Aalst', -64.27, 10], ['Bakkerij Test', -4.2, 10], ['Testfabriek NV', 2780.0, 10], ['Spotify', -11.99, 10]] and r['notbank'] == 0, str(r['bank']))
     check('webshop-bonnetje herkend (bol.com, 2 artikels, totaal, datum)', r['web'][0] and r['web'][1] == 'web' and '"totaal":22.49' in r['web'][2] and '2026-12-12' in r['web'][2], str(r['web']))
     check('getuigschrift verstrekte hulp herkend en terugbetaling gekoppeld', r['gvh'][:2] == [True, 'gvh'] and r['gvh'][2] == 30 and r['gvh'][3] == '2026-12-03' and r['gvhOk'] == 'ok', str(r['gvh']) + r['gvhOk'])
     check('afkortingen op bonnetjes', r['abbr'] == 'Kaas jonge blokjes', r['abbr'])
@@ -832,6 +832,23 @@ with sync_playwright() as p:
     check('aanslagbiljet: codes en aanslagvoet (zonder geboortedatum)', aj == '44385.41|9858.6|true|29.7|7,5', str(aj))
     x5 = pz.evaluate(r"""(()=>{const M=window.__mf,S=M.S,o=[];const D={vva:['Voorstel van vereenvoudigde aangifte','Inkomsten 2025 - aanslagjaar 2026','1250-11 40.123,45','1286-87 9.000,00'],att:['Fiscaal attest pensioensparen','Stortingen in 2025','Testbank nv','Gestort bedrag: 1.050,00 EUR'],pen:['Pensioenfiche groepsverzekering','Situatie op 01/01/2026','Verworven reserves 8.450,12 EUR'],ww:['Hulpkas test','Betalingsoverzicht werkloosheid','november 2026 12 dagen 640,50'],nrg:['Testenergie','Jaarafrekening elektriciteit','Datum 15/11/2026','Totaal verbruik 3.250 kWh','Nieuw voorschot 95,00','Te betalen 120,40'],pol:['Testverzekering nv','Vervaldagbericht familiale verzekering','Polisnummer AB-12345','Te betalen 98,50','Vervaldag 01/02/2027'],huur:['Indexering van de huurprijs','De nieuwe huurprijs bedraagt 845,20 euro','vanaf 01/01/2027']};Object.entries(D).forEach(([k,L])=>{const kd=M.x5Kind(L);M.x5Import(kd,L);o.push(kd)});return [o.join(','),S.cfg.vva['2025'].c['1250'],S.cfg.att['2025'].ps[0].a,S.cfg.pen['2026'],S.cfg.wwm['2026-11'].d,S.cfg.nrg[0].kwh,S.docs.some(d=>/AB-12345/.test(d.n)),S.sub.find(s=>/huur/i.test(s.n)).a,M.x5Reduc('2025').rps].join('|')})()""")
     check('documenten: aangifte, attest, pensioen, werkloosheid, afrekening, polis, huur', x5 == 'vva,att,pen,ww,nrg,pol,huur|40123.45|1050|8450.12|12|3250|true|845.2|315', str(x5))
+    # weergave en gebruiksgemak
+    pz.evaluate("location.hash='inzichten'"); pz.wait_for_timeout(900)
+    tabs = pz.locator('#v-inzichten #x6TabBar button').count()
+    k = pz.locator('#v-inzichten .x6m').first.get_attribute('data-x6m')
+    pz.locator('#v-inzichten .x6m').first.click(); pz.wait_for_timeout(200); pz.locator('#x6Menu [data-x6ca="hide"]').click(); pz.wait_for_timeout(900)
+    hid = pz.evaluate("k=>{const c=document.querySelector(`#v-inzichten [data-ck=\"${k}\"]`);return !!window.__mf.S.cfg.cardHide[k]&&(!c||c.hidden)}", k)
+    pz.evaluate("k=>{delete window.__mf.S.cfg.cardHide[k]}", k)
+    check('inzichten met tabbladen en kaartjes verbergen', tabs == 6 and hid, f'{tabs} {hid}')
+    sr = pz.evaluate("(()=>{window.__mf.x6Search();window.__mf.x6Find('colruyt');const t=document.getElementById('x6FindR').innerText;document.getElementById('x6Find').hidden=true;return t})()")
+    check('zoeken in alles', 'Verrichtingen' in sr, sr[:80])
+    nb = pz.evaluate("(()=>{const S=window.__mf.S;S.demo=false;const n=(S.cfg.inbox||[]).length;window.__mf.x6Log?0:0;return n})()")
+    pz.evaluate("location.hash='loon'"); pz.wait_for_timeout(700)
+    check('werk en belastingen samen', pz.evaluate("!document.getElementById('v-belasting').hidden&&!document.getElementById('v-loon').hidden"), '')
+    mk = pz.evaluate("window.__mf.x6Mask(['Jan Peeters Dorpsstraat 12','IBAN BE68 5390 0754 7034 totaal 1.234,56'])")
+    check('rapport zonder persoonsgegevens', 'Peeters' not in mk and '12' not in mk and '5390' not in mk and 'totaal' in mk, mk)
+    cl = pz.evaluate("(()=>{const S=window.__mf.S;S.tx.push({id:'cl1',d:'2026-01-01',a:-1,n:'x',x:{},tg:[]});window.__mf.x6Clean();const t=S.tx.find(t=>t.id==='cl1');return !('x' in t)&&!('tg' in t)})()")
+    check('gegevens opschonen bij het opstarten', cl, '')
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
