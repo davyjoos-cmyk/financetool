@@ -1088,6 +1088,16 @@ with sync_playwright() as p:
     check('Vinted-export (zip met html): aankopen herkend, geannuleerde overgeslagen, verzendkosten afgeleid', rz['add']==2 and rz['c'].get('buy')==2 and rz['it']=='Sjaal blauw:15|Verzendkosten:4.4', str(rz))
     iv = pv.evaluate("window.__mf.x28Inv('Vinted, UAB Factuur: FRLT 1 Uitgegeven: oktober 16, 2026 Geleverde diensten: oktober 11, 2026 Omschrijving Kosten Vinted-kosten voor Testjas € 1,82 21% € 0,38 € 2,20 Subtotaal: € 1,82 Totaal: € 2,20')")
     check('Vinted-factuur gelezen (datum dienst, soort, bedrag)', iv=={'d':'2026-10-11','kind':'fee','title':'Testjas','a':2.2}, str(iv))
+    # gewone zip met een uittreksel: uitpakken en inlezen
+    zz = _io.BytesIO()
+    with zipfile.ZipFile(zz,'w',zipfile.ZIP_DEFLATED) as z:
+        z.write(os.path.join(FX,'bank-met-kop.csv'),'map/bank-met-kop.csv'); z.writestr('__MACOSX/._x','x')
+    open('/tmp/test-uittreksels.zip','wb').write(zz.getvalue())
+    n0z = pv.evaluate("window.__mf.S.tx.length")
+    pv.evaluate("location.hash='verrichtingen'"); pv.wait_for_timeout(150); pv.evaluate("document.getElementById('impBox').open=true")
+    pv.set_input_files('#csvFile','/tmp/test-uittreksels.zip'); pv.wait_for_timeout(2500)
+    if pv.evaluate("!!document.getElementById('impGo')&&!document.getElementById('impGo').hidden&&document.getElementById('impGo').offsetParent!==null"): pv.click('#impGo'); pv.wait_for_timeout(600)
+    check('zip met uittreksel wordt uitgepakt en ingelezen', pv.evaluate("window.__mf.S.tx.length") > n0z, str(n0z)+' '+pv.inner_text('#impMsg')[:150])
     pv.evaluate("location.hash='vermogen'"); pv.wait_for_timeout(300)
     check('Vinted-kaartje bij Vermogen', 'Vinted-saldo' in pv.inner_text('#v-vermogen'))
     check('geen js-fouten (Vinted)', not errs_v, '; '.join(errs_v)[:300])

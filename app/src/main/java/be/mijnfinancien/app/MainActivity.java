@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
         else if (Intent.ACTION_SEND_MULTIPLE.equals(act)) { java.util.ArrayList<Uri> l = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (l != null) uris.addAll(l); }
         else if (Intent.ACTION_VIEW.equals(act)) { if (intent.getData() != null) uris.add(intent.getData()); }
         else return false;
-        if (uris.isEmpty()) { toast("Deel een bestand (pdf, foto of CSV) met Mijn financiën"); return false; }
+        if (uris.isEmpty()) { toast("Deel een bestand (pdf, foto, CSV of zip) met Mijn financiën"); return false; }
         try {
             JSONArray arr = new JSONArray();
             long total = 0;
@@ -368,7 +368,7 @@ public class MainActivity extends Activity {
                     long mod = c.getLong(3);
                     if (name == null) continue;
                     String ln = name.toLowerCase(java.util.Locale.ROOT);
-                    if (!(ln.endsWith(".pdf") || ln.endsWith(".csv") || ln.endsWith(".xlsx") || ln.endsWith(".xls") || ln.endsWith(".json") || ln.endsWith(".jpg") || ln.endsWith(".jpeg") || ln.endsWith(".png") || ln.endsWith(".webp"))) continue;
+                    if (!(ln.endsWith(".pdf") || ln.endsWith(".csv") || ln.endsWith(".xlsx") || ln.endsWith(".xls") || ln.endsWith(".json") || ln.endsWith(".jpg") || ln.endsWith(".jpeg") || ln.endsWith(".png") || ln.endsWith(".webp") || ln.endsWith(".zip"))) continue;
                     if (done.optLong(id, -1) == mod) continue;
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
                     try (InputStream in = getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id))) {
@@ -493,7 +493,7 @@ public class MainActivity extends Activity {
         m.put("jpg", "image/jpeg"); m.put("jpeg", "image/jpeg"); m.put("webp", "image/webp");
         m.put("gif", "image/gif"); m.put("pdf", "application/pdf"); m.put("csv", "text/csv");
         m.put("ics", "text/calendar"); m.put("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        m.put("txt", "text/plain");
+        m.put("txt", "text/plain"); m.put("zip", "application/zip");
         int dot = n.lastIndexOf('.');
         String ext = dot >= 0 ? n.substring(dot + 1) : "";
         String r = m.get(ext);

@@ -5654,7 +5654,7 @@ function x28Link(){if(!S.cfg.vsInit&&!S.demo){S.cfg.vsInit=1;x28Acc(true);mark('
 async function x28Unzip(buf,only){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)return[];
  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
-  if(/\/$/.test(name)||!/\.(json|csv|txt|html?|pdf)$/i.test(name)||(only&&!only(name)))continue;const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true);const data=u.subarray(lo+30+ln+lx,lo+30+ln+lx+cs);let bytes=null;
+  if(/\/$/.test(name)||/(^|\/)(__MACOSX|\.)/.test(name)||!/\.(json|csv|txt|html?|pdf|xlsx?|ics|jpe?g|png|webp)$/i.test(name)||(only&&!only(name)))continue;const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true);const data=u.subarray(lo+30+ln+lx,lo+30+ln+lx+cs);let bytes=null;
   try{if(meth===0)bytes=data.slice();else if(meth===8&&typeof DecompressionStream!=='undefined'){const s=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));bytes=new Uint8Array(await new Response(s).arrayBuffer())}}catch(err){}if(bytes)out.push({name,bytes,get txt(){return new TextDecoder().decode(this.bytes)}})}return out}
 const X28KD=/date|datum|created|time|tijd|paid_at|updated/i,X28KA=/total|amount|price|bedrag|prijs|betaald|paid|net|saldo|value/i,X28KT=/title|item|artikel|name|naam|description|omschrijving/i;
 function x28Recs(name,txt){const out=[];const role=s=>/sold|sale|seller_?order|verkoop|verkocht|payout|withdraw|uitbetal|wallet|saldo|balance|earning/i.test(s)?'sale':/purchas|bought|buyer_?order|aankoop|gekocht|order|bestel/i.test(s)?'buy':'';
@@ -5702,10 +5702,16 @@ async function x28ImportFile(file){toast('Vinted-export lezen…');let r=null;tr
  try{renderAll()}catch(e){}toast(`Vinted: ${r.c.buy||0} aankopen, ${r.c.sale||0} verkopen${r.c.out?`, ${r.c.out} uitbetalingen`:''} toegevoegd${r.seen?` · ${r.seen} stonden er al`:''}`);return r}
 const x28IsExp=f=>/vinted/i.test(f.name||'')&&/\.(zip|json|csv)$/i.test(f.name||'');
 async function x28IsExpA(f){if(x28IsExp(f))return true;if(!/\.zip$/i.test(f.name||'')&&f.type!=='application/zip')return false;try{const b=await f.arrayBuffer();const L=await x28Unzip(b,n=>/(^|\/)orders\/index\.html?$/i.test(n));return L.length>0}catch(e){return false}}
-{const _om=onMulti;onMulti=async function(files){const L=[...files||[]],V=[],rest=[];for(const f of L)((await x28IsExpA(f))?V:rest).push(f);for(const f of V)await x28ImportFile(f);if(!rest.length){mfRes=[];return}return _om.call(this,rest)}}
+/* gewone zip (bv. uittreksels, facturen of bonnetjes samen): uitpakken en alles inlezen */
+const X34MIME={pdf:'application/pdf',csv:'text/csv',txt:'text/plain',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',ics:'text/calendar',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',htm:'text/html',html:'text/html'};
+async function x34Files(f){const P=await x28Unzip(await f.arrayBuffer());return P.map(p=>{const n=p.name.split('/').pop();const ext=(n.split('.').pop()||'').toLowerCase();return new File([p.bytes],n,{type:X34MIME[ext]||''})}).filter(x=>!/\.html?$/i.test(x.name))}
+async function x34Zip(f){let L=[];try{L=await x34Files(f)}catch(e){}if(!L.length){toast('In deze zip vond ik geen bestanden die de app kan lezen');return}
+ const img=L.filter(x=>/^image\//.test(x.type)),docs=L.filter(x=>!/^image\//.test(x.type));toast(`Zip uitgepakt: ${L.length} bestand${L.length===1?'':'en'}`);
+ if(docs.length){try{await onMulti(docs)}catch(e){console.warn(e)}}if(img.length){if(img.length>1)x3Bulk(img);else onReceipt(img[0])}}
+{const _om=onMulti;onMulti=async function(files){const L0=[...files||[]],V=[],rest=[];const L=[];for(const f of L0){if(/\.zip$/i.test(f.name||'')&&!(await x28IsExpA(f))){try{const X=await x34Files(f);X.filter(x=>!/^image\//.test(x.type)).forEach(x=>L.push(x))}catch(e){}}else L.push(f)}for(const f of L)((await x28IsExpA(f))?V:rest).push(f);for(const f of V)await x28ImportFile(f);if(!rest.length){mfRes=[];return}return _om.call(this,rest)}}
 document.addEventListener('change',e=>{if(e.x28skip||e.target.id!=='csvFile'||!e.target.files||e.target.files.length!==1)return;const f=e.target.files[0];if(!x28IsExp(f)&&!/\.zip$/i.test(f.name||''))return;if(x28IsExp(f)){e.stopImmediatePropagation();x28ImportFile(f);e.target.value='';return}
  /* zip zonder 'vinted' in de naam: eerst kijken of het een Vinted-export is */
- e.stopImmediatePropagation();const inp=e.target;x28IsExpA(f).then(ok=>{if(ok){x28ImportFile(f);inp.value=''}else{const ev=new Event('change',{bubbles:true});ev.x28skip=1;inp.dispatchEvent(ev)}})},true);
+ e.stopImmediatePropagation();const inp=e.target;x28IsExpA(f).then(ok=>{if(ok){x28ImportFile(f);inp.value=''}else{inp.value='';x34Zip(f)}})},true);
 /* kaartje bij Vermogen */
 function x28Card(){const a=x28Acc(false),V=S.cfg.vint||[];const b=V.filter(o=>o.k==='buy'),s=V.filter(o=>o.k==='sale');const y=today().slice(0,4);
  const tb=sum(b.filter(o=>o.d.startsWith(y)),o=>o.a),ts=sum(s.filter(o=>o.d.startsWith(y)),o=>o.a),open=b.filter(o=>!o.t).length;
@@ -5714,7 +5720,7 @@ function x28Card(){const a=x28Acc(false),V=S.cfg.vint||[];const b=V.filter(o=>o.
   <div class="btns"><label class="btn ghost" style="cursor:pointer">Vinted-export inlezen<input type="file" id="x28F" accept=".zip,.json,.csv" hidden></label>${a?'':'<button class="btn ghost" id="x28Mk">Rekening Vinted-saldo maken</button>'}</div>
   <p class="mut" style="font-size:13px;margin:8px 0 0">Aankopen en terugbetalingen haal ik uit je mails van Vinted en uit de export. Aankopen betaal je met je bank of kaart: die verrichting krijgt het artikel, de verzendkosten en de Vinted-kosten erbij. Verkopen komen op je Vinted-saldo; een uitbetaling naar je bank telt als overboeking tussen eigen rekeningen.</p>`)}
 x3W('vermogen',()=>{const el=x2Box('vermogen','x28V');if(!el)return;el.innerHTML=x28Card();const f=$('x28F');if(f)f.onchange=async()=>{if(f.files[0])await x28ImportFile(f.files[0])};const mk=$('x28Mk');if(mk)mk.onclick=()=>{x28Acc(true);renderAll();toast('Rekening Vinted-saldo gemaakt (saldo € 0,00)')}});
-Object.assign(window.__mf,{x28Orders,x28Inv,x28Mail,x28Add,x28Link,x28Export,x28Recs,x28Unzip,x28Acc});
+Object.assign(window.__mf,{x34Files,x34Zip,x28Orders,x28Inv,x28Mail,x28Add,x28Link,x28Export,x28Recs,x28Unzip,x28Acc});
 /* ---------- documenten die de app zelf niet herkent: automatisch door Claude laten lezen ---------- */
 /* bonnetjesfoto's: met Claude eerst Claude (sneller en nauwkeuriger), anders op het toestel */
 const x31First=()=>{try{return aiMode()==='sample'&&sampleImg&&(!window.MF_APK||(window.MF_PROV&&window.MF_PROV()==='claude'))}catch(e){return false}};
