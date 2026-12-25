@@ -339,3 +339,12 @@ Gepland voor Mijn financiën:
 - [ ] Belgische feestdagen en bankholidays om te voorspellen wanneer loon of overschrijvingen binnenkomen
 - [ ] Melding bij aangekondigde prijsstijgingen van provider of energieleverancier
 - [ ] Prijzen van artikelen op bonnetjes vergelijken tussen supermarkten
+
+## Ronde 25 december (4): aanpassingen aan de app
+- [ ] Knop "Terug naar boven" op lange schermen
+- [ ] Meerdere verrichtingen selecteren en samen aanpassen (categorie, label, rekening)
+- [ ] Verrichtingen groeperen per week of per tegenpartij in plaats van per dag
+- [ ] Vaste kolom met het saldo na elke verrichting, als het afschrift dat vermeldt
+- [ ] Meldingen groeperen per soort (te betalen, nakijken, info), met per soort aan of uit
+- [ ] Grafieken aantikken om de verrichtingen erachter te zien
+- [ ] Instellingen opsplitsen: Rekeningen, Importeren, Meldingen, Uitzicht, Gegevens en back-up, Koppelingen
