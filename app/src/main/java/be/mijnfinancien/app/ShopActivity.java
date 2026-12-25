@@ -42,10 +42,18 @@ public class ShopActivity extends Activity {
     static volatile String script = "";
     static volatile String site = "delhaize";
     /* vaste lijst: het script draait alleen op deze sites */
-    private final boolean docs = "doccle".equals(site);
-    private final String domain = docs ? "doccle.be" : "delhaize.be";
-    private final String start = docs ? "https://secure.doccle.be" : "https://www.delhaize.be/nl";
-    private final Set<String> origins = new HashSet<>(Arrays.asList("https://" + domain, "https://*." + domain));
+    private final String here = site;
+    private final boolean acv = "acv".equals(here);
+    private final boolean docs = acv || "doccle".equals(here);
+    private final String[] domains = acv ? new String[]{"hetacv.be", "acv-csc.be", "acvcsc.be", "mijnacv.be"} : new String[]{docs ? "doccle.be" : "delhaize.be"};
+    private final String start = acv ? "https://www.hetacv.be/mijn-acv" : docs ? "https://secure.doccle.be" : "https://www.delhaize.be/nl";
+    private final Set<String> origins = origins(domains);
+
+    private static Set<String> origins(String[] d) {
+        Set<String> s = new HashSet<>();
+        for (String x : d) s.addAll(Arrays.asList("https://" + x, "https://*." + x));
+        return s;
+    }
     private static final int MAX = 24_000_000;
     /** Afbeeldingen van tickets gaan meteen door naar de app, zodat die al leest terwijl de rest nog binnenkomt. */
     static final java.util.concurrent.ConcurrentLinkedQueue<String> LIVE = new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -216,7 +224,7 @@ public class ShopActivity extends Activity {
                 empty++;
                 if (empty == 4) w.evaluateJavascript("window.__mfVang&&window.__mfVang.naar()", null);
                 else h.postDelayed(this::resume, 2500);
-            } else if ("leeg".equals(t) && busy && have.size() > 0) {
+            } else if ("leeg".equals(t) && busy && (have.size() > 0 || (docs && seen > 0))) {
                 finishOk();
             } else if ("leeg".equals(t) && busy) {
                 TicketService.stop(this);
@@ -248,7 +256,9 @@ public class ShopActivity extends Activity {
 
     private boolean own(java.net.URL u) {
         String host = u.getHost().toLowerCase(java.util.Locale.ROOT);
-        return "https".equals(u.getProtocol()) && (host.equals(domain) || host.endsWith("." + domain));
+        if (!"https".equals(u.getProtocol())) return false;
+        for (String d : domains) if (host.equals(d) || host.endsWith("." + d)) return true;
+        return false;
     }
 
     /** Downloads die de website als bestand aanbiedt: zelf ophalen, alleen van deze site en alleen pdf's. */
@@ -311,7 +321,7 @@ public class ShopActivity extends Activity {
         go.setEnabled(false);
         empty = 0;
         info.setText(docs ? "Documenten ophalen…" : "Tickets ophalen…");
-        TicketService.title = docs ? "Documenten van Doccle" : "Kassatickets van Delhaize";
+        TicketService.title = docs ? (acv ? "Documenten van Mijn ACV" : "Documenten van Doccle") : "Kassatickets van Delhaize";
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         TicketService.show(this, docs ? "Documenten ophalen…" : "Tickets ophalen…");
         wait20();
@@ -333,7 +343,7 @@ public class ShopActivity extends Activity {
         File f = file(this), tmp = new File(f.getPath() + ".tmp");
         try (FileOutputStream os = new FileOutputStream(tmp)) {
             /* stuk voor stuk wegschrijven: met afbeeldingen erbij kan dit groot zijn */
-            os.write(("{\"app\":\"mf-tickets\",\"site\":\"" + (docs ? "doccle" : "delhaize") + "\",\"v\":1,\"vol\":" + vol + ",\"R\":[").getBytes(StandardCharsets.UTF_8));
+            os.write(("{\"app\":\"mf-tickets\",\"site\":\"" + here + "\",\"v\":1,\"vol\":" + vol + ",\"R\":[").getBytes(StandardCharsets.UTF_8));
             for (int i = 0; i < got.length(); i++) {
                 if (i > 0) os.write(',');
                 os.write(got.getJSONObject(i).toString().getBytes(StandardCharsets.UTF_8));

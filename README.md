@@ -37,7 +37,7 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
 - **Kassatickets van Delhaize** – meld je in de app aan op delhaize.be, open Mijn tickets en tik op
   Ophalen: de app klapt de maanden open, opent de tickets zelf en leest de antwoorden van de website mee. Op de computer kan het
   met een script in de console of een HAR-bestand. Dit is geen officiële koppeling: past Delhaize de site aan, dan kan het stoppen.
-- **Documenten uit Doccle** – meld je in de app aan bij Doccle, open één document en tik op Ophalen. De app neemt de pdf over,
+- **Documenten uit Doccle en Mijn ACV** – meld je in de app aan op de site, open één document en tik op Ophalen. De app neemt de pdf over,
   probeert ook de andere documenten uit de lijst en leest ze in zoals je andere documenten. Geen officiële koppeling.
 - **Budget** – per categorie, met potjes die overschot of tekort meenemen, en een
   maand die op je loondag kan beginnen.

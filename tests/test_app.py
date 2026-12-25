@@ -1353,6 +1353,21 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('doccle: ingelezen en niet dubbel', r['a'][:2] == [2, 0] and r['b'] == [0, 2] and r['ids'] == ['doc-00001', 'doc-00002'] and r['h'] == '#archief', str(r))
     print('   doccle:', str(r)[:500])
     pc_.close()
+    # mijn acv: gewone links naar pdf's in een tabel
+    pa = b.new_page(); ga = []
+    def acv(r):
+        u = r.request.url
+        if '/download/' in u:
+            ga.append(u.split('/')[-1]); return r.fulfill(body=open(os.path.join(FX, ['factuur-test.pdf', 'online-factuur-test.pdf'][int(u[-1]) % 2]), 'rb').read(), content_type='application/pdf')
+        return r.fulfill(body='<table><tr><td>Fiche 2025</td><td><a href="/mijn-acv/download/1001">pdf</a></td></tr><tr><td>Fiche 2024</td><td><a href="/mijn-acv/download/1002">pdf</a></td></tr></table><a href="/mijn-acv/verwijder/1002">weg</a><a href="/mijn-acv/download/1002?actie=wis">x</a>', content_type='text/html')
+    pa.route('https://*.hetacv.be/**', acv); pa.route('https://*.acv-csc.be/**', acv)
+    pa.add_init_script("window.__L=[];window.mfVang={postMessage:s=>window.__L.push(JSON.parse(s))}"); pa.add_init_script(pq2.evaluate("window.__mf.x41Script('acv')"))
+    pa.goto('https://auth2.acv-csc.be/Login'); check('acv: niet op de aanmeldpagina', pa.evaluate('!window.__mfVang'))
+    pa.goto('https://www.hetacv.be/mijn-acv'); pa.evaluate("(async()=>{window.__mfVang.url('https://www.hetacv.be/mijn-acv/download/1001');await window.__mfVang.klaar()})()")
+    LA = pa.evaluate('window.__L'); pa.close()
+    check('acv: andere pdf uit de tabel, geen andere links', ga == ['1002'] and [x['m']['n'] for x in LA if x['t'] == 'pdf'] == ['Fiche 2024 pdf'] and LA[-1]['t'] == 'klaar', str(ga) + str([x.get('m') for x in LA]))
+    r = pq2.evaluate("""async R=>{const M=window.__mf,S=M.S;S.cfg.docH=[];const a=await M.x41Verwerk({app:'mf-tickets',site:'acv',R});return[a.n,a.msg,S.cfg.docIds.slice(-1)[0],M.x41Script('acv').endsWith('(["https://www.hetacv.be/mijn-acv/download/1002"]);'),M.x41Script().includes('hetacv.be/mijn-acv/download')]}""", LA)
+    check('acv: ingelezen en onthouden', r == [1, '1 document uit Mijn ACV ingelezen.', 'acv:https://www.hetacv.be/mijn-acv/download/1002', True, False], str(r))
     # andere vormen: HAR, centen, ticket als tekst, per afdeling, lijst zonder artikelen
     har = {'log': {'entries': [{'request': {'url': 'https://api.delhaize.be/x/tickets/9?k=1', 'cookies': [{'name': 'sessie', 'value': 'GEHEIM'}]}, 'response': {'content': {'mimeType': 'application/json', 'text': json.dumps({'ticketNumber': '900001', 'date': '03/11/2026', 'totalInCents': 450, 'departments': [{'name': 'Zuivel', 'products': [{'productName': 'Yoghurt', 'priceInCents': 250}]}, {'name': 'Bakkerij', 'products': [{'productName': 'Pistolet', 'priceInCents': 200}]}]})}}}]}}
     vorm = {'har': har,

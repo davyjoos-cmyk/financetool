@@ -1010,7 +1010,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void shopOpenSite(String site, String script) {
-            if (!"doccle".equals(site)) return;
+            if (!"doccle".equals(site) && !"acv".equals(site)) return;
             runOnUiThread(() -> {
                 ShopActivity.script = script;
                 ShopActivity.site = site;
@@ -1040,6 +1040,7 @@ public class MainActivity extends Activity {
                 android.webkit.CookieManager.getInstance().removeAllCookies(null);
                 android.webkit.WebStorage.getInstance().deleteOrigin("https://www.delhaize.be");
                 android.webkit.WebStorage.getInstance().deleteOrigin("https://secure.doccle.be");
+                android.webkit.WebStorage.getInstance().deleteOrigin("https://www.hetacv.be");
             });
         }
 
