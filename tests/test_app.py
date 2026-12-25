@@ -984,6 +984,27 @@ with sync_playwright() as p:
     tl = pt.evaluate("(()=>{const m=window.__mf,S=m.S;const t=S.tx.find(x=>x.id==='tl1');const C=m.x21Cands(t);return S.cfg.tlInfo&&S.cfg.tlInfo.n===2&&C.length===1&&C[0].p==='ChIJtest1'&&C[0].q==='tijd'&&m.x21Time(t)===996})()")
     check('Google Maps-tijdlijn inlezen en bezoek bij betaling vinden', tl is True, str(tl))
     pt.close()
+    r25 = pz.evaluate("""(()=>{const m=window.__mf,S=m.S,r={};
+      const H=m.x22Hol(2026);r.hol=H['2026-04-06']==='Paasmaandag'&&H['2026-05-14']==='O.L.H. Hemelvaart'&&H['2026-05-25']==='Pinkstermaandag';
+      r.bank=m.x22BankClosed('2026-04-03')&&m.x22BankClosed('2026-12-26')&&!m.x22BankClosed('2026-12-23')&&m.x22PrevWork('2026-12-26')==='2026-12-24';
+      const z=m.x22Zip([{name:'a.txt',data:'hallo'}]);r.zip=z.size===22+30+5+5+46+5&&m.x22Crc(new TextEncoder().encode('hallo'))===0xb97231d1;
+      r.btc=Math.abs(m.x22BtcProj(2,50000,1,0).inv-730)<0.01&&Math.abs(m.x22BtcProj(2,50000,1,0).val-730)<0.5;
+      S.cfg.pbSt='gehuwd';S.cfg.pbPi=0;const q=m.x22Quot(40000);r.quot=q.shift===12000&&q.mine===28000;S.cfg.pbSt='alleen';
+      r.nk=m.x22NKind('late1')==='betalen'&&m.x22NKind('odd9')==='nakijken'&&m.x22NKind('fast2026')==='info';
+      r.trk=/bpost/.test(m.x22TrackUrl('323299901234567890'))&&/postnl/.test(m.x22TrackUrl('3SABCD1234567'));
+      S.tx.push({id:'pc1',d:'2026-12-01',a:-3,n:'Colruyt',it:[{n:'Melk halfvol 1L',a:1.2},{n:'2× Choco pasta',a:5}]},{id:'pc2',d:'2026-12-05',a:-3,n:'Delhaize',it:[{n:'Melk halfvol 1L',a:1.5}]});
+      r.pcmp=m.x22PriceCmp().some(x=>/melk halfvol/.test(x.n)&&x.S[0].s==='Colruyt');
+      r.ai=/Vraag: test/.test(m.x22AiPrompt('test',3));
+      return r})()""")
+    check('ronde 25: feestdagen, bankdagen, zip, bitcoin, huwelijksquotiënt, meldingen, pakjes, prijzen, AI', all(r25.values()), str(r25))
+    for v in ['belasting','loon','vermogen','beleggingen','planner','abonnementen','bonnetjes','inzichten','instellingen','verrichtingen']:
+        pz.evaluate(f"location.hash='{v}'"); pz.wait_for_timeout(350)
+    ok25 = pz.evaluate("['x22T','x22S'].every(id=>document.getElementById(id))&&!!document.getElementById('x22Grp')")
+    check('ronde 25: kaartjes en lijstknoppen zichtbaar', ok25 is True, str(ok25))
+    ag = pz.evaluate("""(async()=>{const m=window.__mf,S=m.S;const ics='BEGIN:VCALENDAR\\nBEGIN:VEVENT\\nSUMMARY:Etentje met vrienden\\nLOCATION:Restaurant Test\\, Aalst\\nDTSTART:20261121T190000\\nDTEND:20261121T220000\\nEND:VEVENT\\nEND:VCALENDAR';const L=m.x23Ics(ics);await m.x23Save(L);S.tx.push({id:'ag1',d:'2026-11-21',a:-86,n:'4871 04XX XXXX AALST',x:{Uur:'21:15'}});const E=m.x23For(S.tx.find(t=>t.id==='ag1'));return L.length===1&&L[0].l==='Restaurant Test, Aalst'&&E.length===1&&E[0].q==='tijd'})()""")
+    check('agenda (.ics) als bron bij een betaling', ag is True, str(ag))
+    ks = pz.evaluate("""(()=>{const m=window.__mf;const seq=[['A',2.99],['B',2.05],['B2',2.05],['Item -10%',0.32],['C',3.0],['VOORDEEL',1.38],['TOTAAL',8.04],['PROMO',1.38],['KORTING',0.32],['TOTAAL',6.34]].map(([n,a])=>({naam:n,bedrag:a,raw:String(a).replace('.',',')}));const r=m.x24Struct(seq,0);return r.ok&&r.tot===6.34&&r.items.length===5||JSON.stringify(r)})()""")
+    check('kassabon met tussentotaal, promo en dubbel gelezen regel', ks is True, str(ks))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()

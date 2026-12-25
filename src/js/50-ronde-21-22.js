@@ -9,7 +9,7 @@ const x2Card=(t,b)=>`<div class="card">${t?`<h3>${t}</h3>`:''}${b}</div>`;
 const x2Bar=(v,mx,c)=>`<span class="bar" style="display:inline-block;width:100%;height:8px;border-radius:4px;background:var(--bg2);overflow:hidden;vertical-align:middle"><i style="display:block;height:100%;width:${Math.max(2,Math.min(100,mx?v/mx*100:0))}%;background:${c||'var(--sky)'}"></i></span>`;
 const x2Row=(a,b,c)=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto"><span>${a}${c?`<br><small class="mut">${c}</small>`:''}</span><span class="num" style="font-size:14px">${b}</span></div>`;
 const x2Spend=(from,to,pred)=>sum(xSp(from,to).filter(pred),x=>x.a);
-const x2Notify=(k,t,b)=>{try{if(!S.demo)x6Log(k,t,b)}catch(e){}try{if(!APKB||!S.cfg.nt||S.demo)return;S.cfg.ntD=S.cfg.ntD||{};if(S.cfg.ntD[k])return;S.cfg.ntD[k]=1;mark('cfg');window.Android.notifyNow(hid(k),t,b)}catch(e){}};
+const x2Notify=(k,t,b)=>{if(typeof x22NAllowed==='function'&&!x22NAllowed(k))return;try{if(!S.demo)x6Log(k,t,b)}catch(e){}try{if(!APKB||!S.cfg.nt||S.demo)return;S.cfg.ntD=S.cfg.ntD||{};if(S.cfg.ntD[k])return;S.cfg.ntD[k]=1;mark('cfg');window.Android.notifyNow(hid(k),t,b)}catch(e){}};
 const x2Mo=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('nl-BE',{month:'long',year:'numeric'});
 
 /* --- winkels, Payconiq, smartwatch, filialen --- */

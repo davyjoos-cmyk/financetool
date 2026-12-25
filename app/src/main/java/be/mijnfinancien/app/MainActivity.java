@@ -335,6 +335,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == 7) js("cal", (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) ? "1" : "0");
         if (req == 5) js("notif", res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED ? "1" : "0");
     }
 
@@ -827,6 +828,39 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/timeline")).setPackage("com.google.android.apps.maps")); }
                 catch (Exception e) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/timeline"))); } catch (Exception e2) { toast("Google Maps niet gevonden"); } }
             });
+        }
+
+        @JavascriptInterface
+        public boolean calAllowed() {
+            return android.os.Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void askCal() {
+            runOnUiThread(() -> { if (android.os.Build.VERSION.SDK_INT >= 23) requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, 7); });
+        }
+
+        @JavascriptInterface
+        public String calEvents(String fromMs, String toMs) {
+            org.json.JSONArray out = new org.json.JSONArray();
+            if (!calAllowed()) return out.toString();
+            try {
+                android.net.Uri.Builder b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
+                android.content.ContentUris.appendId(b, Long.parseLong(fromMs));
+                android.content.ContentUris.appendId(b, Long.parseLong(toMs));
+                String[] cols = {android.provider.CalendarContract.Instances.TITLE, android.provider.CalendarContract.Instances.EVENT_LOCATION, android.provider.CalendarContract.Instances.BEGIN, android.provider.CalendarContract.Instances.END, android.provider.CalendarContract.Instances.ALL_DAY};
+                try (android.database.Cursor c = getContentResolver().query(b.build(), cols, null, null, android.provider.CalendarContract.Instances.BEGIN + " ASC")) {
+                    int n = 0;
+                    while (c != null && c.moveToNext() && n < 5000) {
+                        org.json.JSONObject o = new org.json.JSONObject();
+                        o.put("t", c.getString(0) == null ? "" : c.getString(0));
+                        o.put("l", c.getString(1) == null ? "" : c.getString(1));
+                        o.put("s", c.getLong(2)); o.put("e", c.getLong(3)); o.put("a", c.getInt(4));
+                        out.put(o); n++;
+                    }
+                }
+            } catch (Exception ignored) { }
+            return out.toString();
         }
 
         @JavascriptInterface

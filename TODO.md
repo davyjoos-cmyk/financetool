@@ -312,48 +312,48 @@ Gepland voor Mijn financiën:
 - [x] Dagkoersen van beleggingen en crypto bewaren voor vermogen op vroegere dagen
 
 ## Ronde 25 december: externe bronnen
-- [ ] Koersen van ETF's en aandelen automatisch bijwerken via een gratis koersbron
-- [ ] Officiële ECB-wisselkoersen voor betalingen in vreemde munt
-- [ ] Inflatiecijfers van Statbel automatisch ophalen
-- [ ] Tegenpartijen herkennen via de Kruispuntbank van Ondernemingen (naam, activiteit, adres)
-- [ ] Snelkoppelingen naar MyMinfin, Mypension en het ziekenfonds, met herinnering voor de aangifteperiode
-- [ ] Pakjes van bestellingen volgen (bpost, PostNL), gekoppeld aan het bonnetje
-- [ ] Betaalmeldingen (Payconiq, Bancontact, Revolut) koppelen aan de Google Maps-tijdlijn
-- [ ] Prijzen van vaste abonnementen vergelijken met aanbiedingen
-- [ ] Bonnetjes en aankopen laten nakijken door een AI met een vraag in gewone taal
+- [x] Koersen van ETF's en aandelen automatisch bijwerken via een gratis koersbron
+- [x] Officiële ECB-wisselkoersen voor betalingen in vreemde munt
+- [x] Inflatiecijfers van Statbel automatisch ophalen
+- [x] Tegenpartijen herkennen via de Kruispuntbank van Ondernemingen (naam, activiteit, adres)
+- [x] Snelkoppelingen naar MyMinfin, Mypension en het ziekenfonds, met herinnering voor de aangifteperiode
+- [x] Pakjes van bestellingen volgen (bpost, PostNL), gekoppeld aan het bonnetje
+- [x] Betaalmeldingen (Payconiq, Bancontact, Revolut) koppelen aan de Google Maps-tijdlijn
+- [x] Prijzen van vaste abonnementen vergelijken met aanbiedingen
+- [x] Bonnetjes en aankopen laten nakijken door een AI met een vraag in gewone taal
 
 ## Ronde 25 december (2)
-- [ ] Echt uurloon: netto per gewerkt uur uit de uren op de loonbrieven
-- [ ] Jaaroverzicht van de kosten voor de dochter: school, kleding, hobby's, zakgeld
-- [ ] Rebalanceringsvoorstel: wat kopen om terug op de gewenste verdeling te komen
-- [ ] Effect van de dagelijkse € 2 aan bitcoin over 1, 5 en 10 jaar bij verschillende koersen
-- [ ] Jaarmap: alle documenten, fiches, attesten en aanslagbiljet per jaar, als zip te downloaden
-- [ ] Checklist bij veranderingen: nieuwe job, verhuis, nieuwe bank
+- [x] Echt uurloon: netto per gewerkt uur uit de uren op de loonbrieven
+- [x] Jaaroverzicht van de kosten voor de dochter: school, kleding, hobby's, zakgeld
+- [x] Rebalanceringsvoorstel: wat kopen om terug op de gewenste verdeling te komen
+- [x] Effect van de dagelijkse € 2 aan bitcoin over 1, 5 en 10 jaar bij verschillende koersen
+- [x] Jaarmap: alle documenten, fiches, attesten en aanslagbiljet per jaar, als zip te downloaden
+- [x] Checklist bij veranderingen: nieuwe job, verhuis, nieuwe bank
 
 ## Ronde 25 december (3): extern opzoeken
-- [ ] Fiscale cijfers per jaar ophalen (belastingschijven, belastingvrije som, maxima pensioensparen)
-- [ ] Tarief gemeentebelasting van de eigen gemeente ophalen in plaats van standaard 7%
-- [ ] Verwachte loonindexering in het paritair comité (111) tonen
-- [ ] Beste spaarrente opzoeken, met melding als de eigen spaarrekening ver onder het gemiddelde zit
-- [ ] Per ETF lopende kosten, samenstelling en beurstaks opzoeken via de ISIN
-- [ ] Belgische feestdagen en bankholidays om te voorspellen wanneer loon of overschrijvingen binnenkomen
-- [ ] Melding bij aangekondigde prijsstijgingen van provider of energieleverancier
-- [ ] Prijzen van artikelen op bonnetjes vergelijken tussen supermarkten
+- [x] Fiscale cijfers per jaar ophalen (belastingschijven, belastingvrije som, maxima pensioensparen)
+- [x] Tarief gemeentebelasting van de eigen gemeente ophalen in plaats van standaard 7%
+- [x] Verwachte loonindexering in het paritair comité (111) tonen
+- [x] Beste spaarrente opzoeken, met melding als de eigen spaarrekening ver onder het gemiddelde zit
+- [x] Per ETF lopende kosten, samenstelling en beurstaks opzoeken via de ISIN
+- [x] Belgische feestdagen en bankholidays om te voorspellen wanneer loon of overschrijvingen binnenkomen
+- [x] Melding bij aangekondigde prijsstijgingen van provider of energieleverancier
+- [x] Prijzen van artikelen op bonnetjes vergelijken tussen supermarkten
 
 ## Ronde 25 december (4): aanpassingen aan de app
-- [ ] Knop "Terug naar boven" op lange schermen
-- [ ] Meerdere verrichtingen selecteren en samen aanpassen (categorie, label, rekening)
-- [ ] Verrichtingen groeperen per week of per tegenpartij in plaats van per dag
-- [ ] Vaste kolom met het saldo na elke verrichting, als het afschrift dat vermeldt
-- [ ] Meldingen groeperen per soort (te betalen, nakijken, info), met per soort aan of uit
-- [ ] Grafieken aantikken om de verrichtingen erachter te zien
-- [ ] Instellingen opsplitsen: Rekeningen, Importeren, Meldingen, Uitzicht, Gegevens en back-up, Koppelingen
+- [x] Knop "Terug naar boven" op lange schermen
+- [x] Meerdere verrichtingen selecteren en samen aanpassen (categorie, label, rekening)
+- [x] Verrichtingen groeperen per week of per tegenpartij in plaats van per dag
+- [x] Vaste kolom met het saldo na elke verrichting, als het afschrift dat vermeldt
+- [x] Meldingen groeperen per soort (te betalen, nakijken, info), met per soort aan of uit
+- [x] Grafieken aantikken om de verrichtingen erachter te zien
+- [x] Instellingen opsplitsen: Rekeningen, Importeren, Meldingen, Uitzicht, Gegevens en back-up, Koppelingen
 
 ## Ronde 25 december (5): instellingen en controle
-- [ ] Instelling: dag waarop de maand begint, per rekening (bv. de dag van het loon)
-- [ ] Instelling: hoe streng dubbels gezocht worden (alleen exact of ook gelijkaardige naam)
-- [ ] Instelling: standaardrekening bij een import zonder rekeningnummer
-- [ ] Instelling: automatisch importeren zonder voorbeeld als alles herkend is, of altijd eerst tonen
-- [ ] Instelling: burgerlijke staat en kinderen ten laste voor de belastingschatting
-- [ ] Instelling: eindejaarspremie en vakantiegeld meetellen in het maandbudget of apart
-- [ ] Controle bij een mislukte import van een uittreksel: duidelijke foutmelding, en de header mag niet verdwijnen
+- [x] Instelling: dag waarop de maand begint, per rekening (bv. de dag van het loon)
+- [x] Instelling: hoe streng dubbels gezocht worden (alleen exact of ook gelijkaardige naam)
+- [x] Instelling: standaardrekening bij een import zonder rekeningnummer
+- [x] Instelling: automatisch importeren zonder voorbeeld als alles herkend is, of altijd eerst tonen
+- [x] Instelling: burgerlijke staat en kinderen ten laste voor de belastingschatting
+- [x] Instelling: eindejaarspremie en vakantiegeld meetellen in het maandbudget of apart
+- [x] Controle bij een mislukte import van een uittreksel: duidelijke foutmelding, en de header mag niet verdwijnen

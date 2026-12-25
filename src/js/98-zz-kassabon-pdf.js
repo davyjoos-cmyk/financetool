@@ -14,7 +14,7 @@ function x17Fix(j,T){j=j||{};const low=String(T||'').toLowerCase();const ch=X17S
 function x17Done(res,j,how){const tot=f2(Math.abs(+num(String(j.totaal))||0));const msg=res==='new'?`🧾 Kassabon van ${j.winkel||'een winkel'} (${tot}) toegevoegd als nieuwe uitgave met ${(j.artikelen||j.items||[]).length||'de'} artikelen.`:res==='link'?`🧾 Kassabon van ${j.winkel||'een winkel'} (${tot}) gekoppeld aan de betaling die er al stond.`:res==='dup'?`Deze kassabon van ${j.winkel||'een winkel'} (${tot}) staat er al.`:'Op deze kassabon vond ik geen totaal.';$('impMsg').textContent=msg+(how?' '+how:'');try{renderAll()}catch(e){}toast(msg)}
 {const _op=onPdf;onPdf=async function(file){let lines=null;try{lines=await pdfLines(await file.arrayBuffer())}catch(e){return _op.apply(this,arguments)}
  const real=lines.filter(l=>l!=='<<pagina>>');
- if(real.length<3){$('impMsg').textContent='Gescande pdf: de kassabon wordt op je toestel gelezen…';try{const r=await x17Scan(file);if(r)return}catch(e){}return _op.apply(this,arguments)}
+ if(real.length===0){$('impMsg').textContent='Gescande pdf: de kassabon wordt op je toestel gelezen…';try{const r=await x17Scan(file);if(r)return}catch(e){}return _op.apply(this,arguments)}
  const T=x17Txt(lines);if(x17IsBon(T)&&!isPayslip(lines)){let j=null;try{j=parseReceiptText(T)}catch(e){}j=x17Fix(j,T);if(+num(String(j.totaal||''))>0){const res=rcSave(j);x17Done(res,j);return}}
  const r=await _op.apply(this,arguments);try{if(/^PDF lezen/.test($('impMsg').textContent))$('impMsg').textContent='Document herkend en verwerkt (zie de melding onderaan).'}catch(e){}return r}}
 const X17MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,mei:5,mrt:3,okt:10};
