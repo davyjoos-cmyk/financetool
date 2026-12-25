@@ -1367,6 +1367,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('delhaize: kaartje past op het scherm', pq2.evaluate("(()=>{const e=document.getElementById('x40B');return !!e&&/Kassatickets van Delhaize/.test(e.textContent)&&document.documentElement.scrollWidth<=innerWidth})()"))
     if os.environ.get('SHOT'):
         pq2.evaluate("window.MF_APK=true;window.Android={shopOpen(){},shopTake(){return ''}};location.hash='overzicht'"); pq2.wait_for_timeout(200); pq2.evaluate("location.hash='bonnetjes'"); pq2.wait_for_timeout(400); pq2.locator('#x40B').screenshot(path=os.environ['SHOT'])
+    # kaartje: uitgaven zonder artikelen per winkel
+    r = pq2.evaluate("""async()=>{const M=window.__mf,S=M.S,bak=S.tx,d=new Date();d.setDate(d.getDate()-20);const ds=d.toISOString().slice(0,10);S.tx=[{id:'z1',d:ds,a:-60,n:'COLRUYT EREMBODEGEM',c:'bood'},{id:'z2',d:ds,a:-40,n:'Colruyt Aalst',c:'bood'},{id:'z3',d:ds,a:-100,n:'Colruyt Aalst',c:'bood',it:[{n:'Kaas',a:100}]},{id:'z4',d:ds,a:-55,n:'Temu',c:'ov'},{id:'z5',d:ds,a:-850,n:'Huur Janssens',c:'woon'},{id:'z6',d:ds,a:-500,n:'Naar sparen',c:'tr'},{id:'z7',d:ds,a:-75,n:'Jan Peeters',c:'ov',x:{Tegenrekening:'BE00'}}];M.mark('tx');const L=M.x42Data().map(o=>[o.n,o.zonder,o.zv,o.a]);location.hash='overzicht';await new Promise(r=>setTimeout(r,200));location.hash='bonnetjes';await new Promise(r=>setTimeout(r,400));const e=document.getElementById('x42B');const out={L,t:e.innerText,w:document.documentElement.scrollWidth<=innerWidth};return out}""")
+    check('kaartje uitgaven zonder artikelen', r['L'] == [['Colruyt', 100, 2, 200], ['Temu', 55, 1, 55]] and '50% wel gekend' in r['t'] and r['w'], str(r))
+    if os.environ.get('SHOT'): pq2.locator('#x42B').screenshot(path=os.environ['SHOT'])
     check('geen js-fouten (delhaize)', not errs_d, '; '.join(errs_d)[:300])
     pq2.close(); pd_.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
