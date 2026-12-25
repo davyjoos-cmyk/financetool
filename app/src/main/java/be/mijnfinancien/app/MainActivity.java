@@ -811,6 +811,25 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openTimelineSettings() {
+            runOnUiThread(() -> {
+                String[] acts = {"com.google.android.gms.location.settings.TIMELINE", "com.google.android.gms.location.settings.LOCATION_HISTORY"};
+                for (String a : acts) {
+                    try { Intent i = new Intent(a).setPackage("com.google.android.gms"); if (i.resolveActivity(getPackageManager()) != null) { startActivity(i); return; } } catch (Exception ignored) { }
+                }
+                try { startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)); } catch (Exception e) { toast("Kan de locatie-instellingen niet openen"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void openMapsTimeline() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/timeline")).setPackage("com.google.android.apps.maps")); }
+                catch (Exception e) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/timeline"))); } catch (Exception e2) { toast("Google Maps niet gevonden"); } }
+            });
+        }
+
+        @JavascriptInterface
         public boolean bakHas() { return !getSharedPreferences("bak", MODE_PRIVATE).getString("uri", "").isEmpty(); }
 
         @JavascriptInterface
