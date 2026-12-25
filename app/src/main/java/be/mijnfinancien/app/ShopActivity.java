@@ -47,6 +47,15 @@ public class ShopActivity extends Activity {
     private final String start = docs ? "https://secure.doccle.be" : "https://www.delhaize.be/nl";
     private final Set<String> origins = new HashSet<>(Arrays.asList("https://" + domain, "https://*." + domain));
     private static final int MAX = 24_000_000;
+    /** Afbeeldingen van tickets gaan meteen door naar de app, zodat die al leest terwijl de rest nog binnenkomt. */
+    static final java.util.concurrent.ConcurrentLinkedQueue<String> LIVE = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    static String takeLive(int max) {
+        StringBuilder b = new StringBuilder("[");
+        int n = 0, len = 0;
+        String x;
+        while (n < max && len < 8_000_000 && (x = LIVE.poll()) != null) { if (n++ > 0) b.append(','); b.append(x); len += x.length(); }
+        return n == 0 ? "" : b.append(']').toString();
+    }
 
     private final JSONArray got = new JSONArray();
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -189,6 +198,7 @@ public class ShopActivity extends Activity {
                 }
                 size += data.length();
                 got.put(o);
+                if (!docs && "img".equals(t) && busy) { LIVE.add(data); MainActivity.shopLive(); }
                 JSONObject m = o.optJSONObject("m");
                 if (m != null && m.optInt("r") == 1) have.add(m.optString("d") + "|" + String.format(java.util.Locale.ROOT, "%.2f", m.optDouble("t")));
                 if (o.optInt("z") == 1) {

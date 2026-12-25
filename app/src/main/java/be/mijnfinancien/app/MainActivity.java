@@ -64,6 +64,12 @@ public class MainActivity extends Activity {
     private static java.lang.ref.WeakReference<MainActivity> self = new java.lang.ref.WeakReference<>(null);
 
     /** Tickets zijn opgehaald: meteen beginnen lezen, ook als de app op de achtergrond staat. */
+    static void shopLive() {
+        MainActivity a = self.get();
+        if (a == null || a.web == null || a.isDestroyed()) return;
+        a.runOnUiThread(() -> { if (a.web != null) a.web.evaluateJavascript("window.__shopLive&&window.__shopLive()", null); });
+    }
+
     static void shopReady() {
         MainActivity a = self.get();
         if (a == null || a.web == null || a.isDestroyed()) return;
@@ -1014,6 +1020,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String shopTake() { return ShopActivity.take(MainActivity.this); }
+
+        @JavascriptInterface
+        public String shopTakeLive() { return ShopActivity.takeLive(5); }
 
         @JavascriptInterface
         public void shopDone() { ShopActivity.done(MainActivity.this); }

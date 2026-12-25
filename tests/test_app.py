@@ -1231,6 +1231,13 @@ with sync_playwright() as p:
     check('onbekend document: Claude leest het en de app bewaart het bij Documenten', ad['ok'] and ad['fis']=='1361' and ad['inv'], str(ad))
     pq.evaluate("location.hash='archief'"); pq.wait_for_timeout(300)
     check('kaartje Andere documenten', pq.evaluate("!!document.getElementById('x38A')&&/Testattest/.test(document.getElementById('x38A').textContent)"))
+    # kassatickets: lezen terwijl de volgende binnenkomen
+    lv = pq.evaluate("""async()=>{const img=i=>({t:'img',u:'/x',op:'',b:'data:image/png;base64,'+btoa('ticket'+i),m:{d:'2026-12-0'+i,t:i,r:1}});const Q=[[img(1),img(2)],[img(3)]];let full=null;
+      Object.assign(window.Android,{shopTakeLive:()=>{const b=Q.shift();return b?JSON.stringify(b):''},shopTake:()=>full?JSON.stringify(full):'',shopDone(){},shopBusy(){}});
+      window.__shopLive();await new Promise(z=>setTimeout(z,200));window.__shopLive();for(let i=0;i<80&&window.__mf.x41Seen.size<3;i++)await new Promise(z=>setTimeout(z,250));
+      const seen=window.__mf.x41Seen.size;full={app:'mf-tickets',site:'delhaize',v:1,R:[img(1),img(2),img(3),img(4)]};await window.__shop();for(let i=0;i<120&&window.__mf.x41Seen.size;i++)await new Promise(z=>setTimeout(z,250));
+      return {seen,left:window.__mf.x41Seen.size}}""")
+    check('kassatickets worden al gelezen terwijl de volgende binnenkomen, zonder dubbel tellen', lv=={'seen':3,'left':0}, str(lv))
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
     pq.close()
     pz.close()
