@@ -3,6 +3,7 @@ package be.mijnfinancien.app;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -49,17 +50,32 @@ public class ShopActivity extends Activity {
     private int size = 0;
     private int seen = 0;
     private boolean vol = false;
+    private boolean dead = false;
+    private boolean ok = false;
+    private int empty = 0;
+    private final java.util.LinkedHashSet<String> have = new java.util.LinkedHashSet<>();
     private boolean busy = false;
     private WebView w;
     private TextView info;
     private Button go;
 
-    private static File file(Context c) { return new File(c.getCacheDir(), "tickets.json"); }
+    private static File file(Context c) { return new File(c.getNoBackupFilesDir(), "tickets.json"); }
 
-    /** Geeft de opgevangen antwoorden één keer door en wist ze. */
+    private static SharedPreferences tries(Context c) { return c.getSharedPreferences("tickets", MODE_PRIVATE); }
+
+    static void done(Context c) {
+        file(c).delete();
+        tries(c).edit().clear().apply();
+    }
+
+    /** Geeft de opgevangen antwoorden door. Ze blijven staan tot done(), zodat het lezen na een herstart verder kan. */
     static String take(Context c) {
         File f = file(c);
         if (!f.isFile()) return "";
+        /* nooit eindeloos opnieuw proberen als het lezen telkens misloopt */
+        int n = tries(c).getInt("n", 0);
+        if (n >= 6) { done(c); return ""; }
+        tries(c).edit().putInt("n", n + 1).commit();
         try (InputStream in = new FileInputStream(f)) {
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] b = new byte[65536];
@@ -68,8 +84,6 @@ public class ShopActivity extends Activity {
             return bo.toString("UTF-8");
         } catch (Exception e) {
             return "";
-        } finally {
-            f.delete();
         }
     }
 
@@ -116,7 +130,13 @@ public class ShopActivity extends Activity {
         root.addView(bar);
         root.addView(info);
 
-        w = new WebView(this);
+        /* de pagina denkt dat ze zichtbaar blijft, anders vertraagt Android haar zodra je naar een andere app gaat */
+        w = new WebView(this) {
+            @Override
+            protected void onWindowVisibilityChanged(int visibility) {
+                super.onWindowVisibilityChanged(busy ? android.view.View.VISIBLE : visibility);
+            }
+        };
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -126,6 +146,19 @@ public class ShopActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 return !"https".equals(req.getUrl().getScheme());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (busy) h.postDelayed(ShopActivity.this::resume, 2500);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                /* Android stopte de pagina: wat al opgehaald is, toch lezen */
+                dead = true;
+                if (busy && got.length() > 0) finishOk(); else finish();
+                return true;
             }
         });
         WebViewCompat.addWebMessageListener(w, "mfVang", ORIGINS, (view, msg, origin, main, reply) -> message(msg.getData(), origin));
@@ -149,15 +182,27 @@ public class ShopActivity extends Activity {
                 }
                 size += data.length();
                 got.put(o);
+                JSONObject m = o.optJSONObject("m");
+                if (m != null && m.optInt("r") == 1) have.add(m.optString("d") + "|" + String.format(java.util.Locale.ROOT, "%.2f", m.optDouble("t")));
                 if (o.optInt("z") == 1) {
                     seen++;
                     if (!busy) info.setText("Zie je je lijst met tickets? Tik dan op Ophalen");
                 }
             } else if ("p".equals(t)) {
-                info.setText("Ticket " + o.optInt("n") + " van " + o.optInt("m") + " ophalen…");
+                String s = "Ticket " + o.optInt("n") + " van " + o.optInt("m") + " ophalen…";
+                info.setText(s);
+                if (busy) TicketService.show(this, s);
             } else if ("s".equals(t)) {
                 info.setText(o.optString("v"));
+            } else if ("leeg".equals(t) && busy && got.length() > 0 && have.size() > 0 && empty < 8) {
+                /* de pagina werd herladen: even wachten op de lijst, en zo nodig terug naar Mijn tickets */
+                empty++;
+                if (empty == 4) w.evaluateJavascript("window.__mfVang&&window.__mfVang.naar()", null);
+                else h.postDelayed(this::resume, 2500);
+            } else if ("leeg".equals(t) && busy && have.size() > 0) {
+                finishOk();
             } else if ("leeg".equals(t) && busy) {
+                TicketService.stop(this);
                 busy = false;
                 h.removeCallbacks(stil);
                 go.setEnabled(true);
@@ -168,21 +213,41 @@ public class ShopActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
-    private void wait20() { h.removeCallbacks(stil); h.postDelayed(stil, 20000); }
+    private void wait20() { h.removeCallbacks(stil); h.postDelayed(stil, 60000); }
+
+    /** Na het herladen van de pagina verdergaan, zonder de tickets die er al zijn. */
+    private void resume() {
+        if (!busy || isFinishing() || dead) return;
+        wait20();
+        w.evaluateJavascript("(function(){var v=window.__mfVang;if(!v||v.bezig())return 0;v.ken(" + new JSONArray(have) + ");v.klaar();return 1})()", null);
+    }
 
     private void collect() {
         if (busy) return;
         busy = true;
         go.setEnabled(false);
+        empty = 0;
         info.setText("Tickets ophalen…");
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        TicketService.show(this, "Tickets ophalen…");
         wait20();
         w.evaluateJavascript("(function(){if(!window.__mfVang)return 0;window.__mfVang.klaar();return 1})()", r -> { if (!"1".equals(r)) finishOk(); });
     }
 
     private void finishOk() {
         h.removeCallbacks(stil);
-        if (isFinishing()) return;
-        try (FileOutputStream os = new FileOutputStream(file(this))) {
+        if (isFinishing() || ok) return;
+        if (save()) {
+            ok = true;
+            setResult(RESULT_OK);
+            MainActivity.shopReady();
+        } else Toast.makeText(this, "Bewaren lukte niet", Toast.LENGTH_LONG).show();
+        finish();
+    }
+
+    private boolean save() {
+        File f = file(this), tmp = new File(f.getPath() + ".tmp");
+        try (FileOutputStream os = new FileOutputStream(tmp)) {
             /* stuk voor stuk wegschrijven: met afbeeldingen erbij kan dit groot zijn */
             os.write(("{\"app\":\"mf-tickets\",\"v\":1,\"vol\":" + vol + ",\"R\":[").getBytes(StandardCharsets.UTF_8));
             for (int i = 0; i < got.length(); i++) {
@@ -190,11 +255,19 @@ public class ShopActivity extends Activity {
                 os.write(got.getJSONObject(i).toString().getBytes(StandardCharsets.UTF_8));
             }
             os.write("]}".getBytes(StandardCharsets.UTF_8));
-            setResult(RESULT_OK);
         } catch (Exception e) {
-            Toast.makeText(this, "Bewaren lukte niet", Toast.LENGTH_LONG).show();
+            tmp.delete();
+            return false;
         }
-        finish();
+        tries(this).edit().clear().commit();
+        return tmp.renameTo(f);
+    }
+
+    /** Ga je weg tijdens het ophalen, dan is alvast bewaard wat er is, voor als Android de app afsluit. */
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (busy && !ok && !isFinishing() && have.size() > 0) save();
     }
 
     @Override
@@ -204,7 +277,8 @@ public class ShopActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        h.removeCallbacks(stil);
+        h.removeCallbacksAndMessages(null);
+        if (busy && !ok) TicketService.stop(this);
         if (w != null) { ((android.view.ViewGroup) w.getParent()).removeView(w); w.destroy(); }
         super.onDestroy();
     }

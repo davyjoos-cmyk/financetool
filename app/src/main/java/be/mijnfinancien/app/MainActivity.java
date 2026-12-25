@@ -61,6 +61,15 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1;
     private static final int REQ_CAM = 2;
 
+    private static java.lang.ref.WeakReference<MainActivity> self = new java.lang.ref.WeakReference<>(null);
+
+    /** Tickets zijn opgehaald: meteen beginnen lezen, ook als de app op de achtergrond staat. */
+    static void shopReady() {
+        MainActivity a = self.get();
+        if (a == null || a.web == null || a.isDestroyed()) return;
+        a.web.evaluateJavascript("window.__shop&&window.__shop()", null);
+    }
+
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
@@ -91,6 +100,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        self = new java.lang.ref.WeakReference<>(this);
         web = new WebView(this);
         web.setBackgroundColor(0xFF0A2540);
         setContentView(web);
@@ -471,7 +481,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        web.onPause();
+        if (!TicketService.running) web.onPause();
     }
 
     @Override
@@ -993,6 +1003,16 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String shopTake() { return ShopActivity.take(MainActivity.this); }
+
+        @JavascriptInterface
+        public void shopDone() { ShopActivity.done(MainActivity.this); }
+
+        /** Melding met voortgang; houdt de app actief als je naar een andere app gaat. Leeg = klaar. */
+        @JavascriptInterface
+        public void shopBusy(String text) {
+            if (text == null || text.isEmpty()) TicketService.stop(MainActivity.this);
+            else TicketService.show(MainActivity.this, text);
+        }
 
         @JavascriptInterface
         public void shopOut() {
