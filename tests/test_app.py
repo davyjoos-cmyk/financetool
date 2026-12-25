@@ -1156,6 +1156,8 @@ with sync_playwright() as p:
       const i=M.S.pl.find(x=>x.nr==='F-77');return {a:a.ok,b:b.ok,c:c.ok,inv:i&&[i.a,i.due,i.lev],bon:!!M.S.tx.find(t=>t.n==='Testwinkel'&&Math.abs(+t.a+9.5)<0.01),cmsg:c.msg}})()""")
     check('document via Claude: factuur, kassabon en onbekend document juist verwerkt', js['a'] and js['b'] and not js['c'] and js['inv']==[48.4,'2026-12-31','Testfirma'] and js['bon'] and 'contract' in js['cmsg'], str(js))
     kn = po.evaluate("async()=>{return 1}")
+    ob = po.evaluate("""(()=>{const M=window.__mf;const L=['Aanslagbiljet personenbelasting en aanvullende belastingen','Inkomstenjaar Aanslagjaar (AJ) Artikel Gemeente','2005 2006 700000001 TESTGEMEENTE','Datum van uitvoerbaar- Datum van','verklaring kohier verzending','15/02/2007 19/02/2007','Dit bedrag dient u ten laatste te betalen op 19/04/2007','€ 186,49','+++000/0000/00097+++','Bedrag door u ten laatste op 19/04/2007 te','betalen 186,49'];const o=M.parseTaxBill(L);const r=M.taxSave(o);return {aj:o.aj,inc:o.inc,a:o.a,due:o.due,st:r&&r.x.st,hist:r&&r.x.hist}})()""")
+    check('oud aanslagbiljet (formaat tot 2010) gelezen en als historiek bewaard', ob=={'aj':'2006','inc':'2005','a':-186.49,'due':'2007-04-19','st':'ok','hist':1}, str(ob))
     check('geen js-fouten (online facturen)', not errs_o, '; '.join(errs_o)[:300])
     po.close()
 

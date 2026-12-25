@@ -5,7 +5,8 @@ const x31Can=()=>{try{return aiMode()==='sample'}catch(e){return false}};
 const x31Txt=L=>(typeof x17Txt==='function'?x17Txt(L):(L||[]).map(String).join('\n')).replace(/[ \t]+/g,' ').trim();
 async function x31Ask(T,name){const P=`Je krijgt de tekst van een document dat iemand in zijn budgetapp wil importeren${name?` (bestand: ${name})`:''}. Bepaal wat het is en haal de gegevens eruit.
 Antwoord met alleen JSON in deze vorm:
-{"soort":"factuur|ontvangstbewijs|creditnota|kassabon|uittreksel|loonbrief|aanslagbiljet|contract|anders","samenvatting":"één korte zin","leverancier":"naam van de firma of winkel","datum":"JJJJ-MM-DD","vervaldag":"JJJJ-MM-DD of leeg","bedrag":0.00,"munt":"EUR","factuurnummer":"","ogm":"+++123/4567/89012+++ of leeg","iban":"","betaald":true,"artikelen":[{"naam":"","bedrag":0.00}],"categorie":"id uit de categorielijst of leeg"}
+{"soort":"factuur|ontvangstbewijs|creditnota|kassabon|uittreksel|loonbrief|aanslagbiljet|contract|anders","samenvatting":"één korte zin","leverancier":"naam van de firma of winkel","datum":"JJJJ-MM-DD","vervaldag":"JJJJ-MM-DD of leeg","bedrag":0.00,"munt":"EUR","factuurnummer":"","ogm":"+++123/4567/89012+++ of leeg","iban":"","betaald":true,"artikelen":[{"naam":"","bedrag":0.00}],"categorie":"id uit de categorielijst of leeg","aanslagjaar":"","inkomstenjaar":"","terug":false}
+Bij een aanslagbiljet: soort "aanslagbiljet", bedrag = te betalen of terug te krijgen saldo, terug = true als je geld terugkrijgt.
 Bedrag = het totaal dat betaald werd of betaald moet worden, inclusief btw, als positief getal. "betaald" is true als het document zegt dat het al betaald is (ontvangstbewijs, kassabon, 'paid', 'betaald'). Laat velden leeg als ze er niet in staan; verzin niets. Persoonsgegevens (naam, adres, rijksregisternummer) neem je niet over.
 ---
 ${String(T).slice(0,30000)}`;return askJSON(P,{maxTokens:3000})}
