@@ -365,22 +365,22 @@ Gepland voor Mijn financiën:
 
 ## Ronde 25 december (7): Claude
 - [x] Facturen en brieven die de app niet herkent door Claude laten lezen (ingebouwde Claude in de webversie, Claude met sleutel in de app), met het voorstel eerst ter controle
-- [ ] Budget door Claude laten nakijken op besparingen, met concrete voorstellen per categorie
+- [x] Budget door Claude laten nakijken op besparingen, met concrete voorstellen per categorie
 
 ## Ronde 25 december (8): meer overlaten aan Claude
-- [ ] Verrichtingen zonder regel na elke import in één keer door Claude laten indelen, als voorstel om na te kijken
-- [ ] Onduidelijke namen door Claude laten opkuisen (met mededeling, tijdlijn en agenda)
-- [ ] Claude stelt vaste regels voor op basis van wat je telkens zelf verbetert
-- [ ] Dubbels en vreemde verrichtingen laten uitleggen door Claude, met advies per geval
-- [ ] Loonbrieven die de app niet herkent volledig door Claude laten uitlezen (premies, tellers)
-- [ ] Scans en foto's van facturen en brieven door Claude laten lezen (nu alleen pdf's met tekst)
-- [ ] Mails die de app niet begrijpt (facturen, bestellingen) door Claude laten lezen
-- [ ] Polissen en contracten: premie, vervaldag, opzegtermijn en dekking eruit halen naar de planner
-- [ ] Vragen over je geld in gewone taal, beantwoord met je eigen cijfers
-- [ ] Maandbrief begin van de maand: wat opviel en wat er aankomt
-- [ ] Abonnementen vergelijken: Claude zoekt online goedkopere alternatieven (internet, gsm, energie, streaming)
-- [ ] Prijsstijgingen bij vaste kosten laten verklaren, met wat je eraan kan doen
-- [ ] Belastingaangifte voorbereiden: lijst met wat je mag inbrengen (giften, kinderopvang, pensioensparen …)
-- [ ] Koersen uitbreiden naar ETF's met nieuws en dividenddata
-- [ ] Onbekende tegenpartijen online laten opzoeken (alleen bedrijven, nooit privépersonen)
-- [ ] Garantietermijn en retourregels van de winkel opzoeken bij aankopen
+- [x] Verrichtingen zonder regel na elke import in één keer door Claude laten indelen, als voorstel om na te kijken
+- [x] Onduidelijke namen door Claude laten opkuisen (met mededeling, tijdlijn en agenda)
+- [x] Claude stelt vaste regels voor op basis van wat je telkens zelf verbetert
+- [x] Dubbels en vreemde verrichtingen laten uitleggen door Claude, met advies per geval
+- [x] Loonbrieven die de app niet herkent volledig door Claude laten uitlezen (premies, tellers)
+- [x] Scans en foto's van facturen en brieven door Claude laten lezen (nu alleen pdf's met tekst)
+- [x] Mails die de app niet begrijpt (facturen, bestellingen) door Claude laten lezen
+- [x] Polissen en contracten: premie, vervaldag, opzegtermijn en dekking eruit halen naar de planner
+- [x] Vragen over je geld in gewone taal, beantwoord met je eigen cijfers
+- [x] Maandbrief begin van de maand: wat opviel en wat er aankomt
+- [x] Abonnementen vergelijken: Claude zoekt online goedkopere alternatieven (internet, gsm, energie, streaming)
+- [x] Prijsstijgingen bij vaste kosten laten verklaren, met wat je eraan kan doen
+- [x] Belastingaangifte voorbereiden: lijst met wat je mag inbrengen (giften, kinderopvang, pensioensparen …)
+- [x] Koersen uitbreiden naar ETF's met nieuws en dividenddata
+- [x] Onbekende tegenpartijen online laten opzoeken (alleen bedrijven, nooit privépersonen)
+- [x] Garantietermijn en retourregels van de winkel opzoeken bij aankopen

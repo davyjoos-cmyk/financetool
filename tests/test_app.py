@@ -1146,6 +1146,51 @@ with sync_playwright() as p:
     kn = po.evaluate("async()=>{return 1}")
     check('geen js-fouten (online facturen)', not errs_o, '; '.join(errs_o)[:300])
     po.close()
+
+    # ---------- ronde 25 (8): meer overlaten aan Claude ----------
+    pq = b.new_page(viewport={'width': 390, 'height': 844}); errs_q = []
+    pq.on('pageerror', lambda e: errs_q.append(str(e)))
+    pq.add_init_script("window.Android={takeNotifs:()=>'[]',saveBlob:()=>'x',saveFile:()=>true};localStorage.setItem('mf-api-key','sk-ant-test');localStorage.setItem('mf-ai','claude')")
+    import json as _jq, re as _rq
+    def apiq(r):
+        body = _jq.loads(r.request.post_data); txt = ''.join(c.get('text','') for c in body['messages'][0]['content'] if c.get('type')=='text')
+        sysx = ''.join(x['text'] for x in body.get('system',[])); cid = (_rq.findall(r'\n(\w+): ', '\n'+sysx) or ['ov'])[0]
+        if 'Deel deze Belgische banktransacties' in txt: out = [{'i':0,'c':cid,'w':'test'}]
+        elif 'Maak voor elke groep' in txt: out = [{'i':0,'k':'testbakker'}]
+        elif 'Beantwoord de vraag' in txt: out = 'Je gaf **€ 12** uit aan testbakker.'
+        elif 'retourtermijn' in txt: out = [{'winkel':'Testshop','retourDagen':30,'garantieJaar':2,'voorwaarden':'ongebruikt'}]
+        elif 'loonbrie' in txt: out = {'loonbrieven':[{'werkgever':'Testwerkgever','periode_van':'2026-11-01','periode_tot':'2026-11-30','soort':'maandloon','totalen':{'bruto':3000,'netto':2100}}]}
+        else: out = {'ok':True}
+        r.fulfill(status=200, content_type='application/json', body=_jq.dumps({'content':[{'type':'text','text':out if isinstance(out,str) else _jq.dumps(out)}],'usage':{'input_tokens':10,'output_tokens':5}}))
+    pq.route('https://api.anthropic.com/**', apiq); pq.route('https://cdnjs.cloudflare.com/**', lambda r: r.abort())
+    pq.goto('file://' + os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'index.html')); pq.wait_for_timeout(900)
+    pq.evaluate("""(()=>{const S=window.__mf.S;S.demo=false;for(let i=0;i<4;i++)S.tx.push({id:'q'+i,d:'2026-1'+(i%2)+'-0'+(i+1),a:-3.2,n:'TESTBAKKER AALST',c:i<3?S.cats[0].id:'',ac:''});S.tx.push({id:'qg',d:'${today}',a:-60,n:'Testshop',c:'',ac:'',it:[{n:'Koptelefoon',a:60}],x:{'Winkel (bonnetje)':'Testshop'}});window.__mf.mark('tx-2026-10','tx-2026-11')})()""".replace('${today}', __import__('datetime').date.today().isoformat()))
+    pq.evaluate("window.__mf.x32Cat1([window.__mf.S.tx.find(t=>t.id==='q3')])"); pq.wait_for_selector('#x32Ok', timeout=8000); pq.click('#x32Ok'); pq.wait_for_timeout(200)
+    c1 = pq.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.id==='q3');return !!t.c&&t.cAi===1})()")
+    check('Claude deelt verrichtingen in na bevestiging', c1)
+    n0 = pq.evaluate("window.__mf.S.rules.length")
+    pq.evaluate("window.__mf.x32Rules()"); pq.wait_for_timeout(800)
+    hasOk = pq.evaluate("!!document.getElementById('x32Ok')")
+    if hasOk: pq.click('#x32Ok'); pq.wait_for_timeout(200)
+    check('Claude stelt een vaste regel voor', pq.evaluate("window.__mf.S.rules.some(r=>r.k==='testbakker')"), str(hasOk))
+    pq.evaluate("window.__mf.x32Gar()"); pq.wait_for_selector('#x32Ok', timeout=8000); pq.click('#x32Ok'); pq.wait_for_timeout(200)
+    check('garantie en retourtermijn bewaard', pq.evaluate("(()=>{const g=window.__mf.S.tx.find(t=>t.id==='qg').gar;return !!(g&&g.ret&&g.war)})()"))
+    pol = pq.evaluate("window.__mf.x32SaveAny({soort:'polis',leverancier:'Testverzekeraar',samenvatting:'brandverzekering',premie:'312,50',frequentie:'jaar',vervaldag:'2027-03-01',opzegtermijn:'3 maanden voor de vervaldag',dekking:'brand en waterschade'})")
+    check('polis door Claude naar vaste kosten met opzegtermijn', pol['ok'] and pq.evaluate("window.__mf.S.sub.some(s=>s.n.startsWith('Testverzekeraar')&&s.a===312.5&&s.f==='y'&&s.pol.opz)"), str(pol))
+    nlb = pq.evaluate("window.__mf.S.lb.length"); pq.evaluate("window.__mf.x32Lb([{lines:['Loonbrief november 2026 bruto 3000 netto 2100'],name:'lb.pdf'}])"); pq.wait_for_timeout(800)
+    check('loonbrief die de app niet leest, door Claude', pq.evaluate("window.__mf.S.lb.length") == nlb + 1)
+    pq.evaluate("location.hash='inzichten'"); pq.wait_for_timeout(300); pq.fill('#x32Qi','Hoeveel aan de bakker?'); pq.click('#x32Qb'); pq.wait_for_timeout(600)
+    check('vraag in gewone taal beantwoord', 'testbakker' in pq.inner_text('#x32QA'), pq.inner_text('#x32QA')[:100])
+    for v in ['overzicht','opschonen','budget','abonnementen','belasting','beleggingen','bonnetjes']:
+        pq.evaluate(f"location.hash='{v}'"); pq.wait_for_timeout(250)
+    pq.wait_for_timeout(1500)
+    check('maandbrief geschreven', pq.evaluate("!!(window.__mf.S.cfg.mbr&&window.__mf.S.cfg.mbr.text)"))
+    check('Claude-kaartjes in de schermen', pq.evaluate("['x32O','x32Bu','x32Ab','x32Ta','x32Be','x32Bo'].every(id=>document.getElementById(id))"))
+    sm = pq.evaluate("""async()=>{const M=window.__mf,out=[];for(const f of ['x32Odd','x32Budget','x32Subs','x32UpsExplain','x32Tax','x32Etf']){try{await M[f]();await new Promise(r=>setTimeout(r,150));out.push(f+':'+(document.getElementById('x32W')?'ok':'geen venster'))}catch(e){out.push(f+':'+e)}document.getElementById('x32W')?.remove()}
+      try{const j=await M.x32Name(M.S.tx.find(t=>t.id==='q0'));out.push('name:'+typeof j)}catch(e){out.push('name:'+e)}return out}""")
+    check('overige Claude-functies openen zonder fouten', all(x.endswith(':ok') or x=='name:object' for x in sm), str(sm))
+    check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
+    pq.close()
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
