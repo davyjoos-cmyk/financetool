@@ -47,6 +47,7 @@ public class ShopActivity extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable stil = this::finishOk;
     private int size = 0;
+    private int seen = 0;
     private boolean busy = false;
     private WebView w;
     private TextView info;
@@ -95,16 +96,24 @@ public class ShopActivity extends Activity {
         info = new TextView(this);
         info.setTextColor(0xFFFFFFFF);
         info.setTextSize(14);
-        info.setPadding(p, 0, p, 0);
-        info.setText("Meld je aan en open een ticket");
+        info.setPadding(p * 2, 0, p * 2, p);
+        info.setText("Meld je aan, tik op Mijn tickets en open er een");
         go = new Button(this);
         go.setText("Ophalen");
         go.setAllCaps(false);
         go.setOnClickListener(v -> collect());
         bar.addView(close);
-        bar.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        bar.addView(new android.view.View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        Button mine = new Button(this);
+        mine.setText("Mijn tickets");
+        mine.setAllCaps(false);
+        mine.setOnClickListener(v -> w.evaluateJavascript("(function(){return window.__mfVang?window.__mfVang.naar():0})()", r -> {
+            if (!"1".equals(r)) Toast.makeText(this, "Ga eerst naar de startpagina of open je account op de website", Toast.LENGTH_LONG).show();
+        }));
+        bar.addView(mine);
         bar.addView(go);
         root.addView(bar);
+        root.addView(info);
 
         w = new WebView(this);
         WebSettings s = w.getSettings();
@@ -131,11 +140,14 @@ public class ShopActivity extends Activity {
             JSONObject o = new JSONObject(data);
             String t = o.optString("t");
             if (busy) wait20();
-            if ("r".equals(t) || "pdf".equals(t)) {
+            if ("r".equals(t) || "pdf".equals(t) || "k".equals(t)) {
                 if (size + data.length() > MAX) return;
                 size += data.length();
                 got.put(o);
-                if (!busy) info.setText(got.length() == 1 ? "1 antwoord gelezen" : got.length() + " antwoorden gelezen");
+                if (o.optInt("z") == 1) {
+                    seen++;
+                    if (!busy) info.setText("Ticketgegevens gezien (" + seen + "). Open een ticket en tik dan op Ophalen");
+                }
             } else if ("p".equals(t)) {
                 info.setText("Ticket " + o.optInt("n") + " van " + o.optInt("m") + " ophalen…");
             } else if ("klaar".equals(t) && busy) {
