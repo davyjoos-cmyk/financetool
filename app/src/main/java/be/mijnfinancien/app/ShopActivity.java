@@ -48,6 +48,7 @@ public class ShopActivity extends Activity {
     private final Runnable stil = this::finishOk;
     private int size = 0;
     private int seen = 0;
+    private boolean vol = false;
     private boolean busy = false;
     private WebView w;
     private TextView info;
@@ -140,8 +141,12 @@ public class ShopActivity extends Activity {
             JSONObject o = new JSONObject(data);
             String t = o.optString("t");
             if (busy) wait20();
-            if ("r".equals(t) || "pdf".equals(t) || "k".equals(t)) {
-                if (size + data.length() > MAX) return;
+            if ("r".equals(t) || "pdf".equals(t) || "img".equals(t) || "k".equals(t)) {
+                if (size + data.length() > MAX) {
+                    vol = true;
+                    if (busy) finishOk();
+                    return;
+                }
                 size += data.length();
                 got.put(o);
                 if (o.optInt("z") == 1) {
@@ -178,11 +183,13 @@ public class ShopActivity extends Activity {
         h.removeCallbacks(stil);
         if (isFinishing()) return;
         try (FileOutputStream os = new FileOutputStream(file(this))) {
-            JSONObject o = new JSONObject();
-            o.put("app", "mf-tickets");
-            o.put("v", 1);
-            o.put("R", got);
-            os.write(o.toString().getBytes(StandardCharsets.UTF_8));
+            /* stuk voor stuk wegschrijven: met afbeeldingen erbij kan dit groot zijn */
+            os.write(("{\"app\":\"mf-tickets\",\"v\":1,\"vol\":" + vol + ",\"R\":[").getBytes(StandardCharsets.UTF_8));
+            for (int i = 0; i < got.length(); i++) {
+                if (i > 0) os.write(',');
+                os.write(got.getJSONObject(i).toString().getBytes(StandardCharsets.UTF_8));
+            }
+            os.write("]}".getBytes(StandardCharsets.UTF_8));
             setResult(RESULT_OK);
         } catch (Exception e) {
             Toast.makeText(this, "Bewaren lukte niet", Toast.LENGTH_LONG).show();

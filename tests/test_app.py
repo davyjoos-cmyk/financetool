@@ -1287,6 +1287,39 @@ addEventListener('popstate',lijst);g('Receipts',{}).then(lijst)</script>"""
         L2 = pq2.evaluate("async o=>(await window.__mf.x40Lees(o)).map(j=>[j.totaal,j.artikelen.length>0])", {'app': 'mf-tickets', 'R': pl.evaluate("window.__mfVang.L")})
         check('delhaize: lijst zelf aflopen (' + naam + ')', sorted(L2) == [[3.3, True], [9.5, True], [12, True]] and pl.evaluate('window.kliks') == kliks and len(vraag) == 3, str(L2) + str(vraag) + str(pl.evaluate('window.kliks')))
         pl.close()
+    # ticket als afbeelding in een venster met kruisje en Afdrukken, zoals op delhaize.be
+    from PIL import Image as _I, ImageDraw as _D, ImageFont as _F
+    import base64 as _b, io as _io
+    def bon(d, regels, tot, extra=''):
+        t = ['          VOORBEELD AREND', '     TESTSTRAAT 2 - 9300 AALST', '-' * 40, d + '  12:37  PR    P-1 C-11', 'Bediend door TEST']
+        for i, (n, a) in enumerate(regels): t += ['04500608361' + str(i) + '7', '  ' + n.ljust(30) + a]
+        t += ['', '', '    ' + 'TOTAAL'.ljust(28) + tot, 'POI: 01956200', 'KLANTTICKET', '-' * 38, '            AD AALST AREND', '-' * 38, 'Terminal:                     01956200', 'BETALING', 'Totaal:'.ljust(30) + tot + ' EUR', '', '    ' + 'BANCONTACT KAART'.ljust(28) + tot, '    ' + 'TERUG'.ljust(28) + '0,00', 'TOTAAL PUNTEN TICKET             1']
+        im = _I.new('RGB', (900, 60 + 34 * len(t)), 'white'); g = _D.Draw(im); fo = _F.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', 28)
+        for i, l in enumerate(t): g.text((20, 30 + 34 * i), l, fill='black', font=fo)
+        b_ = _io.BytesIO(); im.save(b_, 'PNG'); return _b.b64encode(b_.getvalue()).decode()
+    BN = {'a1': ('23/12/26', [('WORSTENBROOD', '2,59'), ('BOTERSANDWICHEN', '4,50')], '7,09'), 'a2': ('20/12/26', [('HALFVOLLE MELK', '1,25'), ('KAAS JONG', '2,97')], '4,22'), 'a3': ('30/11/26', [('KOFFIEBONEN', '11,50')], '11,50')}
+    PNG = {k: bon(*v) for k, v in BN.items()}
+    LI = [['december 2026', [['23/12/2026', '7,09', 'a1'], ['20/12/2026', '4,22', 'a2']]], ['november 2026', [['30/11/2026', '11,50', 'a3']]]]
+    PAG2 = """<main><h2>Mijn kastickets</h2><div id=l></div></main><div id=m style="position:fixed;inset:0;background:#fff" hidden></div><script>
+const D=%s,open_={'december 2026':true};function lijst(){l.innerHTML='';D.forEach(([mn,R])=>{const b=document.createElement('button');b.innerHTML='<h3>'+mn+'</h3>';b.setAttribute('aria-expanded',!!open_[mn]);b.onclick=()=>{open_[mn]=!open_[mn];lijst()};l.append(b);if(open_[mn])R.forEach(([d,a,id])=>{const r=document.createElement('div');r.className='rij';r.innerHTML='<div><b>'+d+'</b><span>Delhaize Arend</span><span>\u20ac'+a+'</span></div><p>1 punt(en)</p>\u20ac2,40 bespaard';r.onclick=()=>toon(id);l.append(r)})})}
+function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<div><button><svg width=20 height=20></svg></button></div>';laad(id).then(src=>{const i=new Image();i.src=src;m.append(i);const p=document.createElement('button');p.textContent='Afdrukken';p.onclick=()=>window.fout=1;m.append(p)});m.querySelector('button').onclick=()=>{window.dicht=(window.dicht||0)+1;m.hidden=true;m.innerHTML=''}}
+%s;lijst()</script>"""
+    for naam, laad in [('in JSON', "const laad=id=>fetch('/api/graphql',{method:'POST',body:JSON.stringify({operationName:'ReceiptImage',variables:{id}})}).then(r=>r.json()).then(j=>'data:image/png;base64,'+j.data.image)"), ('als img-adres', "const laad=async id=>'/beeld/'+id")]:
+        pl = b.new_page()
+        def dl3(r):
+            u = r.request.url
+            if '/api/graphql' in u: return r.fulfill(json={'data': {'image': PNG[json.loads(r.request.post_data)['variables']['id']]}})
+            if '/beeld/' in u: return r.fulfill(body=_b.b64decode(PNG[u.split('/')[-1]]), content_type='image/png')
+            return r.fulfill(body=PAG2 % (json.dumps(LI), laad), content_type='text/html; charset=utf-8')
+        pl.route('https://www.delhaize.be/**', dl3)
+        pl.add_init_script(pq2.evaluate("window.__mf.x40Script('pc')").replace('"pc",[]', '"pc",["2026-12-20|4.22"]'))
+        pl.goto('https://www.delhaize.be/tickets'); pl.wait_for_selector('.rij'); pl.evaluate("window.__mfVang.klaar()")
+        im3 = [x for x in pl.evaluate("window.__mfVang.L") if x['t'] == 'img']
+        check('delhaize: afbeeldingen overgenomen ' + naam, [x['m'] for x in im3] == [{'d': '2026-12-23', 't': 7.09, 'r': 1}, {'d': '2026-11-30', 't': 11.5, 'r': 1}] and pl.evaluate("[window.kliks,window.dicht,window.fout||0]") == [2, 2, 0], str([x.get('m') for x in im3]) + str(pl.evaluate("[window.kliks,window.dicht,window.fout||0]")))
+        pl.close()
+    r = pq2.evaluate("""async o=>{const M=window.__mf,n0=M.S.tx.length;const a=await M.x40Verwerk(o);const N=M.S.tx.slice(n0).map(t=>[t.d,t.a,t.n,t.it.map(i=>[i.n,i.a])]);const c=await M.x40Verwerk(o);return{a:a.r,m:a.msg,N,c:c.r,n:M.S.tx.length-n0,k:M.x40Bekend().includes('2026-12-23|7.09')}}""", {'app': 'mf-tickets', 'R': im3})
+    check('delhaize: afbeeldingen gelezen en bewaard', r['a']['new'] == 2 and r['a']['check'] == 0 and r['a']['fout'] == 0 and [x[1] for x in r['N']] == [-7.09, -11.5] and len(r['N'][0][3]) == 2 and 'Delhaize' in r['N'][0][2], str(r))
+    check('delhaize: afbeeldingen niet dubbel', r['c']['dup'] == 2 and r['n'] == 2 and r['k'], str(r['c']))
     # andere vormen: HAR, centen, ticket als tekst, per afdeling, lijst zonder artikelen
     har = {'log': {'entries': [{'request': {'url': 'https://api.delhaize.be/x/tickets/9?k=1', 'cookies': [{'name': 'sessie', 'value': 'GEHEIM'}]}, 'response': {'content': {'mimeType': 'application/json', 'text': json.dumps({'ticketNumber': '900001', 'date': '03/11/2026', 'totalInCents': 450, 'departments': [{'name': 'Zuivel', 'products': [{'productName': 'Yoghurt', 'priceInCents': 250}]}, {'name': 'Bakkerij', 'products': [{'productName': 'Pistolet', 'priceInCents': 200}]}]})}}}]}}
     vorm = {'har': har,
