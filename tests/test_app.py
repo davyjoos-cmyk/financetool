@@ -1010,6 +1010,8 @@ with sync_playwright() as p:
     pre2 = pz.evaluate("(document.querySelector('#x20D')||{}).textContent||''")
     pre3 = pz.evaluate("(()=>{const S=window.__mf.S;const t=S.pl.find(i=>i.id==='tP1');return (t.st==='paid'&&t.t==='fp1')||JSON.stringify([t,S.cfg.apl.aplP,window.__mf.x20Plans().map(x=>x.id)])})()")
     check('betalingen vóór het afbetalingsplan als eerste termijnen', pre3 is True and 'termijn' in pre2, str(pre3)[:400])
+    post = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;['2027-01-10','2027-02-10','2027-03-10','2027-04-10'].forEach((d,k)=>S.pl.push({id:'tQ'+k,k:'inv',apl:'aplP',lev:'FOD Financiën',a:240,due:d,st:'open'}));S.cfg.apl.aplP.ogm='+++900/9195/10097+++';S.tx.push({id:'fq1',d:'2026-12-08',a:-240,n:'FOD Financien',x:{Mededeling:'+++900/9195/10097+++'}},{id:'fq2',d:'2026-12-20',a:-480,n:'SPF Finances',x:{Mededeling:'900919510097'}});m.mark('pl','tx-2026-12');m.x20ApplyPost();const T=S.pl.filter(i=>i.apl==='aplP').sort((a,b)=>a.due<b.due?-1:1);return T.map(i=>i.st==='paid'?(i.t||'x'):'open').join(',')})()""")
+    check('betalingen aan de FOD na de start van het plan tellen als volgende termijnen', post == 'fp1,fp2,fq1,fq2,fq2' or post.startswith('fp1,fq1,fq2,fq2') or post.count('fq2')==2 and 'fq1' in post, post)
 
     # ---------- ronde 25 (6): efficiënter ----------
     import base64

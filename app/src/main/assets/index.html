@@ -5179,6 +5179,24 @@ x3W('schulden',()=>{try{let ch=0;x20Plans().forEach(x=>{const P=S.cfg.apl[x.id];
 x3W('planner',()=>{try{x20Plans().forEach(x=>{const P=S.cfg.apl[x.id];if(P&&!P.preDone&&!P.preOff&&x20Pre(x).L.length)x20ApplyPre(x.id)})}catch(e){}});
 document.addEventListener('click',e=>{const u=e.target.closest('[data-x20un]');if(u){x20UndoPre(u.dataset.x20un);toast('Teruggezet');R.schulden();return}const a=e.target.closest('[data-x20ap]');if(a){const id=a.dataset.x20ap;if(S.cfg.apl[id])delete S.cfg.apl[id].preOff;const n=x20ApplyPre(id,true);toast(`${n} termijn${n===1?'':'en'} geregistreerd`);R.schulden()}});
 Object.assign(window.__mf,{x20ApplyPre,x20UndoPre});
+/* betalingen aan de FOD na de start van het plan die nergens aan gekoppeld zijn: als volgende termijn(en) tellen,
+   ook als je vroeger betaalt dan de vervaldag of een ander bedrag stort */
+const X20FOD=/fod fin|minfin|spf fin|federale overheidsdienst financi|belastingdienst|fod financien/i;
+function x20ApplyPost(){const plans=x20Plans().filter(x=>x.open.length);if(!plans.length)return 0;const used=new Set(plOf('inv').map(i=>i.t).filter(Boolean));let n=0;
+ const ogmN=s=>String(s||'').replace(/\D/g,'');
+ const other=plOf('inv').filter(i=>!i.apl&&i.st!=='paid'&&X20FOD.test(i.lev||'')).map(i=>Math.abs(+i.a));
+ S.tx.filter(t=>+t.a<0&&!used.has(t.id)&&!t.inv&&!other.some(a=>Math.abs(a+(+t.a))<0.01)&&(X20FOD.test(x2Txt(t))||plans.some(x=>x.p.ogm&&ogmN(x2Txt(t)).includes(ogmN(x.p.ogm))))).sort((a,b)=>a.d<b.d?-1:1).forEach(t=>{
+  const byOgm=plans.find(x=>x.p.ogm&&ogmN(x2Txt(t)).includes(ogmN(x.p.ogm)));
+  const x=byOgm||plans.filter(q=>(q.p.d||'')<=t.d&&q.open.some(i=>i.st!=='paid')).sort((a,b)=>(a.p.d||'')<(b.p.d||'')?1:-1)[0];if(!x||(x.p.d||'')>t.d)return;
+  const P=S.cfg.apl[x.id];if(P&&P.postOff&&P.postOff.includes(t.id))return;
+  let amt=-(+t.a);const open=x.T.filter(i=>i.st!=='paid').sort((a,b)=>(a.due||'')<(b.due||'')?-1:1);if(!open.length||amt<Math.abs(+open[0].a)*0.5)return;
+  for(const i of open){const need=Math.abs(+i.a);if(amt<need-1&&i!==open[0])break;i.st='paid';i.t=t.id;i.viaPost=1;i.paidOn=t.d;n++;amt-=need;if(amt<1)break}used.add(t.id)});
+ if(n)mark('pl');return n}
+function x20UndoPost(id){let n=0;const P=S.cfg.apl[id];plOf('inv').filter(i=>i.apl===id&&i.viaPost).forEach(i=>{if(P){P.postOff=P.postOff||[];if(i.t&&!P.postOff.includes(i.t))P.postOff.push(i.t)}i.st='open';delete i.t;delete i.viaPost;delete i.paidOn;n++});mark('pl','cfg');return n}
+x3W('schulden',()=>{try{const el=$('x20D');if(!el)return;const card=el.querySelector('.card');if(!card)return;x20Plans().forEach(x=>{const k=x.T.filter(i=>i.viaPost).length;if(k&&!card.querySelector('[data-x20pu="'+x.id+'"]'))card.insertAdjacentHTML('beforeend',`<p style="font-size:13px;margin:6px 0">${k} termijn${k===1?'':'en'} afgevinkt met betalingen aan de FOD na de start van het plan. <button class="lnk" data-x20pu="${x.id}">Ongedaan maken</button></p>`)})}catch(e){}});
+document.addEventListener('click',e=>{const u=e.target.closest('[data-x20pu]');if(u){x20UndoPost(u.dataset.x20pu);toast('Teruggezet');R.schulden()}});
+{const _ra=renderAll;renderAll=function(){const r=_ra.apply(this,arguments);let n=0;try{n=x20ApplyPost()}catch(e){}if(n){try{_ra.apply(this,arguments)}catch(e){}}return r}}
+Object.assign(window.__mf,{x20ApplyPost,x20UndoPost});
 
 /* ===== Google Maps-tijdlijn als hulp om verrichtingen te herkennen ===== */
 let x21V=null;const X21KEY='tijdlijn';
