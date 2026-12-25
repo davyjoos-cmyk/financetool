@@ -34,6 +34,9 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
   Mijn financiën: een pdf-afschrift, Excel- of CSV-bestand gaat naar de import, een foto wordt een bonnetje.
 - **Bonnetjes** – foto met de camera of uit de galerij. Met een Claude API-sleutel
   worden winkel, datum, totaal en artikelen automatisch ingevuld en verdeeld.
+- **Kassatickets van Delhaize** – meld je in de app aan op delhaize.be, open je lijst en één ticket, en tik op
+  Ophalen: de app leest de antwoorden van de website mee en haalt de andere tickets uit de lijst op. Op de computer kan het
+  met een script in de console of een HAR-bestand. Dit is geen officiële koppeling: past Delhaize de site aan, dan kan het stoppen.
 - **Budget** – per categorie, met potjes die overschot of tekort meenemen, en een
   maand die op je loondag kan beginnen.
 - **Cashflow** – verwacht saldo tot 6 maanden vooruit, met scenario's.

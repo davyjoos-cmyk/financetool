@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
     private volatile String pendingFolder = "";
     private static final int REQ_TREE = 9;
     private static final int REQ_BAK = 10;
+    private static final int REQ_SHOP = 11;
     private static final String ACTION_INSTALL = "be.mijnfinancien.app.INSTALL_STATUS";
 
     private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
@@ -280,6 +281,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_SHOP) {
+            if (res == RESULT_OK) web.evaluateJavascript("window.__shop&&window.__shop()", null);
+            return;
+        }
         if (req == REQ_BAK) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
                 Uri u = data.getData();
@@ -975,6 +980,26 @@ public class MainActivity extends Activity {
                 }
                 js("ex", res.toString());
             }).start();
+        }
+
+        /* delhaize.be in een eigen venster, los van de gegevens van de app */
+        @JavascriptInterface
+        public void shopOpen(String script) {
+            runOnUiThread(() -> {
+                ShopActivity.script = script;
+                startActivityForResult(new Intent(MainActivity.this, ShopActivity.class), REQ_SHOP);
+            });
+        }
+
+        @JavascriptInterface
+        public String shopTake() { return ShopActivity.take(MainActivity.this); }
+
+        @JavascriptInterface
+        public void shopOut() {
+            runOnUiThread(() -> {
+                android.webkit.CookieManager.getInstance().removeAllCookies(null);
+                android.webkit.WebStorage.getInstance().deleteOrigin("https://www.delhaize.be");
+            });
         }
 
         @JavascriptInterface

@@ -10,7 +10,7 @@ async function x12Open(id){const o=await x12DB.get('files',id);if(!o){toast('Dit
 
 /* --- 2, 3: elk ingelezen bestand bewaren en koppelen aan de verrichtingen --- */
 let x12Pend=[];
-document.addEventListener('change',e=>{if(e.target.id!=='csvFile'||!e.target.files)return;x12Pend=[];[...e.target.files].forEach(f=>{const rec={name:f.name,id:null};x12Pend.push(rec);x12Store(f,'import').then(id=>{rec.id=id;x12Link()})})},true);
+document.addEventListener('change',e=>{if(e.target.id!=='csvFile'||!e.target.files)return;x12Pend=[];[...e.target.files].forEach(f=>{if(/\.har$/i.test(f.name||''))return;/* een HAR bevat aanmeldcookies: nooit bewaren */const rec={name:f.name,id:null};x12Pend.push(rec);x12Store(f,'import').then(id=>{rec.id=id;x12Link()})})},true);
 function x12Link(){let ch=0;const ms=new Set();S.imp.forEach(i=>{if(i.fid)return;const p=x12Pend.find(r=>r.id&&String(r.name).slice(0,80)===i.f);if(!p)return;i.fid=p.id;ch=1;const fe=x12Files().find(f=>f.id===p.id);if(fe){fe.bt=i.bt;fe.n=i.n}const rows=(typeof impRows!=='undefined'&&impRows)||[];
   S.tx.filter(t=>t.bt===i.bt).forEach(t=>{const r=rows.find(x=>x.d===t.d&&Math.abs(+x.a-+t.a)<0.005&&(x.n===t.on||x.n===t.n));t.sr={f:i.f,fid:p.id,...(r?{r:r.i+1}:{}),...(r&&r.pg?{p:r.pg}:{})};ms.add('tx-'+t.d.slice(0,7))})});if(ch)mark('imp',...ms)}
 document.addEventListener('click',e=>{if(e.target.id==='impGo')setTimeout(()=>{x12Link();x12ImpSum()},60)});

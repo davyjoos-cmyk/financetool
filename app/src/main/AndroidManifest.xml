@@ -58,6 +58,12 @@
                 <data android:mimeType="application/x-zip" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ShopActivity"
+            android:exported="false"
+            android:label="Delhaize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".NotifReceiver" android:exported="false" />
         <receiver android:name=".Mail" android:exported="false" />
         <service android:name=".BankNotifListener" android:label="Mijn financiën (bankmeldingen)" android:exported="true"

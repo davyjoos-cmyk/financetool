@@ -1226,6 +1226,57 @@ with sync_playwright() as p:
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
     pq.close()
     pz.close()
+    # kassatickets van delhaize.be: nagebootste site, een ticket openen, de rest vanzelf opvragen
+    DET = {'T-100001': {'data': {'receipt': {'receiptId': 'T-100001', 'transactionDate': '2026-11-03T18:12:00', 'store': {'name': 'AD AALST'}, 'totalAmount': {'value': 9.5, 'currency': 'EUR'}, 'vatTotal': 0.5, 'items': [{'description': 'Halfvolle melk 1L', 'quantity': 2, 'unitPrice': 1.25, 'totalPrice': 2.5}, {'description': 'Kaas jong', 'quantity': 1, 'unitPrice': 8.0, 'totalPrice': 8.0}], 'discounts': [{'description': 'Superplus', 'amount': 1.0}], 'payments': [{'type': 'BANCONTACT', 'amount': 9.5}]}}},
+           'T-100002': {'data': {'receipt': {'receiptId': 'T-100002', 'transactionDate': '2026-11-10T10:00:00', 'store': {'name': 'AD AALST'}, 'totalAmount': {'value': 12.0, 'currency': 'EUR'}, 'items': [{'description': 'Koffiebonen', 'quantity': 1, 'unitPrice': 12.0, 'totalPrice': 12.0}], 'payments': [{'type': 'EDENRED maaltijdcheque', 'amount': 8.0}, {'type': 'BANCONTACT', 'amount': 4.0}]}}},
+           'T-100003': {'data': {'receipt': {'receiptId': 'T-100003', 'transactionDate': '2026-11-17T10:00:00', 'store': {'name': 'AD AALST'}, 'totalAmount': {'value': 3.3, 'currency': 'EUR'}, 'items': [{'description': 'Brood wit', 'quantity': 1, 'unitPrice': 3.3, 'totalPrice': 3.3}]}}}}
+    LST = {'data': {'receipts': [{'receiptId': k, 'transactionDate': v['data']['receipt']['transactionDate'], 'totalAmount': v['data']['receipt']['totalAmount']} for k, v in DET.items()]}}
+    asked = []
+    pd_ = b.new_page()
+    def dlz(r):
+        u = r.request.url
+        if '/api/graphql' in u:
+            q = json.loads(r.request.post_data)
+            if q['operationName'] == 'Receipts': return r.fulfill(json=LST)
+            asked.append((q['variables']['id'], r.request.headers.get('x-test')))
+            return r.fulfill(json=DET[q['variables']['id']])
+        if '/oauth/token' in u: return r.fulfill(json={'token': 'geheim-ticket', 'date': '2026-11-03', 'vulling': 'x' * 80})
+        return r.fulfill(body='<html><body>winkel</body></html>', content_type='text/html')
+    pd_.route('https://www.delhaize.be/**', dlz)
+    pq2, errs_d = fresh(b)
+    pd_.goto('https://www.delhaize.be/nl')
+    pd_.evaluate(pq2.evaluate("window.__mf.x40Script('pc')"))
+    pd_.evaluate("""async()=>{const g=(o,v)=>fetch('/api/graphql',{method:'POST',headers:{'content-type':'application/json','x-test':'ja'},body:JSON.stringify({operationName:o,variables:v,query:'query '+o})}).then(r=>r.json());await fetch('/oauth/token');await g('Receipts',{});await new Promise(r=>setTimeout(r,100));await new Promise((ok)=>{const x=new XMLHttpRequest();x.open('POST','/api/graphql');x.setRequestHeader('x-test','ja');x.onload=ok;x.send(JSON.stringify({operationName:'Receipt',variables:{id:'T-100001'}}))});await new Promise(r=>setTimeout(r,150))}""")
+    pd_.evaluate("window.__mfVang.alles()")
+    env = {'app': 'mf-tickets', 'v': 1, 'R': pd_.evaluate("window.__mfVang.L")}
+    check('delhaize: andere tickets vanzelf opgevraagd', sorted(asked) == [('T-100001', 'ja'), ('T-100002', 'ja'), ('T-100003', 'ja')], str(asked))
+    check('delhaize: aanmeldantwoorden niet meegelezen', 'geheim' not in json.dumps(env))
+    r = pq2.evaluate("""async o=>{const S=window.__mf.S;S.tx.push({id:'dlb1',d:'2026-11-05',a:-9.5,n:'DELHAIZE AALST',c:'bood',src:'imp'});const n0=S.tx.length;const a=await window.__mf.x40Verwerk(o);const n1=S.tx.length;const b=await window.__mf.x40Verwerk(o);const t=S.tx.find(x=>x.id==='dlb1');return{a:a.r,b:b.r,vorm:a.vorm,d:n1-n0,e:S.tx.length-n1,it:t.it,rest:S.tx.slice(n0).map(x=>[x.d,x.a,x.n,(x.it||[]).length])}}""", env)
+    check('delhaize: gekoppeld, nieuw en maaltijdcheques gesplitst', r['a']['link'] == 1 and r['a']['new'] == 2 and r['a']['check'] == 0 and r['d'] == 3 and sorted(x[1] for x in r['rest']) == [-8, -4, -3.3] and abs(sum(i['a'] for i in r['it']) - 9.5) < .01, str(r))
+    check('delhaize: opnieuw inlezen geeft geen dubbels', r['b']['dup'] == 3 and r['e'] == 0, str(r['b']))
+    # andere vormen: HAR, centen, ticket als tekst, per afdeling, lijst zonder artikelen
+    har = {'log': {'entries': [{'request': {'url': 'https://api.delhaize.be/x/tickets/9?k=1', 'cookies': [{'name': 'sessie', 'value': 'GEHEIM'}]}, 'response': {'content': {'mimeType': 'application/json', 'text': json.dumps({'ticketNumber': '900001', 'date': '03/11/2026', 'totalInCents': 450, 'departments': [{'name': 'Zuivel', 'products': [{'productName': 'Yoghurt', 'priceInCents': 250}]}, {'name': 'Bakkerij', 'products': [{'productName': 'Pistolet', 'priceInCents': 200}]}]})}}}]}}
+    vorm = {'har': har,
+            'cent': {'orders': [{'purchaseDate': 1793700000000, 'total': 1299, 'lines': [{'name': 'Wijn rood', 'qty': 1, 'price': 899}, {'name': 'Chips zout', 'qty': 2, 'price': 200}]}]},
+            'tekst': {'receipt': {'id': 1, 'content': 'AD DELHAIZE AALST\nKassaticket 03/11/2026 18:12\nMELK HALFVOL 1,25\nBROOD WIT 2,75\nTOTAAL 4,00\nBETAALD MET BANCONTACT 4,00\n'}},
+            'lijst': LST, 'niets': {'products': [{'name': 'Melk', 'price': 1.2}, {'name': 'Kaas', 'price': 4}]}}
+    r = pq2.evaluate("""async V=>{const o={};for(const k in V)o[k]=(await window.__mf.x40Lees(V[k])).map(j=>[j.winkel,j.datum,j.totaal,j.artikelen.length,j._ok]);o.vorm=window.__mf.x40Vorm(V.har)+window.__mf.x40Vorm(V.tekst);return o}""", vorm)
+    check('delhaize: HAR met afdelingen en centen', [x[1:] for x in r['har']] == [['2026-11-03', 4.5, 2, True]] and r['har'][0][0] == 'Delhaize', str(r['har']))
+    check('tickets: hele getallen zijn centen', len(r['cent']) == 1 and r['cent'][0][2:] == [12.99, 2, True], str(r['cent']))
+    check('tickets: ticket als tekst', len(r['tekst']) == 1 and r['tekst'][0][1:4] == ['2026-11-03', 4, 2], str(r['tekst']))
+    check('tickets: lijst zonder artikelen en productlijst', len(r['lijst']) == 3 and all(x[3] == 0 for x in r['lijst']) and r['niets'] == [], str(r['lijst']) + str(r['niets']))
+    check('tickets: opbouw zonder gegevens', not re.search('GEHEIM|Yoghurt|MELK|900001|4,00', r['vorm']), r['vorm'][:300])
+    # via het gewone importvak, en het kaartje op de gsm
+    hf = os.path.join(tempfile.mkdtemp(), 'delhaize.har'); open(hf, 'w').write(json.dumps(har))
+    pq2.evaluate("location.hash='verrichtingen'"); pq2.wait_for_timeout(200); pq2.evaluate("document.getElementById('impBox').open=true")
+    pq2.set_input_files('#csvFile', hf); pq2.wait_for_timeout(600)
+    check('delhaize: HAR via het importvak', '1 ticket ingelezen' in pq2.inner_text('#impMsg'), pq2.inner_text('#impMsg'))
+    pq2.evaluate("location.hash='bonnetjes'"); pq2.wait_for_timeout(400)
+    check('delhaize: kaartje past op het scherm', pq2.evaluate("(()=>{const e=document.getElementById('x40B');return !!e&&/Kassatickets van Delhaize/.test(e.textContent)&&document.documentElement.scrollWidth<=innerWidth})()"))
+    if os.environ.get('SHOT'):
+        pq2.evaluate("window.MF_APK=true;window.Android={shopOpen(){},shopTake(){return ''}};location.hash='overzicht'"); pq2.wait_for_timeout(200); pq2.evaluate("location.hash='bonnetjes'"); pq2.wait_for_timeout(400); pq2.locator('#x40B').screenshot(path=os.environ['SHOT'])
+    check('geen js-fouten (delhaize)', not errs_d, '; '.join(errs_d)[:300])
+    pq2.close(); pd_.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
