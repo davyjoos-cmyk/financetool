@@ -1112,6 +1112,15 @@ with sync_playwright() as p:
     check('Claude API: ongeldige JSON krijgt één nieuwe poging met Sonnet', ra['c']=={'ok':2} and m[3]=='claude-sonnet-5-6', str(m)+str(ra['c']))
     u = ra['use']
     check('Claude API: verbruik en kosten bijgehouden', u and u['n']==4 and u['ws']==1 and u['cr']==3600 and u['usd']>0, str(u))
+    # Gemini alleen als reserve
+    pa.evaluate("localStorage.setItem('mf-gemini-key','AIzaTEST1234567890123456789');localStorage.setItem('mf-ai','gemini')")
+    gem = []
+    pa.route('https://generativelanguage.googleapis.com/**', lambda r: (gem.append(1), r.fulfill(status=200, content_type='application/json', body='{"candidates":[{"content":{"parts":[{"text":"{\\"g\\":1}"}]}}]}')))
+    n0 = len(reqs)
+    rg = pa.evaluate("async()=>{const f=await window.claude.use('sample');const a=await f.json('Vraag met beide sleutels');return [a,window.MF_PROV(),window.MF_AIVIA()]}")
+    pa.unroute('https://api.anthropic.com/**'); pa.route('https://api.anthropic.com/**', lambda r: r.fulfill(status=401, body='{}'))
+    rg2 = pa.evaluate("async()=>{const f=await window.claude.use('sample');const a=await f.json('Claude faalt');return [a,window.MF_AIVIA()]}")
+    check('Claude eerst, ook als Gemini gekozen was; Gemini alleen als reserve', rg[1]=='claude' and rg[2]=='claude' and len(reqs)==n0+1 and rg2==[{'g':1},'gemini'] and len(gem)==1, str(rg)+str(rg2)+str(len(gem)))
     pa.evaluate("location.hash='instellingen'"); pa.wait_for_timeout(300)
     check('Claude API: modelkeuze en verbruik bij Instellingen', pa.evaluate("!!document.getElementById('x29S')&&/Verbruik/.test(document.getElementById('x29U').textContent)"))
     check('geen js-fouten (Claude API)', not errs_a, '; '.join(errs_a)[:300])

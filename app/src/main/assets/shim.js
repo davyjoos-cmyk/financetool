@@ -43,7 +43,8 @@ window.MF_APK = true;
   };
   function key() { try { return localStorage.getItem('mf-api-key') || ''; } catch (e) { return ''; } }
   function gkey() { try { return localStorage.getItem('mf-gemini-key') || ''; } catch (e) { return ''; } }
-  function prov() { var p = ''; try { p = localStorage.getItem('mf-ai') || ''; } catch (e) {} if (p === 'gemini' && gkey()) return 'gemini'; if (key()) return 'claude'; if (gkey()) return 'gemini'; return ''; }
+  /* Claude waar het kan; Gemini alleen als er geen Claude-sleutel is of Claude niet lukt */
+  function prov() { if (key()) return 'claude'; if (gkey()) return 'gemini'; return ''; }
   window.MF_PROV = prov;
   async function callGemini(input, opts, model) {
     opts = opts || {};
@@ -99,9 +100,8 @@ window.MF_APK = true;
     'Vraagt men JSON, antwoord dan met alleen geldige JSON, zonder uitleg of codeblok. Verzin geen gegevens: laat een veld leeg als je het niet zeker weet. ' +
     'Privépersonen zoek je nooit op.';
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  async function call(input, opts) {
+  async function callClaude(input, opts) {
     opts = opts || {};
-    if (prov() === 'gemini') return callGemini(input, opts);
     var k = key();
     if (!k) throw { code: 'not_granted', message: 'Geen API-sleutel' };
     var content = [];
@@ -146,6 +146,18 @@ window.MF_APK = true;
     var texts = (j.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; });
     /* met websearch staat het eigenlijke antwoord in het laatste tekstblok */
     return opts.webSearch && texts.length ? texts[texts.length - 1] : texts.join('');
+  }
+  var lastVia = '';
+  window.MF_AIVIA = function () { return lastVia; };
+  async function call(input, opts) {
+    var p = prov();
+    if (p === 'gemini') { lastVia = 'gemini'; return callGemini(input, opts); }
+    try { var t = await callClaude(input, opts); lastVia = 'claude'; return t; }
+    catch (e) {
+      /* reserve: alleen als Claude echt niet lukt en er een Gemini-sleutel is */
+      if (gkey() && e && /upstream_error|rate_limited|not_granted/.test(e.code || '')) { lastVia = 'gemini'; return callGemini(input, opts); }
+      throw e;
+    }
   }
   function makeSample() {
     var f = async function (input, opts) { return { text: await call(input, opts), truncated: false }; };

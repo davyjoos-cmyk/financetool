@@ -706,7 +706,7 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
   </div>
   <div class="card" id="apiCard" hidden>
    <h3>AI voor bonnetjes, afschriften en details</h3>
-   <p class="mut" style="margin-top:0">In de Android-app leest een AI je bonnetjes en moeilijke afschriften, en vult ze ontbrekende gegevens aan. Dat kan met je eigen sleutel van Claude (console.anthropic.com, betalend per gebruik) of van Gemini (aistudio.google.com, met een gratis tegoed). De tekst van je afschriften gaat dan naar die dienst. Sleutels blijven alleen op dit toestel en zitten niet in je back-up.</p>
+   <p class="mut" style="margin-top:0">In de Android-app leest een AI je bonnetjes en moeilijke afschriften, en vult ze ontbrekende gegevens aan. Dat kan met je eigen sleutel van Claude (console.anthropic.com, betalend per gebruik) of van Gemini (aistudio.google.com, met een gratis tegoed). Claude wordt altijd eerst gebruikt; Gemini alleen als er geen Claude-sleutel is of als Claude niet lukt. De tekst van je afschriften gaat dan naar die dienst. Sleutels blijven alleen op dit toestel en zitten niet in je back-up.</p>
    <div class="form"><label>Claude API-sleutel<small class="hint" id="apiSt">niet ingesteld</small><input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label></div>
    <div class="btns"><button class="btn ghost" id="apiSave">Opslaan</button><button class="btn warn" id="apiDel">Verwijderen</button></div>
    <div class="form"><label>Gemini API-sleutel<small class="hint" id="gemSt">niet ingesteld</small><input id="gemKey" type="password" autocomplete="off" placeholder="AIza…"></label></div>
