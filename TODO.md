@@ -310,3 +310,14 @@ Gepland voor Mijn financiën:
 - [x] Overzicht per bron: wat ingelezen is, met oudste en nieuwste datum
 - [x] Soort zaak opzoeken voor onbekende winkels (alleen bedrijven)
 - [x] Dagkoersen van beleggingen en crypto bewaren voor vermogen op vroegere dagen
+
+## Ronde 25 december: externe bronnen
+- [ ] Koersen van ETF's en aandelen automatisch bijwerken via een gratis koersbron
+- [ ] Officiële ECB-wisselkoersen voor betalingen in vreemde munt
+- [ ] Inflatiecijfers van Statbel automatisch ophalen
+- [ ] Tegenpartijen herkennen via de Kruispuntbank van Ondernemingen (naam, activiteit, adres)
+- [ ] Snelkoppelingen naar MyMinfin, Mypension en het ziekenfonds, met herinnering voor de aangifteperiode
+- [ ] Pakjes van bestellingen volgen (bpost, PostNL), gekoppeld aan het bonnetje
+- [ ] Betaalmeldingen (Payconiq, Bancontact, Revolut) koppelen aan de Google Maps-tijdlijn
+- [ ] Prijzen van vaste abonnementen vergelijken met aanbiedingen
+- [ ] Bonnetjes en aankopen laten nakijken door een AI met een vraag in gewone taal
