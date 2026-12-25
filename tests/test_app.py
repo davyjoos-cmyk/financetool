@@ -1051,6 +1051,32 @@ with sync_playwright() as p:
     check('datumcache blijft veilig bij aanpassen', pc is True)
     check('geen js-fouten (ronde 25 efficiënter)', not errs_e, '; '.join(errs_e)[:300])
     pe.close()
+
+    # ---------- Vinted ----------
+    pv, errs_v = fresh(b)
+    pv.evaluate("""(()=>{const S=window.__mf.S;S.demo=false;S.tx.push({id:'vb1',d:'2026-11-15',a:-15.85,n:'VINTED BELGIUM',c:'',ac:''},{id:'vr1',d:'2026-11-27',a:15.85,n:'VINTED REFUND',c:'',ac:''},{id:'vp1',d:'2026-12-03',a:22.5,n:'Vinted UAB payout',c:'',ac:''});window.__mf.mark('tx-2026-11','tx-2026-12')})()""")
+    mails = [
+      {'id':'m1','from':'Team Vinted <no-reply@vinted.be>','subj':'Je bon voor Testtablet','date':'2026-11-14','text':'Hey testlid,\nJe betaling is ontvangen. Hieronder vind je de bestelbevestiging:\nVerkoper\nverkoper123\nBestelling\nTesttablet\nBetaald\n€ 15,85\nItem\n€ 10,00\nVerzendkosten\n€ 4,65\nVinted-kosten\n€ 1,20'},
+      {'id':'m2','from':'no-reply@vinted.be','subj':"Je terugbetaling voor 'Testtablet' is onderweg",'date':'2026-11-24','text':'Beste testlid, De betaling aan verkoper123 is geannuleerd. Je krijgt binnen 5 werkdagen je geld terug.'},
+      {'id':'m3','from':'no-reply@vinted.be','subj':'Je item is verkocht','date':'2026-11-30','text':"Hey testlid, je item 'Oude jas' is verkocht. € 22,50 is toegevoegd aan je Vinted-saldo."},
+      {'id':'m4','from':'no-reply@vinted.be','subj':'Nieuwe advertentie van iemand','date':'2026-11-30','text':'Photo € 3,99 Lid x heeft zojuist iets geüpload.'},
+    ]
+    import json as _jv
+    rv = pv.evaluate("L=>{window.__mf.x3MailIngestT&&0;return null}", mails)
+    rv = pv.evaluate("""L=>{const r=(window.__mail?null:null);const M=window.__mf;L.forEach(m=>{const o=M.x28Mail(m);if(o)M.x28Add(o,'mail')});M.x28Link();M.x28Link();
+      const S=M.S,a=S.acc.find(x=>x.vs),b=S.tx.find(t=>t.id==='vb1'),r1=S.tx.find(t=>t.id==='vr1'),p=S.tx.find(t=>t.id==='vp1');
+      return {acc:a&&a.n,bal:a&&+a.s,items:(b.it||[]).map(i=>i.n+':'+i.a).join('|'),rf:r1.rf,pay:p.c,n:S.cfg.vint.length,onV:S.tx.filter(t=>a&&t.ac===a.id).length,user:S.cfg.vintUser}}""", mails)
+    check('Vinted: aankoopmail koppelt artikel, verzend- en Vinted-kosten aan de bankbetaling', rv['items']=='Testtablet:10|Verzendkosten:4.65|Vinted-kosten:1.2', str(rv))
+    check('Vinted: terugbetaling gekoppeld aan de aankoop', rv['rf']=='vb1', str(rv))
+    check('Vinted: verkoop op Vinted-saldo, uitbetaling naar bank als overboeking, saldo weer 0', rv['acc']=='Vinted-saldo' and abs(rv['bal'])<0.01 and rv['pay']=='tr' and rv['onV']==2 and rv['n']==3, str(rv))
+    # export: zelfde aankoop opnieuw = geen dubbel, nieuwe verkoop erbij
+    exp = _jv.dumps({'transactions':[{'title':'Testtablet','created_at':'2026-11-14T10:00:00Z','total_amount':'15.85','status':'completed','buyer':'testlid','seller':'verkoper123'},{'title':'Winterjas','created_at':'2026-12-10T10:00:00Z','total_amount':'30.00','status':'completed','buyer':'koper9','seller':'testlid'},{'title':'Geannuleerd ding','created_at':'2026-12-11T10:00:00Z','total_amount':'5.00','status':'cancelled','buyer':'testlid','seller':'x'}]})
+    re2 = pv.evaluate("async j=>{const f=new File([j],'vinted-export.json',{type:'application/json'});const r=await window.__mf.x28Export(f);const S=window.__mf.S;const a=S.acc.find(x=>x.vs);return {add:r.add,seen:r.seen,c:r.c,bal:+a.s}}", exp)
+    check('Vinted-export: bestaande aankoop niet dubbel, verkoop erbij, geannuleerde overgeslagen', re2['add']==1 and re2['seen']==1 and re2['c'].get('sale')==1 and abs(re2['bal']-30)<0.01, str(re2))
+    pv.evaluate("location.hash='vermogen'"); pv.wait_for_timeout(300)
+    check('Vinted-kaartje bij Vermogen', 'Vinted-saldo' in pv.inner_text('#v-vermogen'))
+    check('geen js-fouten (Vinted)', not errs_v, '; '.join(errs_v)[:300])
+    pv.close()
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
