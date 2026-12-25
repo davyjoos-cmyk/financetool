@@ -362,3 +362,7 @@ Gepland voor Mijn financiën:
 - [x] Uittreksels automatisch laten binnenkomen via de gevolgde map, met altijd een strenge controle op dubbels (vingerafdruk van het bestand, uittrekselnummer, verrichtingsnummer); dezelfde controle voor kassabonnen (zelfde bon twee keer, of bon die al aan een betaling hangt)
 - [x] Opschonen in één keer: alle onbekende tegenpartijen achter elkaar, met de naam uit tijdlijn of agenda al ingevuld; per verrichting zelf kiezen of het voorstel bewaard wordt (bewaren, aanpassen of overslaan), niets automatisch opslaan
 - [x] Sneller opstarten: zware kaartjes pas berekenen als dat scherm geopend wordt
+
+## Ronde 25 december (7): Claude
+- [ ] Facturen en brieven die de app niet herkent door Claude laten lezen (ingebouwde Claude in de webversie, Claude met sleutel in de app), met het voorstel eerst ter controle
+- [ ] Budget door Claude laten nakijken op besparingen, met concrete voorstellen per categorie
