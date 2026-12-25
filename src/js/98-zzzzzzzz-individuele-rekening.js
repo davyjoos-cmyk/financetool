@@ -1,0 +1,26 @@
+/* ---------- jaarlijkse individuele rekening (sociaal secretariaat): jaartotalen van je loon, controle tegenover je loonbrieven ---------- */
+function x37Is(L){const T=(typeof x17Txt==='function'?x17Txt(L):(L||[]).join('\n')).slice(0,8000);return/individuele rekening/i.test(T)&&/(brutoloon|finaal netto|bedrijfsvoorheffing)/i.test(T)}
+function x37Parse(L){const T=typeof x17Txt==='function'?x17Txt(L):(L||[]).join('\n');const ls=T.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const j=(T.match(/individuele rekening\s*((?:19|20)\d{2})/i)||T.match(/fiscale periode \d{2}\/\d{2}\/((?:19|20)\d{2})/i)||[])[1]||'';
+ const wg=(ls[0]||'').replace(/\s*(jaarlijkse )?individuele rekening.*$/i,'').replace(/\s+(nv|bv|bvba|vzw)\s+\1$/i,' $1').trim();
+ const NUM=/-?\d{1,3}(?: \d{3})*,\d{2}|\d+:\d{2}/g;let sec='';const R=[];
+ ls.forEach(l=>{if(/^dagen$/i.test(l)){sec='dagen';return}if(/^uren$/i.test(l)){sec='uren';return}const m=l.match(/^(\d{3}\.\d{2})\s+(.*)$/);const code=m?m[1]:'';let rest=m?m[2]:l;
+  const nums=rest.match(NUM);if(!nums||!/[a-z]/i.test(rest))return;const first=rest.search(NUM);const o=rest.slice(0,first).trim();if(!o||/kwartaal|fiscale periode|opgesteld|ondernemingsnr/i.test(o))return;
+  const v=nums.map(x=>x.includes(':')?+x.split(':')[0]+(+x.split(':')[1])/60:+x.replace(/ /g,'').replace(',','.'));if(code)sec='bedrag';
+  R.push({code,o,sec:code?'bedrag':(sec||'bedrag'),tot:v[v.length-1],q:v.length===5?v.slice(0,4):null})});
+ const pick=re=>{const r=R.find(x=>x.sec==='bedrag'&&re.test(x.o));return r?r.tot:0};
+ return{j,wg,R,bruto:pick(/^totaal brutoloon/i),rsz:Math.abs(pick(/^totaal werknemersbijdragen/i)),belast:pick(/^totaal belastbaar$/i)||pick(/^totaal belastbaar(?! loon)/i),bv:Math.abs(pick(/^totaal voorheffing/i)),bbsz:Math.abs(pick(/bijzondere bijdrage/i)),net:pick(/^totaal netto/i),fnet:pick(/^finaal netto/i),
+  dagen:(R.find(x=>x.sec==='dagen'&&/gepresteerde/i.test(x.o))||{}).tot||0,vak:(R.find(x=>x.sec==='dagen'&&/vakantie/i.test(x.o))||{}).tot||0,ww:(R.find(x=>x.sec==='dagen'&&/werkloosheid/i.test(x.o))||{}).tot||0}}
+function x37Save(o){if(!o.j||!o.bruto)return null;S.cfg.ir=S.cfg.ir||{};const k=o.j+'|'+normN(o.wg).slice(0,20);const ex=S.cfg.ir[k];const dup=ex&&Math.abs(ex.bruto-o.bruto)<0.01&&Math.abs(ex.fnet-o.fnet)<0.01;S.cfg.ir[k]={...o,at:today()};mark('cfg');return{dup,k}}
+function x37Cmp(r){const L=S.lb.filter(l=>String(l.per||'').startsWith(r.j));const s=f=>Math.round(sum(L,l=>Math.abs(+l[f]||0))*100)/100;return{n:L.length,mon:new Set(L.map(l=>l.per)).size,bruto:s('bruto'),bv:s('bv'),fnet:s('fnet')}}
+async function x37Try(file){if(!(/\.pdf$/i.test(file.name||'')||file.type==='application/pdf'))return null;let L=null;try{L=await pdfLines(await file.arrayBuffer())}catch(e){return null}if(!x37Is(L))return null;const o=x37Parse(L);const r=x37Save(o);
+ if(!r)return{msg:'Deze individuele rekening herkende ik, maar ik vond er geen totalen in.'};const c=x37Cmp(o);const d=c.n?Math.round((c.bruto-o.bruto)*100)/100:null;
+ return{msg:r.dup?`De individuele rekening ${o.j} stond er al.`:`Individuele rekening ${o.j}${o.wg?' ('+o.wg+')':''}: bruto ${f2(o.bruto)}, voorheffing ${f2(o.bv)}, finaal netto ${f2(o.fnet)}.${c.n?(Math.abs(d)<1?` Klopt met je ${c.n} loonbrieven.`:` Je ${c.n} loonbrieven samen geven bruto ${f2(c.bruto)} (verschil ${f2(d)}): kijk bij Loon welke ontbreken.`):''}`}}
+{const _op=onPdf;onPdf=async function(file){const x=await x37Try(file);if(!x)return _op.apply(this,arguments);try{$('impMsg').textContent=x.msg}catch(e){}toast(x.msg);try{renderAll()}catch(e){}}}
+{const _ft=fileToTx;fileToTx=async function(file){const x=await x37Try(file);if(!x)return _ft.apply(this,arguments);toast(x.msg);return{tx:[],note:'individuele rekening'}}}
+function x37Card(){const I=S.cfg.ir||{};const ks=Object.keys(I).sort().reverse();if(!ks.length)return'';
+ return x2Card('📑 Individuele rekening',ks.map(k=>{const r=I[k],c=x37Cmp(r);const row=(l,a,b)=>`<tr><td>${l}</td><td style="text-align:right;white-space:nowrap">${esc(f2(a))}</td><td style="text-align:right;white-space:nowrap">${c.n?esc(f2(b)):'—'}</td><td style="text-align:right;white-space:nowrap">${c.n?(Math.abs(b-a)<1?'✓':`<span class="neg">${esc(f2(b-a))}</span>`):''}</td></tr>`;
+  return`<div style="border-top:1px solid var(--line);padding:6px 0"><b>${esc(r.j)}${r.wg?' · '+esc(r.wg):''}</b><div class="scroll"><table class="pv" style="width:100%"><tr><th></th><th style="text-align:right">Rekening</th><th style="text-align:right">Loonbrieven</th><th></th></tr>${row('Bruto',r.bruto,c.bruto)}${row('Voorheffing',r.bv,c.bv)}${row('Finaal netto',r.fnet,c.fnet)}</table></div>
+  <small class="mut">${c.n?`${c.mon} van 12 maanden aan loonbrieven ingelezen`:'Nog geen loonbrieven van dit jaar'}${r.dagen?` · ${r.dagen} gewerkte dagen`:''}${r.vak?` · ${r.vak} vakantiedagen`:''}${r.ww?` · ${r.ww} dagen economische werkloosheid`:''} · RSZ ${esc(f2(r.rsz))} · belastbaar ${esc(f2(r.belast))}</small></div>`}).join('')+'<p class="mut" style="font-size:12px;margin:6px 0 0">De jaartotalen van je sociaal secretariaat; een verschil met je loonbrieven betekent meestal dat er een loonbrief ontbreekt of dubbel staat.</p>')}
+x3W('loon',()=>{const el=x2Box('loon','x37I');if(el)el.innerHTML=x37Card()});
+Object.assign(window.__mf,{x37Is,x37Parse,x37Save});
