@@ -5995,6 +5995,11 @@ window.__mf.x33Start=x33Start;Object.defineProperty(window.__mf,'x33',{get:()=>x
  if(o.a==null){const m=flat.match(/(?:dient u ten laatste te betalen|door u ten laatste)\s+(?:op|v[oó]{1,2}r)\s+(\d{2}\/\d{2}\/\d{4})(?:[^€\d]{0,80})?(?:€\s*|te\s+betalen\s+)([\d.]+(?:,\d{1,2})?)/i)||flat.match(/door u ten laatste op\s+(\d{2}\/\d{2}\/\d{4})\s+te\s+betalen\s+([\d.]+,\d{2})/i);
   if(m){o.a=-Math.abs(+num(m[2]));if(!o.due)o.due=invDate(m[1])}
   else{const r=flat.match(/(?:terug te (?:geven|betalen) bedrag|wordt u terugbetaald|in uw voordeel|terug te krijgen)[^\d]{0,60}([\d.]+,\d{2})/i);if(r)o.a=Math.abs(+num(r[1]))}}
+ /* "T E B E T A L E N  2.626,94" of "T E R U G T E B E T A L E N" (aanslagjaar 2009–2012) */
+ const sp=flat.match(/t\s?e\s+b\s?e\s?t\s?a\s?l\s?e\s?n\s+([\d.]+,\d{2})/i);const tr=flat.match(/t\s?e\s?r\s?u\s?g\s+(?:t\s?e\s+)?(?:b\s?e\s?t\s?a\s?l\s?e\s?n|g\s?e\s?v\s?e\s?n|k\s?r\s?i\s?j\s?g\s?e\s?n)\s+([\d.]+,\d{2})/i);
+ if(tr)o.a=Math.abs(+num(tr[1]));else if(sp)o.a=-Math.abs(+num(sp[1]));
+ if(o.a==null){const m=flat.match(/ten laatste te betalen\s+(?:op|v[oó]{1,2}r)\s+\d{2}\/\d{2}\/\d{4}[\s\S]{0,300}?€\s*([\d.]+,\d{2})/i);if(m)o.a=-Math.abs(+num(m[1]))}
+ if(!o.ogm){const m=flat.match(/gestructureerde mededeling\s*:?\s*(?:\+{3})?\s*(\d{3})\s*\/\s*(\d{4})\s*\/\s*(\d{5})/i);if(m)o.ogm=`+++${m[1]}/${m[2]}/${m[3]}+++`}
  /* "€ 4.310,6" (laatste cijfer afgeknipt op de eerste pagina): het juiste bedrag staat bij "te betalen" verderop */
  const exact=flat.match(/door u ten laatste op\s+\d{2}\/\d{2}\/\d{4}\s+te\s+betalen\s+([\d.]+,\d{2})/i);if(exact)o.a=-Math.abs(+num(exact[1]));
  if(!o.due){const m=flat.match(/ten laatste te betalen\s+(?:op|v[oó]{1,2}r)\s+(\d{2}\/\d{2}\/\d{4})/i);if(m)o.due=invDate(m[1])}
