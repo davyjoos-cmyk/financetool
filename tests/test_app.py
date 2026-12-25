@@ -966,6 +966,8 @@ with sync_playwright() as p:
     bb = pb.evaluate("(()=>{const t=window.__mf.S.tx.find(t=>t.it&&t.it.length&&Math.abs(+t.a+12.5)<0.01);return !!t&&t.d==='2026-07-20'&&t.it.length===1&&/beschermhoes/i.test(t.it[0].n)})()")
     check('bol-betaaloverzicht met één artikel', bb is True, str(bb))
     pb.close()
+    nc = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;location.hash='verrichtingen';const sel=document.getElementById('fC');sel.dispatchEvent(new Event('focusin',{bubbles:true}));const has=!!sel.querySelector('option[value="+cat"]');m.x18Sheet(sel);document.getElementById('x18N').value='Testcategorie';document.getElementById('x18P').value='hob';document.getElementById('x18Ok').click();const c=S.cats.find(c=>c.n==='Testcategorie');return has&&!!c&&c.p==='hob'&&sel.value===c.id&&S.cats.some(c=>c.n==='Juwelen')})()""")
+    check('nieuwe categorie maken vanuit een categoriekeuze, Juwelen bestaat', nc is True, str(nc))
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
