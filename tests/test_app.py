@@ -1214,6 +1214,9 @@ with sync_playwright() as p:
     prog = pq.evaluate("(document.getElementById('x33P')||{}).textContent||''")
     pq.click('#x33Stop'); pq.evaluate("window.__mail(true,'[]',1)"); pq.wait_for_timeout(300)
     check('mail: keuze tot alles, voortgang met aantallen, stoppen', 'Alles' in opts and d1 == 730 and '1.200 van 5.000' in prog and '24%' in prog and pq.evaluate("window.__stopped===1&&!window.__mf.x33&&window.__mf.S.cfg.mailFar===730"), str(opts)+' '+str(d1)+' '+prog[:120])
+    # loonbrief-detail past op een gsm-scherm, ook met lange tekst
+    lbo = pq.evaluate("""(async()=>{const S=window.__mf.S;const b=S.lb[S.lb.length-1];if(!b)return 'geen';b.ct='Onbepaalde duur Fictieve datum in dienst 15/09/2023 Proefperiode niet van toepassing';b.L=[{o:'Eindejaarspremie met een heel lange omschrijving voor de test',a:2500,s:''},{o:'Totaal Brutoloon',a:2500,s:'totaal'}];window.__mf.mark('lb');location.hash='loon';await new Promise(r=>setTimeout(r,400));const row=document.querySelector('[data-lb="'+b.id+'"]');if(!row)return 'geen rij';row.click();await new Promise(r=>setTimeout(r,300));const d=document.getElementById('lbDet');const over=[...d.querySelectorAll('.bl span')].some(e=>e.getBoundingClientRect().right>d.getBoundingClientRect().right+1);const tb=d.querySelector('.scroll');return !over&&(!tb||tb.scrollWidth<=tb.clientWidth+1)||JSON.stringify({over,sw:tb&&tb.scrollWidth,cw:tb&&tb.clientWidth})})()""")
+    check('loonbrief-detail loopt niet buiten het scherm', lbo is True, str(lbo))
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
     pq.close()
     pz.close()
