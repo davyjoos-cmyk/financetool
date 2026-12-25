@@ -1073,6 +1073,19 @@ with sync_playwright() as p:
     exp = _jv.dumps({'transactions':[{'title':'Testtablet','created_at':'2026-11-14T10:00:00Z','total_amount':'15.85','status':'completed','buyer':'testlid','seller':'verkoper123'},{'title':'Winterjas','created_at':'2026-12-10T10:00:00Z','total_amount':'30.00','status':'completed','buyer':'koper9','seller':'testlid'},{'title':'Geannuleerd ding','created_at':'2026-12-11T10:00:00Z','total_amount':'5.00','status':'cancelled','buyer':'testlid','seller':'x'}]})
     re2 = pv.evaluate("async j=>{const f=new File([j],'vinted-export.json',{type:'application/json'});const r=await window.__mf.x28Export(f);const S=window.__mf.S;const a=S.acc.find(x=>x.vs);return {add:r.add,seen:r.seen,c:r.c,bal:+a.s}}", exp)
     check('Vinted-export: bestaande aankoop niet dubbel, verkoop erbij, geannuleerde overgeslagen', re2['add']==1 and re2['seen']==1 and re2['c'].get('sale')==1 and abs(re2['bal']-30)<0.01, str(re2))
+    # Vinted-export zoals Vinted hem echt levert: zip met html-pagina's
+    import zipfile, io as _io, base64
+    cell = lambda d,st,b,v,items: f'''<div class="cell" itemscope><div class="cell-description">Bestelling geplaatst: <span itemprop="order_purchased">{d} 10:00:00 +0200</span></div><div class="cell-description">Status: <span itemprop="status">{st}</span></div><div class="cell-description">Verkoper: <span itemprop="seller">Geen gegevens</span></div><div class="cell-description">Koper: <span itemprop="buyer">{b}</span></div><div class="cell-description">Bestelwaarde: <span itemprop="order_value">{v} EUR</span></div><div class="cell-description">Vinted Portemonnee: <span itemprop="wallet_amount">0.0 EUR</span></div><ul itemprop="items" class="cell-table">{items}</ul></div>'''
+    li = lambda n,a: f'<li itemscope><span itemprop="item_title">{n}</span>: <span itemprop="item_price">{a} EUR</span></li>'
+    html = '<html><body>'+cell('2026-10-20','Bestelling voltooid','testlid','15.0',li('Sjaal blauw','15.0'))+cell('2026-10-21','Bestelling geannuleerd','testlid','40.0',li('Lamp','40.0'))+cell('2026-10-22','Bestelling voltooid','Geen gegevens','12.0',li('Boek A','7.0')+li('Boek B','5.0'))+'</body></html>'
+    bz = _io.BytesIO()
+    with zipfile.ZipFile(bz,'w',zipfile.ZIP_DEFLATED) as z:
+        z.writestr('orders/index.html', html); z.writestr('wallet_balance/index.html','<span>Beschikbaar saldo</span> <span>0.0 EUR</span>'); z.writestr('payouts/index.html','<div>Geen gegevens</div>')
+    pv.evaluate("""(()=>{const S=window.__mf.S;S.tx.push({id:'vz1',d:'2026-10-20',a:-19.4,n:'VINTED',c:'',ac:''});window.__mf.mark('tx-2026-10')})()""")
+    rz = pv.evaluate("""async b=>{const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const f=new File([u],'testlid-20261225.zip',{type:'application/zip'});const r=await window.__mf.x28Export(f);const t=window.__mf.S.tx.find(x=>x.id==='vz1');return {add:r.add,c:r.c,it:(t.it||[]).map(i=>i.n+':'+i.a).join('|')}}""", base64.b64encode(bz.getvalue()).decode())
+    check('Vinted-export (zip met html): aankopen herkend, geannuleerde overgeslagen, verzendkosten afgeleid', rz['add']==2 and rz['c'].get('buy')==2 and rz['it']=='Sjaal blauw:15|Verzendkosten:4.4', str(rz))
+    iv = pv.evaluate("window.__mf.x28Inv('Vinted, UAB Factuur: FRLT 1 Uitgegeven: oktober 16, 2026 Geleverde diensten: oktober 11, 2026 Omschrijving Kosten Vinted-kosten voor Testjas € 1,82 21% € 0,38 € 2,20 Subtotaal: € 1,82 Totaal: € 2,20')")
+    check('Vinted-factuur gelezen (datum dienst, soort, bedrag)', iv=={'d':'2026-10-11','kind':'fee','title':'Testjas','a':2.2}, str(iv))
     pv.evaluate("location.hash='vermogen'"); pv.wait_for_timeout(300)
     check('Vinted-kaartje bij Vermogen', 'Vinted-saldo' in pv.inner_text('#v-vermogen'))
     check('geen js-fouten (Vinted)', not errs_v, '; '.join(errs_v)[:300])
