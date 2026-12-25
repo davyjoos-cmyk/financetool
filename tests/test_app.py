@@ -1122,9 +1122,30 @@ with sync_playwright() as p:
     rg2 = pa.evaluate("async()=>{const f=await window.claude.use('sample');const a=await f.json('Claude faalt');return [a,window.MF_AIVIA()]}")
     check('Claude eerst, ook als Gemini gekozen was; Gemini alleen als reserve', rg[1]=='claude' and rg[2]=='claude' and len(reqs)==n0+1 and rg2==[{'g':1},'gemini'] and len(gem)==1, str(rg)+str(rg2)+str(len(gem)))
     pa.evaluate("location.hash='instellingen'"); pa.wait_for_timeout(300)
+    check('met Claude: bonnetjesfoto eerst door Claude, documenten automatisch', pa.evaluate("window.__mf.x31First()&&window.__mf.x31Can()"))
     check('Claude API: modelkeuze en verbruik bij Instellingen', pa.evaluate("!!document.getElementById('x29S')&&/Verbruik/.test(document.getElementById('x29U').textContent)"))
     check('geen js-fouten (Claude API)', not errs_a, '; '.join(errs_a)[:300])
     pa.close()
+
+    # ---------- online facturen (Engels, vreemde munt) en documenten via Claude ----------
+    po, errs_o = fresh(b)
+    po.evaluate("(()=>{const S=window.__mf.S;S.demo=false;S.cfg.fx=Object.assign(S.cfg.fx||{},{USD:1.1});S.tx.push({id:'oc1',d:'2026-12-21',a:-11.02,n:'TESTCLOUD EUROPE DUBLIN',c:'',ac:''});window.__mf.mark('tx-2026-12','cfg')})()")
+    m1,_ = tx_import(po,'online-factuur-test.pdf') if False else (None,None)
+    def pdfimp(f):
+        po.evaluate("location.hash='verrichtingen'"); po.wait_for_timeout(150); po.evaluate("document.getElementById('impBox').open=true")
+        po.set_input_files('#csvFile', os.path.join(FX, f)); po.wait_for_timeout(3500); return po.inner_text('#impMsg')
+    o1 = pdfimp('online-factuur-test.pdf'); o2 = pdfimp('online-ontvangst-test.pdf')
+    inv = po.evaluate("JSON.stringify(window.__mf.S.pl.filter(i=>i.k==='inv'&&i.cur).map(i=>({lev:i.lev,fa:i.fa,cur:i.cur,st:i.st,t:i.t,a:i.a,nr:i.nr})))")
+    check('online factuur in dollar: herkend, omgerekend en aan de kaartbetaling gekoppeld', '"lev":"Testcloud"' in inv and '"t":"oc1"' in inv and '"fa":12.1' in inv and '"a":11.02' in inv and inv.count('TEST1234-0001')==1, inv+' | '+o1)
+    check('ontvangstbewijs van dezelfde factuur geeft geen dubbel', 'stond er al' in o2, o2)
+    js = po.evaluate("""(()=>{const M=window.__mf;const a=M.x31Save({soort:'factuur',leverancier:'Testfirma',datum:'2026-12-01',vervaldag:'2026-12-31',bedrag:'48,40',munt:'EUR',factuurnummer:'F-77',betaald:false,artikelen:[{naam:'Dienst',bedrag:40}]});
+      const b=M.x31Save({soort:'kassabon',leverancier:'Testwinkel',datum:'2026-12-02',bedrag:9.5,munt:'EUR',artikelen:[{naam:'Brood',bedrag:3.5},{naam:'Kaas',bedrag:6}]});
+      const c=M.x31Save({soort:'contract',samenvatting:'Huurcontract'});
+      const i=M.S.pl.find(x=>x.nr==='F-77');return {a:a.ok,b:b.ok,c:c.ok,inv:i&&[i.a,i.due,i.lev],bon:!!M.S.tx.find(t=>t.n==='Testwinkel'&&Math.abs(+t.a+9.5)<0.01),cmsg:c.msg}})()""")
+    check('document via Claude: factuur, kassabon en onbekend document juist verwerkt', js['a'] and js['b'] and not js['c'] and js['inv']==[48.4,'2026-12-31','Testfirma'] and js['bon'] and 'contract' in js['cmsg'], str(js))
+    kn = po.evaluate("async()=>{return 1}")
+    check('geen js-fouten (online facturen)', not errs_o, '; '.join(errs_o)[:300])
+    po.close()
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()

@@ -114,13 +114,13 @@ nav .navadd{display:none}
  <div class="sh-top"><h3 id="pbT">Vraag het aan je AI-app</h3><button type="button" class="sh-x" id="pbX" aria-label="Sluiten">×</button></div>
  <ol class="pbs">
   <li><b>Kopieer de opdracht.</b><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="pbCopy">Opdracht kopiëren</button><button type="button" class="btn ghost" id="pbImg" hidden>Foto bewaren</button></div><p class="mut" id="pbImgNote" hidden style="font-size:13px;margin:0">Voeg in de AI-app ook de foto van het bonnetje toe.</p><details><summary class="mut" style="font-size:13px;cursor:pointer">Opdracht bekijken</summary><textarea id="pbQ" readonly rows="6"></textarea></details></li>
-  <li><b>Plak ze in Gemini, ChatGPT of Claude</b> en verstuur. <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></li>
+  <li><b>Plak ze in je AI-app, ChatGPT of Claude</b> en verstuur. <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></li>
   <li><b>Tik in de AI-app op de kopieerknop van het codeblok en plak het hier.</b><textarea id="pbA" rows="6" placeholder="Plak hier het antwoord van de AI"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="pbPaste">Plakken</button><button type="button" class="btn" id="pbGo">Verwerken</button></div><p class="mut" id="pbMsg" style="font-size:14px"></p></li>
  </ol></div></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheetBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab" aria-hidden="true"></div>
  <div class="sh-top"><h3 id="shT">Nieuwe verrichting</h3><button type="button" class="sh-x" id="shX" aria-label="Sluiten">×</button></div>
- <div id="gemBox" class="gembox" hidden><p style="margin:8px 0 4px"><b>1.</b> Deel je foto van het bonnetje rechtstreeks met Gemini en plak er deze opdracht bij. Meerdere bonnetjes tegelijk mag.</p><textarea id="gemQ" readonly rows="4" class="gemta"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="gemCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
- <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p><textarea id="gemA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="gemPaste">Plakken</button><button type="button" class="btn" id="gemGo">Verwerken</button></div><p class="mut" id="gemMsg" style="font-size:14px;margin:0 0 6px"></p></div>
+ <div id="gemBox" class="gembox" hidden><p style="margin:8px 0 4px"><b>1.</b> Deel je foto van het bonnetje rechtstreeks met je AI-app (bv. Claude) en plak er deze opdracht bij. Meerdere bonnetjes tegelijk mag.</p><textarea id="gemQ" readonly rows="4" class="gemta"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="gemCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
+ <p style="margin:10px 0 4px"><b>2.</b> Tik in je AI-app op de kopieerknop van het codeblok en plak het hier.</p><textarea id="gemA" rows="5" class="gemta" placeholder="Plak hier de JSON van je AI-app"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="gemPaste">Plakken</button><button type="button" class="btn" id="gemGo">Verwerken</button></div><p class="mut" id="gemMsg" style="font-size:14px;margin:0 0 6px"></p></div>
  <div id="shSlot"></div></div></div>
 
 <style>
@@ -285,7 +285,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
  <div class="sh"><div><h2>Verrichtingen</h2><p>Elke uitgave of inkomst die je hier noteert, telt mee in je budget en overzicht. Tik op een regel om ze te wijzigen.</p></div></div>
  <div class="scan" id="scanRow">
   <label class="btn" for="rcCam">Bonnetje scannen</label><input type="file" id="rcCam" accept="image/*" capture="environment" hidden>
-  <label class="btn ghost" for="rcPick">Foto kiezen</label><button type="button" class="btn ghost" id="scanGem">🧾 Via Gemini</button><button type="button" class="btn ghost" id="goPay">👥 Begunstigden</button><input type="file" id="rcPick" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+  <label class="btn ghost" for="rcPick">Foto kiezen</label><button type="button" class="btn ghost" id="scanGem">🧾 Via je AI-app</button><button type="button" class="btn ghost" id="goPay">👥 Begunstigden</button><input type="file" id="rcPick" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden>
   <span id="rcMsg" class="mut" role="status"></span>
  </div>
  <div id="rcBox" class="rcbox" hidden><a id="rcLink" target="_blank" rel="noopener"><img id="rcImg" alt="Bonnetje"></a><div id="rcInfo"></div></div>
@@ -314,7 +314,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
    <label class="chk"><input type="checkbox" id="fShOn"> Gedeeld met <span class="pn">partner</span></label>
    <div id="fSh" class="form" hidden><label>Betaald door<select id="fShBy"><option value="ik">Ik</option><option value="p" class="pn">Partner</option></select></label><label>Aandeel <span class="pn">partner</span> %<input id="fShP" inputmode="decimal" value="50"></label></div>
   </div>
-  <div class="btns" style="margin:0"><button class="btn" id="fSave">Toevoegen</button><button type="button" class="btn ghost" id="fSaveN">Toevoegen en nog één</button><label class="btn ghost" for="rcCam" id="fScan">📷 Bonnetje</label><button type="button" class="btn ghost" id="fGem">🧾 Bonnetje via Gemini</button><button type="button" class="btn ghost" id="fCancel" hidden>Annuleren</button><button type="button" class="btn warn" id="fDel" hidden>Verwijderen</button></div>
+  <div class="btns" style="margin:0"><button class="btn" id="fSave">Toevoegen</button><button type="button" class="btn ghost" id="fSaveN">Toevoegen en nog één</button><label class="btn ghost" for="rcCam" id="fScan">📷 Bonnetje</label><button type="button" class="btn ghost" id="fGem">🧾 Bonnetje via je AI-app</button><button type="button" class="btn ghost" id="fCancel" hidden>Annuleren</button><button type="button" class="btn warn" id="fDel" hidden>Verwijderen</button></div>
  </form>
  <datalist id="dlN"></datalist>
  <div class="filters"><input id="qS" type="search" placeholder="Zoeken, ook in notities en details" aria-label="Zoeken"><select id="qC" aria-label="Filter op categorie"></select></div>
@@ -576,17 +576,17 @@ button.lnk{background:none;border:0;color:var(--sky);font:inherit;font-size:14px
 <section class="view" id="v-loon" hidden>
  <div class="card gaps" id="lbGaps" hidden style="margin-bottom:20px"></div>
  <div class="card" id="lbX" hidden style="margin-bottom:20px"></div>
- <div class="sh"><div><h2>Loon</h2><p>Je loonbrieven: bruto, inhoudingen, netto, premies, afwezigheden en tellers. Lees ze in via Gemini.</p></div></div>
- <details class="card" id="lbAdd"><summary style="cursor:pointer;color:var(--sky);font-weight:600">＋ Loonbrief toevoegen via Gemini</summary>
-  <p style="margin:10px 0 4px"><b>1.</b> Deel je loonbrief (pdf of foto) met Gemini en plak er deze opdracht bij. Meerdere loonbrieven tegelijk mag.</p>
+ <div class="sh"><div><h2>Loon</h2><p>Je loonbrieven: bruto, inhoudingen, netto, premies, afwezigheden en tellers. Lees ze in via je AI-app.</p></div></div>
+ <details class="card" id="lbAdd"><summary style="cursor:pointer;color:var(--sky);font-weight:600">＋ Loonbrief toevoegen via je AI-app</summary>
+  <p style="margin:10px 0 4px"><b>1.</b> Deel je loonbrief (pdf of foto) met je AI-app en plak er deze opdracht bij. Meerdere loonbrieven tegelijk mag.</p>
   <textarea id="lbQ" readonly rows="4" class="gemta"></textarea>
   <div class="btns" style="margin:6px 0"><button type="button" class="btn" id="lbCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
-  <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p>
-  <textarea id="lbA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea>
+  <p style="margin:10px 0 4px"><b>2.</b> Tik in je AI-app op de kopieerknop van het codeblok en plak het hier.</p>
+  <textarea id="lbA" rows="5" class="gemta" placeholder="Plak hier de JSON van je AI-app"></textarea>
   <div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="lbPaste">Plakken</button><button type="button" class="btn" id="lbGo">Verwerken</button></div>
   <p class="mut" id="lbMsg" style="font-size:14px;margin:0"></p>
  </details>
- <div id="lbEmpty" class="card" hidden><p style="margin:0">Nog geen loonbrieven. Open hierboven <b>Loonbrief toevoegen via Gemini</b>.</p></div>
+ <div id="lbEmpty" class="card" hidden><p style="margin:0">Nog geen loonbrieven. Open hierboven <b>Loonbrief toevoegen via je AI-app</b>.</p></div>
  <div id="lbBody">
   <div class="bonf"><label>Jaar<select id="lbY"></select></label></div>
   <div class="kpis" id="lbK"></div>
@@ -1305,17 +1305,21 @@ async function ocrReceipt(file){const w=await ocrWorker();const cv=await ocrPrep
 async function onReceipt(file){if(!file)return;if($('sheet').hidden){resetForm();openSheet()}clearRc();rc={url:URL.createObjectURL(file),items:[],splits:[]};showRc(rc.url);const mine=rc;
  {const rh=await rcHash(file);if(rc!==mine)return;rc.rh=rh;const ex=rh&&S.tx.find(t=>t.rh===rh);if(ex){const el=$('rcMatchBox');if(el){el.hidden=false;el.innerHTML=`<p style="margin:6px 0">⚠ Deze foto staat al in je lijst: <b>${esc(titleOf(ex))}</b> · ${esc(dLbl(ex.d))} · ${esc(f2(ex.a))}</p><div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcHashX">Niet opnieuw toevoegen</button><button type="button" class="btn ghost" id="rcHashGo">Toch lezen</button></div>`;const go=await new Promise(r=>{$('rcHashX').onclick=()=>r(false);$('rcHashGo').onclick=()=>r(true)});if(rc!==mine)return;if(!go){clearRc();resetForm();closeSheet();toast('Niet opnieuw toegevoegd');return}el.hidden=true;el.innerHTML=''}}}
  if(assetsNs){assetsNs.upload(file).then(r=>{mine.asset=r.id;if(mine.onAsset){mine.onAsset();mine.onAsset=null}if(rc===mine){renderRcInfo()}}).catch(()=>{if(rc===mine){rc.assetErr=1;renderRcInfo();if(!$('rcPaste'))$('rcMsg').insertAdjacentHTML('beforeend','<small class="hint" style="display:block">De foto kon niet bewaard worden; de gegevens wel.</small>')}})}
- if(S.cfg.ocr!==false){rc.reading=true;renderRcInfo();$('rcMsg').textContent='Bonnetje lezen op je toestel… (de eerste keer duurt dit wat langer)';let j=null;try{j=rcFixNames(await ocrReceipt(file))}catch(e){console.warn('ocr',e)}if(rc!==mine)return;rc.reading=false;
-  if(j&&j.totaal&&j.artikelen.length){rcApply(j);rc.src='ocr';(rc.items||[]).forEach((it,ix)=>{const a=j.artikelen[ix];if(a&&a._o)it._o=a._o});$('rcMsg').innerHTML=(j._ok?'✓ Gelezen op je toestel'+(j._fix&&j._fix.length?` · ${j._fix.length} bedrag${j._fix.length===1?'':'en'} verbeterd zodat het totaal klopt<br><small class="hint">${esc(j._fix.join(' · '))}</small><br>`:'. '):`⚠ Gelezen op je toestel, maar de artikelen tellen op tot ${esc(f2(j._som))} en het totaal is ${esc(f2(j.totaal))}. `)+'Controleer en tik op '+(editId?'Opslaan':'Toevoegen')+'.'+(aiMode()==='paste'||sampleImg?' <button type="button" class="lnk" id="rcAiAlt">Toch laten lezen door '+(aiMode()==='paste'?'Gemini':'Claude')+'</button>':'');const alt=$('rcAiAlt');if(!alt)return;await new Promise(r=>alt.onclick=r);if(rc!==mine)return}
+ const cf=typeof x31First==='function'&&x31First();
+ if(S.cfg.ocr!==false&&!cf){rc.reading=true;renderRcInfo();$('rcMsg').textContent='Bonnetje lezen op je toestel… (de eerste keer duurt dit wat langer)';let j=null;try{j=rcFixNames(await ocrReceipt(file))}catch(e){console.warn('ocr',e)}if(rc!==mine)return;rc.reading=false;
+  if(j&&j.totaal&&j.artikelen.length){rcApply(j);rc.src='ocr';(rc.items||[]).forEach((it,ix)=>{const a=j.artikelen[ix];if(a&&a._o)it._o=a._o});$('rcMsg').innerHTML=(j._ok?'✓ Gelezen op je toestel'+(j._fix&&j._fix.length?` · ${j._fix.length} bedrag${j._fix.length===1?'':'en'} verbeterd zodat het totaal klopt<br><small class="hint">${esc(j._fix.join(' · '))}</small><br>`:'. '):`⚠ Gelezen op je toestel, maar de artikelen tellen op tot ${esc(f2(j._som))} en het totaal is ${esc(f2(j.totaal))}. `)+'Controleer en tik op '+(editId?'Opslaan':'Toevoegen')+'.'+(aiMode()==='paste'||sampleImg?' <button type="button" class="lnk" id="rcAiAlt">Toch laten lezen door '+(aiMode()==='paste'?'je AI-app':'Claude')+'</button>':'');const alt=$('rcAiAlt');if(!alt)return;await new Promise(r=>alt.onclick=r);if(rc!==mine)return}
   else renderRcInfo()}
- if(aiMode()==='paste'){renderRcInfo();$('rcMsg').innerHTML='<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcPaste">🤖 Laat Gemini het bonnetje lezen</button></div><small class="hint">'+(S.cfg.ocr!==false?'Lezen op je toestel lukte niet. ':'')+'Of vul de gegevens hieronder zelf in.</small>';await new Promise(r=>$('rcPaste').onclick=r);if(rc!==mine)return}
+ if(aiMode()==='paste'){renderRcInfo();$('rcMsg').innerHTML='<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" id="rcPaste">🤖 Laat je AI-app het bonnetje lezen</button></div><small class="hint">'+(S.cfg.ocr!==false?'Lezen op je toestel lukte niet. ':'')+'Of vul de gegevens hieronder zelf in.</small>';await new Promise(r=>$('rcPaste').onclick=r);if(rc!==mine)return}
  else if(!sampleImg){renderRcInfo();$('rcMsg').textContent='Vul de gegevens zelf in.';return}
- rc.reading=true;renderRcInfo();$('rcMsg').textContent='';
+ rc.reading=true;renderRcInfo();$('rcMsg').textContent=cf?'Claude leest het bonnetje…':'';
  const prompt=rcPrompt(false);
  try{const j=await askJSON(prompt,{images:[file]});if(rc!==mine)return;rc.reading=false;
   if(!j||j.fout){rc.err=j?.fout?String(j.fout):'Kon het bonnetje niet lezen.';renderRcInfo();return}
-  rcApply(j);
- }catch(e){if(rc!==mine)return;rc.reading=false;rc.err=e?.code==='not_granted'||e?.code==='sampling_disabled'?'Claude mag dit bonnetje niet lezen; vul het zelf in.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':e?.code==='image_rejected'?'Deze foto wordt niet aanvaard; probeer een andere.':'Lezen lukte niet; vul het zelf in of probeer opnieuw.';renderRcInfo()}
+  rcApply(j);if(cf)$('rcMsg').textContent='✓ Gelezen door Claude';
+ }catch(e){if(rc!==mine)return;
+  /* Claude lukt niet (bv. geen internet): dan toch op het toestel lezen */
+  if(cf&&S.cfg.ocr!==false){$('rcMsg').textContent='Claude lukte niet; bonnetje lezen op je toestel…';try{const j2=rcFixNames(await ocrReceipt(file));if(rc!==mine)return;if(j2&&j2.totaal&&j2.artikelen.length){rc.reading=false;rcApply(j2);rc.src='ocr';$('rcMsg').textContent='✓ Gelezen op je toestel (Claude was niet bereikbaar)';return}}catch(_){}if(rc!==mine)return}
+  rc.reading=false;rc.err=e?.code==='not_granted'||e?.code==='sampling_disabled'?'Claude mag dit bonnetje niet lezen; vul het zelf in.':e?.code==='rate_limited'?'Even te veel aanvragen; probeer straks opnieuw.':e?.code==='image_rejected'?'Deze foto wordt niet aanvaard; probeer een andere.':'Lezen lukte niet; vul het zelf in of probeer opnieuw.';renderRcInfo()}
 }
 ['rcCam','rcPick'].forEach(id=>$(id).addEventListener('change',e=>{const F=[...e.target.files];if(F.length>1&&!e.target.dataset.x3one)x3Bulk(F);else onReceipt(F[0]);e.target.value='';delete e.target.dataset.x3one}));
 
@@ -1723,10 +1727,10 @@ $('sheetBg').onclick=()=>{resetForm();closeSheet()};$('shX').onclick=()=>{resetF
 const newTx=()=>{resetForm();openSheet()};
 $('fab').onclick=newTx;$('navAdd').onclick=newTx;
 $('fGem').onclick=()=>gemOpen();$('scanGem').onclick=()=>{resetForm();openSheet();gemOpen()};
-$('gemCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('gemQ').value);ok=true}catch(e){$('gemQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je foto met Gemini en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
+$('gemCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('gemQ').value);ok=true}catch(e){$('gemQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je foto met je AI-app en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
 $('gemPaste').onclick=async()=>{try{$('gemA').value=await navigator.clipboard.readText()}catch(e){toast('Houd je vinger in het vak en kies Plakken');$('gemA').focus()}};
-$('gemGo').onclick=()=>{let j;try{j=pJSON($('gemA').value)}catch(e){$('gemMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit Gemini in zijn geheel.';return}
- const L=Array.isArray(j)?j:Array.isArray(j.bonnetjes)?j.bonnetjes:[j];const ok=L.filter(b=>b&&!b.fout);if(!ok.length){$('gemMsg').textContent=(L[0]&&L[0].fout)?'Gemini: '+L[0].fout:'Geen bonnetje gevonden in dit antwoord.';return}
+$('gemGo').onclick=()=>{let j;try{j=pJSON($('gemA').value)}catch(e){$('gemMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit je AI-app in zijn geheel.';return}
+ const L=Array.isArray(j)?j:Array.isArray(j.bonnetjes)?j.bonnetjes:[j];const ok=L.filter(b=>b&&!b.fout);if(!ok.length){$('gemMsg').textContent=(L[0]&&L[0].fout)?'AI: '+L[0].fout:'Geen bonnetje gevonden in dit antwoord.';return}
  if(ok.length===1&&!editId){$('gemBox').hidden=true;clearRc();rc={url:'',items:[],splits:[]};rcApply(ok[0]);return}
  if(ok.length===1&&editId){rc=rc||{url:'',items:[],splits:[]};rcApply(ok[0]);$('gemBox').hidden=true;return}
  const r={new:0,link:0,skip:0,dup:0};ok.forEach(b=>r[rcSave(b)]++);$('gemBox').hidden=true;resetForm();closeSheet();R[view]();toast(`${ok.length} bonnetjes verwerkt: ${r.new} nieuw, ${r.link} gekoppeld aan een bestaande betaling${r.dup?`, ${r.dup} stond${r.dup===1?'':'en'} er al`:''}${r.skip?`, ${r.skip} zonder bedrag overgeslagen`:''}`)};
@@ -2308,7 +2312,7 @@ Geef een JSON-lijst: [{"iban":"BE…","naam":"","soort":"bedrijf | overheid | or
   g.tx.forEach(t=>{t.x=mergeX(t.x||{},{'Tegenpartij':nm,'IBAN tegenpartij':ibanFmt(ib)},{'Opgezocht':[o.activiteit,o.bron].filter(Boolean).join(' · ').slice(0,200)});if(!t.cp)t.cp=ibanFmt(ib);ms.add('tx-'+t.d.slice(0,7))});done++});
  if(done){mark('pay',...ms)}return{done,tot:L.length}}
 $('bLook').onclick=async()=>{const b=$('bLook');b.disabled=true;const n=ibanTodo().length;if(!n){$('fillMsg').textContent='Er zijn geen rekeningnummers van tegenpartijen zonder naam.';b.disabled=false;return}
- $('fillMsg').textContent=aiMode()==='paste'?`Kopieer de opdracht met ${n} rekeningnummer${n===1?'':'s'} naar Gemini (die zoekt online).`:`${aiName()} zoekt ${n} rekeningnummer${n===1?'':'s'} online op…`;
+ $('fillMsg').textContent=aiMode()==='paste'?`Kopieer de opdracht met ${n} rekeningnummer${n===1?'':'s'} naar je AI-app (die zoekt online).`:`${aiName()} zoekt ${n} rekeningnummer${n===1?'':'s'} online op…`;
  try{const r=await aiLookupIbans();$('fillMsg').textContent=`${r.done} van ${r.tot} rekeningnummers herkend als bedrijf of organisatie en bij je begunstigden gezet.`}catch(e){$('fillMsg').textContent=e?.code==='cancelled'?'Opzoeken geannuleerd.':'Opzoeken lukte niet: '+(e?.message||'onbekende fout')}b.disabled=false};
 $('bFill').onclick=async()=>{const b=$('bFill');b.disabled=true;const n=learnNrs();let msg=n?`${n} rekeningnummer${n===1?'':'s'} gevonden. `:'Geen nieuwe rekeningnummers gevonden in je gegevens. ';
  if(canAsk()){try{const r=await aiFillDetails((i,t,bs)=>{$('fillMsg').textContent=msg+(aiMode()==='paste'?`Kopieer de opdracht voor verrichting ${i+1}–${Math.min(i+bs,t)} van ${t} naar je AI-app.`:`${aiName()} bekijkt verrichting ${i+1}–${Math.min(i+bs,t)} van ${t}…`)});msg+=r.tot?`${r.done} van ${r.tot} verrichtingen aangevuld door ${aiName()}.${aiMode()==='paste'&&r.tot>120?' Tik nog eens op Nu aanvullen voor de volgende reeks.':''}`:'Alle geïmporteerde verrichtingen hebben al details.'}catch(e){msg+=e?.code==='cancelled'?'AI-aanvulling geannuleerd.':`${aiName()} kon niet gebruikt worden: ${e?.message||'onbekende fout'}.`}}
@@ -2475,9 +2479,9 @@ function rLoon(){$('lbQ').value=lbPrompt();const L=S.lb;$('lbEmpty').hidden=!!L.
   $('lbDel').onclick=()=>{if(!confirm('Deze loonbrief verwijderen?'))return;S.tx.forEach(t=>{if(t.lb===d.id){delete t.lb;mark('tx-'+t.d.slice(0,7))}});S.lb=S.lb.filter(x=>x!==d);lbSel='';mark('lb');rLoon()}}}
 $('lbY').addEventListener('change',()=>{lbSel='';rLoon()});
 $('lbMon').addEventListener('click',e=>{const r=e.target.closest('[data-lb]');if(!r)return;lbSel=lbSel===r.dataset.lb?'':r.dataset.lb;rLoon();if(lbSel)$('lbDet').scrollIntoView({block:'start',behavior:'smooth'})});
-$('lbCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('lbQ').value);ok=true}catch(e){$('lbQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je loonbrief met Gemini en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
+$('lbCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('lbQ').value);ok=true}catch(e){$('lbQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je loonbrief met je AI-app en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
 $('lbPaste').onclick=async()=>{try{$('lbA').value=await navigator.clipboard.readText()}catch(e){toast('Houd je vinger in het vak en kies Plakken');$('lbA').focus()}};
-$('lbGo').onclick=()=>{let j;try{j=pJSON($('lbA').value)}catch(e){$('lbMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit Gemini in zijn geheel.';return}
+$('lbGo').onclick=()=>{let j;try{j=pJSON($('lbA').value)}catch(e){$('lbMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit je AI-app in zijn geheel.';return}
  const list=Array.isArray(j)?j:Array.isArray(j.loonbrieven)?j.loonbrieven:[j];const r=lbSave(list);$('lbA').value='';
  $('lbMsg').textContent=r.nw?`${r.nw} loonbrie${r.nw===1?'f':'ven'} toegevoegd${r.lk?`, ${r.lk} betaling${r.lk===1?'':'en'} op je rekening gekoppeld`:''}${r.dup?`, ${r.dup} stond${r.dup===1?'':'en'} er al`:''}.`:r.dup?'Deze loonbrief staat er al.':'Geen loonbrief gevonden in dit antwoord.';if(r.nw){$('lbAdd').open=false;toast($('lbMsg').textContent)}rLoon()};
 
@@ -2991,9 +2995,10 @@ async function importDocs(list){const R=[];for(const f of list){const k=f.kind||
   else if(k==='web'){const j=parseWebBon(f.lines);const s=rcSave(j);r=s==='skip'?null:{dup:s==='dup',x:{}};if(s==='new')lbl=`Bonnetje van ${j.winkel}: ${f2(j.totaal)}, ${j.artikelen.length} artikels (nieuwe verrichting)`;else if(s==='link')lbl=`Bonnetje van ${j.winkel}: ${j.artikelen.length} artikels gekoppeld aan je betaling van ${f2(j.totaal)}`;else if(s==='dup')lbl=`Dit bonnetje van ${j.winkel} stond er al`}
   else if(k==='rfd'){const o=parseRefund(f.lines);r=rfdSave(o);try{const om=x4ParseMut(f.lines);if(om.L.length)x4SaveMut(om)}catch(_){}if(r&&!r.dup)lbl=`Terugbetaling ${o.lev}: ${f2(o.a)}${r.x.st==='ok'?', gekoppeld aan je ontvangst':''}`;else if(r)lbl=`Deze terugbetaling stond er al`}
   if(r&&!r.dup&&f.file&&assetsNs){try{const up=await assetsNs.upload(f.file);const tgt=r.inv||r.x;tgt.r=up.id;mark('pl')}catch(e){}}
-  R.push({k,ok:!!r,dup:!!(r&&r.dup),lbl:lbl||(k?'':'')})}
+  R.push({k,ok:!!r,dup:!!(r&&r.dup),lbl:lbl||(k?'':''),f})}
  try{impEnd()}catch(e){}const bad=R.filter(x=>!x.ok).length,good=R.filter(x=>x.ok);const tgt=good.some(x=>x.k==='tax')&&good.length===1?'belasting':'planner';location.hash=tgt;
- const msg=good.length===1?good[0].lbl:[good.length?`${good.length} document${good.length===1?'':'en'} verwerkt`:'',bad?`${bad} kon de app niet lezen: gebruik daarvoor Gemini`:''].filter(Boolean).join('. ');
+ const msg=good.length===1?good[0].lbl:[good.length?`${good.length} document${good.length===1?'':'en'} verwerkt`:'',bad?(typeof x31Can==='function'&&x31Can()?`${bad} laat ik door Claude lezen…`:`${bad} kon de app niet lezen (vul een Claude-sleutel in bij Instellingen, dan gebeurt dat automatisch)`):''].filter(Boolean).join('. ');
+ if(bad&&typeof x31Can==='function'&&x31Can())setTimeout(()=>x31Many(R.filter(x=>!x.ok).map(x=>x.f)),400);
  setTimeout(()=>{toast(msg||'Niets gevonden in dit document');const c=tgt==='belasting'?$('txX'):$('xInv');if(c)c.scrollIntoView({block:'start'})},250)}
 async function importInvoices(list){return importDocs(list.map(f=>({...f,kind:'inv'})))}
 
@@ -3005,7 +3010,7 @@ function invCard(){const td=today(),L=plOf('inv'),open=L.filter(x=>x.st!=='paid'
  return`<div class="card" id="xInv"><h3>🧾 Facturen</h3><p class="mut" style="font-size:13px;margin-top:0">Deel een factuur (pdf) met de app: ze komt hier, met vervaldag en een melding. Zodra de betaling op je afschrift staat, wordt ze vanzelf afgevinkt.</p>
   ${open.length?`<p style="margin:4px 0 8px">Nog te betalen: <b>${esc(f2(tot))}</b>${open.filter(x=>x.due&&x.due<td&&!x.dom).length?` · <span class="neg">${open.filter(x=>x.due&&x.due<td&&!x.dom).length} te laat</span>`:''}</p>${open.map(row).join('')}`:'<p class="mut" style="margin:4px 0">Geen openstaande facturen.</p>'}
   ${paid.length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">Betaald (${paid.length})</summary>${paid.slice(0,30).map(row).join('')}</details>`:''}
-  <details id="invGem" style="margin-top:10px"><summary style="cursor:pointer;color:var(--sky)">Factuur via Gemini (foto of scan)</summary><p class="mut" style="font-size:13px">Kopieer de opdracht, deel de factuur met Gemini samen met deze opdracht en plak het antwoord hieronder.</p><textarea id="invQ" readonly rows="4" style="width:100%">${esc(invPrompt())}</textarea><div class="btns"><button class="btn ghost" id="invQc">Opdracht kopiëren</button></div><textarea id="invA" rows="4" placeholder="Plak hier het antwoord van Gemini (JSON)" style="width:100%"></textarea><div class="btns"><button class="btn" id="invGo">Factuur toevoegen</button></div></details></div>`}
+  <details id="invGem" style="margin-top:10px"><summary style="cursor:pointer;color:var(--sky)">Factuur via je AI-app (foto of scan)</summary><p class="mut" style="font-size:13px">Kopieer de opdracht, deel de factuur met je AI-app samen met deze opdracht en plak het antwoord hieronder.</p><textarea id="invQ" readonly rows="4" style="width:100%">${esc(invPrompt())}</textarea><div class="btns"><button class="btn ghost" id="invQc">Opdracht kopiëren</button></div><textarea id="invA" rows="4" placeholder="Plak hier het antwoord van je AI-app (JSON)" style="width:100%"></textarea><div class="btns"><button class="btn" id="invGo">Factuur toevoegen</button></div></details></div>`}
 function invWire(){const c=$('xInv');if(!c)return;const re=()=>rPlanner();
  c.querySelectorAll('[data-icp]').forEach(b=>b.onclick=()=>{const v=b.dataset.icp;(navigator.clipboard?.writeText(v)||Promise.reject()).then(()=>toast('Gekopieerd: '+v),()=>prompt('Kopieer:',v))});
  c.querySelectorAll('[data-ipaid]').forEach(b=>b.onclick=()=>{const x=S.pl.find(i=>i.id===b.dataset.ipaid);if(!x)return;x.st='paid';x.pd=today();mark('pl');re();toast('Afgevinkt',()=>{x.st='open';delete x.pd;mark('pl');re()})});
@@ -3365,7 +3370,7 @@ function rLbGaps(el,max){if(!el)return;const G=lbGaps();el.hidden=!G.length;if(!
  el.innerHTML=`<h3>Ontbrekende loonbrieven</h3><p class="mut" style="font-size:13px;margin:0 0 6px">Ingelezen: ${Object.entries(byY).map(([y,L])=>`${y}: ${esc(L.join(', '))}`).join(' · ')}</p>`+
   R.map((r,i)=>`<div class="gap"><p>${r.to===due&&r.from===due?`Loonbrief van <b>${esc(mLbl(r.from))}</b> is er nog niet.`:`${r.k.length===1?'Loonbrief':r.k.length+' loonbrieven'} ontbreken: <b>${esc(rl(r))}</b>.`.replace('Loonbrief ontbreken','Loonbrief ontbreekt')}</p><button class="lnk" data-lbr="${i}">Klopt, negeren</button></div>`).join('')+
   other.slice(0,max||8).map(g=>`<div class="gap"><p>${lbGapTxt(g)}</p><button class="lnk" data-lbno="${esc(g.k)}">Klopt, negeren</button></div>`).join('')+
-  `<p class="mut" style="font-size:13px;margin-bottom:0">Deel de pdf met de app, of voeg hem toe via Gemini. Wil je pas vanaf nu controleren?</p><div class="btns" style="margin:4px 0 0"><button class="btn ghost" id="lbFromNow">Alleen nieuwe loonbrieven controleren</button></div>`;
+  `<p class="mut" style="font-size:13px;margin-bottom:0">Deel de pdf met de app, of voeg hem toe via je AI-app. Wil je pas vanaf nu controleren?</p><div class="btns" style="margin:4px 0 0"><button class="btn ghost" id="lbFromNow">Alleen nieuwe loonbrieven controleren</button></div>`;
  const ign=ks=>{S.cfg.lbNo=S.cfg.lbNo||{};ks.forEach(k=>S.cfg.lbNo[k]=1);mark('cfg');rLbGaps(el,max);toast('Genegeerd',()=>{ks.forEach(k=>delete S.cfg.lbNo[k]);mark('cfg');rLbGaps(el,max)})};
  el.onclick=e=>{const b=e.target.closest('[data-lbno],[data-lbr],#lbFromNow');if(!b)return;if(b.id==='lbFromNow'){const prev=S.cfg.lbFrom;S.cfg.lbFrom=addM(due,1);mark('cfg');rLbGaps(el,max);toast(`Controle vanaf ${mLbl(S.cfg.lbFrom)}`,()=>{if(prev)S.cfg.lbFrom=prev;else delete S.cfg.lbFrom;mark('cfg');rLbGaps(el,max)});return}if(b.dataset.lbr!=null)ign(R[+b.dataset.lbr].k);else ign([b.dataset.lbno])}}
 function rLoonX(){try{rLbGaps($('lbGaps'))}catch(e){console.warn(e)}const el=$('lbX');if(!el)return;const L=S.lb.filter(l=>l.fiets&&(+l.fiets.km||+l.fiets.a)).sort((a,b)=>a.per<b.per?-1:1);if(!L.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;const y=today().slice(0,4),Y=L.filter(l=>String(l.per).startsWith(y)),mx=Math.max(1,...L.slice(-12).map(l=>+l.fiets.a||0));
@@ -5266,8 +5271,8 @@ function x22CmpCard(){const subs=(S.subs||S.sub||[]).filter(s=>!s.stop&&!s.end);
 
 /* 9. vraag over je aankopen aan een AI (kopiëren en plakken, je kiest zelf wat je deelt) */
 function x22AiPrompt(q,months){const fr=xAddMo(today(),-(months||3));const T=S.tx.filter(t=>t.d>=fr&&+t.a<0&&t.c!=='tr').slice(-400);const lines=T.map(t=>`${t.d};${titleOf(t)};${catName(t.c)||''};${(+t.a).toFixed(2)}${(t.it||[]).length?';'+t.it.slice(0,15).map(i=>`${i.n} ${(+i.a).toFixed(2)}`).join(' | '):''}`);return`Je bent een nuchtere financiële assistent. Hieronder mijn uitgaven van de laatste ${months||3} maanden (datum;winkel;categorie;bedrag;artikelen). Geen namen van personen of rekeningnummers.\n\nVraag: ${q}\n\n${lines.join('\n')}`}
-function x22AiCard(){return x2Card('🤖 Vraag het aan een AI',`<p class="mut" style="margin:0 0 6px;font-size:13px">Stel een vraag over je aankopen en bonnetjes. De app maakt een tekst met je uitgaven (zonder rekeningnummers), jij plakt die in Gemini of Claude.</p><div class="form"><label>Je vraag<input id="x22Q" placeholder="bv. waar kan ik het makkelijkst besparen?"></label><label>Periode<select id="x22M"><option value="1">1 maand</option><option value="3" selected>3 maanden</option><option value="6">6 maanden</option><option value="12">12 maanden</option></select></label></div><div class="btns"><button class="btn" id="x22Ai">Tekst kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini ↗</a><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Claude ↗</a></div>`)}
-document.addEventListener('click',e=>{if(e.target.id!=='x22Ai')return;const q=($('x22Q').value||'Wat valt je op en waar kan ik besparen?').trim();const p=x22AiPrompt(q,+$('x22M').value);try{navigator.clipboard.writeText(p).then(()=>toast('Tekst gekopieerd: plak hem in Gemini of Claude'),()=>prompt('Kopieer deze tekst',p))}catch(_){prompt('Kopieer deze tekst',p)}});
+function x22AiCard(){return x2Card('🤖 Vraag het aan een AI',`<p class="mut" style="margin:0 0 6px;font-size:13px">Stel een vraag over je aankopen en bonnetjes. De app maakt een tekst met je uitgaven (zonder rekeningnummers), jij plakt die in je AI-app of Claude.</p><div class="form"><label>Je vraag<input id="x22Q" placeholder="bv. waar kan ik het makkelijkst besparen?"></label><label>Periode<select id="x22M"><option value="1">1 maand</option><option value="3" selected>3 maanden</option><option value="6">6 maanden</option><option value="12">12 maanden</option></select></label></div><div class="btns"><button class="btn" id="x22Ai">Tekst kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini ↗</a><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Claude ↗</a></div>`)}
+document.addEventListener('click',e=>{if(e.target.id!=='x22Ai')return;const q=($('x22Q').value||'Wat valt je op en waar kan ik besparen?').trim();const p=x22AiPrompt(q,+$('x22M').value);try{navigator.clipboard.writeText(p).then(()=>toast('Tekst gekopieerd: plak hem in je AI-app of Claude'),()=>prompt('Kopieer deze tekst',p))}catch(_){prompt('Kopieer deze tekst',p)}});
 
 /* 11. kosten voor je dochter per jaar */
 function x22KidCost(y){const K=(typeof x7Kids==='function'?x7Kids():[]);const names=K.map(a=>x11KidName(a));const kidCats=new Set([...S.cats.filter(c=>c.id==='kind'||c.p==='kind').map(c=>c.id)]);const G={};let tot=0;
@@ -5542,6 +5547,49 @@ function x29Ui(){if(!window.MF_APK)return;const k=$('apiKey');if(!k)return;let w
  $('x29S').onchange=e=>{try{localStorage.setItem('mf-model',e.target.value)}catch(_){}toast('Model ingesteld')}}
 x3W('instellingen',x29Ui);
 Object.assign(window.__mf,{x29Use,x29Ui});
+/* ---------- facturen en ontvangstbewijzen van online diensten (Engelstalig, bv. Anthropic, OpenAI, Stripe-facturen) ---------- */
+const X30MON={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,jan:1,feb:2,mar:3,apr:4,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+const X30CUR={'$':'USD','US$':'USD','€':'EUR','£':'GBP'};
+const X30FB={USD:1.1,GBP:0.85};/* alleen als er nog geen ECB-koers is */
+const x30Txt=L=>(typeof x17Txt==='function'?x17Txt(L):(L||[]).filter(l=>l!=='<<pagina>>').map(String).join('\n'));
+function x30Is(L){const T=x30Txt(L).slice(0,6000);return/invoice (number|no\.?)|receipt (number|no\.?)/i.test(T)&&/(date paid|amount paid|amount due|date of issue|date due)/i.test(T)&&/(total|amount (paid|due))/i.test(T)}
+function x30Date(s){const m=String(s).match(/([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/);const mo=m&&X30MON[m[1].toLowerCase()];if(mo)return`${m[3]}-${String(mo).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`;const n=String(s).match(/(\d{4})-(\d{2})-(\d{2})/);return n?n[0]:''}
+function x30Amt(s){const m=String(s).match(/(US\$|\$|€|£)\s?(\d{1,3}(?:[,.\s]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{2})?)\s*(USD|EUR|GBP)?/i);if(!m)return null;let v=m[2].replace(/\s/g,'');
+ v=/[.,]\d{2}$/.test(v)?v.slice(0,-3).replace(/[.,]/g,'')+'.'+v.slice(-2):v.replace(/[.,]/g,'');return{v:+v,cur:(m[3]||X30CUR[m[1]]||'USD').toUpperCase()}}
+function x30Parse(L){const T=x30Txt(L),ls=T.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean),f=ls.join('\n');
+ const rec=/^\s*receipt\b/im.test(f.slice(0,200))||/receipt number|date paid|amount paid/i.test(f);
+ const nr=x28Get?x28Get(/invoice (?:number|no\.?)\s*:?\s*([A-Z0-9][A-Z0-9-]{3,40})/i,f):'';const rnr=x28Get?x28Get(/receipt (?:number|no\.?)\s*:?\s*([0-9][0-9-]{3,40})/i,f):'';
+ const d=x30Date((f.match(/date paid\s*:?\s*([^\n]+)/i)||f.match(/date of issue\s*:?\s*([^\n]+)/i)||f.match(/paid on\s+([^\n]+)/i)||[])[1]||'');
+ const tl=(ls.slice().reverse().find(l=>/^(amount paid|total)\b/i.test(l))||'');const am=x30Amt(tl)||x30Amt((f.match(/([$€£][\d.,]+)\s*(?:USD|EUR|GBP)?\s+(?:paid|due) on/i)||[])[1]||'');if(!am)return null;
+ /* leverancier: eerste regel van het adresblok (vóór "Bill to"), anders bekende namen */
+ let lev='';const bi=ls.findIndex(l=>/bill to/i.test(l));if(bi>=0){const c=ls[bi].split(/bill to/i)[0].trim();lev=c||''}
+ if(!lev){const k=ls.find(l=>/\b(limited|ltd|inc\.?|llc|gmbh|b\.v\.|bv|sas|s\.a\.)\b/i.test(l)&&!/bill to|ship to/i.test(l));lev=k?k.split(/\s{2,}|bill to/i)[0]:''}
+ lev=lev.replace(/,?\s*(limited|ltd\.?|inc\.?|llc|pbc|gmbh|b\.v\.)\s*$/i,'').replace(/\s+(ireland|europe|emea|uk|international)$/i,'').trim()||'Online dienst';
+ const card=x28Get?x28Get(/((?:visa|mastercard|maestro|amex|american express)\s*[-–•·*]*\s*\d{4})/i,f):'';
+ const items=[];ls.forEach(l=>{const m=l.match(/^(.{3,80}?)\s+(\d+)\s+(?:US\$|\$|€|£)\s?[\d.,]+\s+(?:\d+%\s+)?(?:US\$|\$|€|£)\s?([\d.,]+)$/);if(m&&!/subtotal|total|tax|vat/i.test(m[1]))items.push({n:m[1].trim(),a:+m[3].replace(',','')})});
+ const vat=x28Get?x28Get(/(?:vat|btw|tax)[^\n$€£]*?(?:US\$|\$|€|£)\s?([\d.,]+)\s*$/im,f):'';
+ return{lev,nr:nr||rnr,rnr,d:d||today(),fa:am.v,cur:am.cur,paid:rec,card,items,vat:vat?+vat.replace(',',''):0}}
+function x30Eur(v,cur){if(cur==='EUR')return{a:v,est:false};let r=0;try{r=typeof fxRate==='function'?fxRate(cur):0}catch(e){}if(r&&r!==1)return{a:Math.round(v/r*100)/100,est:true};const fb=X30FB[cur];return{a:fb?Math.round(v/fb*100)/100:v,est:true}}
+function x30Save(o){const e=x30Eur(o.fa,o.cur);const swc=S.cats.find(c=>c.n==='Software en cloud');
+ const ex=plOf('inv').find(x=>o.nr&&x.nr===o.nr&&normN(x.lev)===normN(o.lev));
+ if(ex){let ch=false,ch2=false;if(o.paid&&ex.st!=='paid'&&!ex.t){ex.st='paid';ex.pd=o.d;ch=true}if(o.card&&!ex.card){ex.card=o.card;ch2=true}if(o.rnr&&!ex.rnr){ex.rnr=o.rnr;ch2=true}if(ch||ch2)mark('pl');x30Link();return{dup:true,inv:ex,upd:ch}}
+ const r=invSave({lev:o.lev,nr:o.nr,d:o.d,due:o.d,a:e.a,kc:swc?swc.id:'',items:o.items.length?o.items:null,btw:o.vat?String(o.vat):''},'pdf');if(!r||!r.inv)return null;const inv=r.inv;
+ inv.cur=o.cur;inv.fa=o.fa;if(e.est)inv.aEst=1;if(o.card)inv.card=o.card;if(o.rnr)inv.rnr=o.rnr;if(o.paid&&!inv.t){inv.st='paid';inv.pd=o.d}delete inv.dueGuess;mark('pl');x30Link();return r}
+/* betaling met de kaart in euro zoeken: bedrag ±8% (wisselkoers en kosten), tot 6 dagen later, naam van de dienst in de omschrijving */
+function x30Link(){const L=plOf('inv').filter(x=>x.cur&&x.cur!=='EUR'&&!x.t&&+x.fa);if(!L.length)return 0;const used=new Set(plOf('inv').map(x=>x.t).filter(Boolean));let n=0;const ms=new Set();
+ L.forEach(inv=>{const key=normN(inv.lev).split(' ')[0]||'#';const alt=/anthropic/i.test(inv.lev)?/anthropic|claude/i:/openai/i.test(inv.lev)?/openai|chatgpt/i:null;
+  const C=S.tx.filter(t=>!used.has(t.id)&&!t.inv&&+t.a<0&&xDays(inv.d,t.d)>=-1&&xDays(inv.d,t.d)<=6&&Math.abs(Math.abs(+t.a)-inv.a)<=Math.max(0.6,inv.a*0.08)&&(normN(x2Txt(t)).includes(key)||(alt&&alt.test(x2Txt(t))))).sort((a,b)=>Math.abs(Math.abs(+a.a)-inv.a)-Math.abs(Math.abs(+b.a)-inv.a));
+  const t=C[0];if(!t)return;inv.st='paid';inv.t=t.id;inv.pd=t.d;inv.a=Math.abs(+t.a);delete inv.aEst;t.inv=inv.id;used.add(t.id);if((!t.c||t.c==='ov')&&inv.c)t.c=inv.c;
+  t.x=mergeX(t.x||{},{'Factuur':`${inv.lev} ${inv.nr}`.trim(),'Bedrag in vreemde munt':`${inv.fa.toFixed(2)} ${inv.cur}`});ms.add('tx-'+t.d.slice(0,7));n++});
+ if(n)mark('pl',...ms);return n}
+function x30Msg(r,o){if(!r)return'Op deze factuur vond ik geen bedrag.';const i=r.inv;const amt=`${o.fa.toFixed(2).replace('.',',')} ${o.cur}${o.cur!=='EUR'?` (± ${f2(i.a)})`:''}`;
+ if(r.dup)return r.upd?`Factuur ${i.nr} van ${i.lev} stond er al; nu als betaald gemarkeerd${i.t?' en gekoppeld aan je kaartbetaling':''}.`:`Factuur ${i.nr} van ${i.lev} (${amt}) stond er al.`;
+ return`${o.paid?'Ontvangstbewijs':'Factuur'} van ${i.lev}: ${amt}${i.st==='paid'?', betaald':''}${i.t?', gekoppeld aan je kaartbetaling':o.cur!=='EUR'?'. Zodra je kaartbetaling binnenkomt, koppel ik ze':''}.`}
+async function x30Try(file){if(!(/\.pdf$/i.test(file.name||'')||file.type==='application/pdf'))return null;let L=null;try{L=await pdfLines(await file.arrayBuffer())}catch(e){return null}if(!x30Is(L))return null;const o=x30Parse(L);if(!o)return{msg:'Op deze factuur vond ik geen bedrag.'};const r=x30Save(o);return{msg:x30Msg(r,o),r,o}}
+{const _op=onPdf;onPdf=async function(file){const x=await x30Try(file);if(!x)return _op.apply(this,arguments);try{$('impMsg').textContent=x.msg}catch(e){}toast(x.msg);try{renderAll()}catch(e){}}}
+{const _ft=fileToTx;fileToTx=async function(file){const x=await x30Try(file);if(!x)return _ft.apply(this,arguments);try{toast(x.msg)}catch(e){}return{tx:[],note:x.r&&x.r.inv?'factuur '+x.r.inv.lev:'factuur'}}}
+{const _ra=renderAll;renderAll=function(){try{x30Link()}catch(e){}return _ra.apply(this,arguments)}}
+Object.assign(window.__mf,{x30Is,x30Parse,x30Save,x30Link});
 /* ---------- Vinted: aankopen en verkopen uit mail en uit de Vinted-export, Vinted-saldo als rekening ---------- */
 const X28EUR='€\\s*(\\d{1,5}(?:[.,]\\d{1,2})?)';
 const x28N=v=>{const n=+num(String(v==null?'':v).replace(/[€\s]/g,''));return isFinite(n)?Math.round(n*100)/100:0};
@@ -5649,6 +5697,38 @@ function x28Card(){const a=x28Acc(false),V=S.cfg.vint||[];const b=V.filter(o=>o.
   <p class="mut" style="font-size:13px;margin:8px 0 0">Aankopen en terugbetalingen haal ik uit je mails van Vinted en uit de export. Aankopen betaal je met je bank of kaart: die verrichting krijgt het artikel, de verzendkosten en de Vinted-kosten erbij. Verkopen komen op je Vinted-saldo; een uitbetaling naar je bank telt als overboeking tussen eigen rekeningen.</p>`)}
 x3W('vermogen',()=>{const el=x2Box('vermogen','x28V');if(!el)return;el.innerHTML=x28Card();const f=$('x28F');if(f)f.onchange=async()=>{if(f.files[0])await x28ImportFile(f.files[0])};const mk=$('x28Mk');if(mk)mk.onclick=()=>{x28Acc(true);renderAll();toast('Rekening Vinted-saldo gemaakt (saldo € 0,00)')}});
 Object.assign(window.__mf,{x28Orders,x28Inv,x28Mail,x28Add,x28Link,x28Export,x28Recs,x28Unzip,x28Acc});
+/* ---------- documenten die de app zelf niet herkent: automatisch door Claude laten lezen ---------- */
+/* bonnetjesfoto's: met Claude eerst Claude (sneller en nauwkeuriger), anders op het toestel */
+const x31First=()=>{try{return aiMode()==='sample'&&sampleImg&&(!window.MF_APK||(window.MF_PROV&&window.MF_PROV()==='claude'))}catch(e){return false}};
+const x31Can=()=>{try{return aiMode()==='sample'}catch(e){return false}};
+const x31Txt=L=>(typeof x17Txt==='function'?x17Txt(L):(L||[]).map(String).join('\n')).replace(/[ \t]+/g,' ').trim();
+async function x31Ask(T,name){const P=`Je krijgt de tekst van een document dat iemand in zijn budgetapp wil importeren${name?` (bestand: ${name})`:''}. Bepaal wat het is en haal de gegevens eruit.
+Antwoord met alleen JSON in deze vorm:
+{"soort":"factuur|ontvangstbewijs|creditnota|kassabon|uittreksel|loonbrief|aanslagbiljet|contract|anders","samenvatting":"één korte zin","leverancier":"naam van de firma of winkel","datum":"JJJJ-MM-DD","vervaldag":"JJJJ-MM-DD of leeg","bedrag":0.00,"munt":"EUR","factuurnummer":"","ogm":"+++123/4567/89012+++ of leeg","iban":"","betaald":true,"artikelen":[{"naam":"","bedrag":0.00}],"categorie":"id uit de categorielijst of leeg"}
+Bedrag = het totaal dat betaald werd of betaald moet worden, inclusief btw, als positief getal. "betaald" is true als het document zegt dat het al betaald is (ontvangstbewijs, kassabon, 'paid', 'betaald'). Laat velden leeg als ze er niet in staan; verzin niets. Persoonsgegevens (naam, adres, rijksregisternummer) neem je niet over.
+---
+${String(T).slice(0,30000)}`;return askJSON(P,{maxTokens:3000})}
+function x31Save(j){if(!j||typeof j!=='object')return{ok:false,msg:'Claude kon dit document niet lezen.'};const s=String(j.soort||'').toLowerCase(),a=Math.abs(+num(String(j.bedrag??''))||0),cur=String(j.munt||'EUR').toUpperCase().slice(0,3),d=/^\d{4}-\d{2}-\d{2}$/.test(j.datum||'')?j.datum:today(),lev=String(j.leverancier||'').slice(0,80);
+ const items=(Array.isArray(j.artikelen)?j.artikelen:[]).map(x=>({n:String(x.naam||'').slice(0,80),a:Math.abs(+num(String(x.bedrag??''))||0)})).filter(x=>x.n&&x.a);const cat=S.cats.some(c=>c.id===j.categorie)?j.categorie:'';
+ if(s==='kassabon'&&a){const r=rcSave({winkel:lev||'Bonnetje',datum:d,totaal:a,categorie:cat,artikelen:items.map(x=>({naam:x.n,bedrag:x.a}))});return{ok:r!=='skip',msg:r==='dup'?`Deze kassabon van ${lev} stond er al.`:r==='link'?`🧾 Kassabon van ${lev} (${f2(a)}) door Claude gelezen en aan je betaling gekoppeld.`:`🧾 Kassabon van ${lev} (${f2(a)}) door Claude gelezen.`}}
+ if(/factuur|ontvangstbewijs|creditnota/.test(s)&&a&&lev){
+  if(cur!=='EUR'&&typeof x30Save==='function'){const o={lev,nr:String(j.factuurnummer||''),rnr:'',d,fa:a,cur,paid:!!j.betaald,card:'',items,vat:0};const r=x30Save(o);return{ok:!!r,msg:'Door Claude gelezen: '+x30Msg(r,o)}}
+  const r=invSave({lev,nr:String(j.factuurnummer||''),d,due:/^\d{4}-\d{2}-\d{2}$/.test(j.vervaldag||'')?j.vervaldag:(j.betaald?d:''),a,credit:s==='creditnota',ogm:String(j.ogm||''),ib:ibanOk(ibanN(j.iban||''))?ibanFmt(ibanN(j.iban)):'',items,kc:cat},'ai');if(!r)return{ok:false,msg:'Claude vond geen bedrag op dit document.'};
+  if(j.betaald&&!r.dup&&r.inv.st!=='paid'){r.inv.st='paid';r.inv.pd=d;mark('pl')}
+  return{ok:true,msg:r.dup?`Deze factuur van ${lev} stond er al.`:`Door Claude gelezen: ${s==='creditnota'?'creditnota':s==='ontvangstbewijs'?'ontvangstbewijs':'factuur'} van ${lev}, ${f2(a)}${r.inv.st==='paid'?', betaald':r.inv.due?', te betalen vóór '+dLbl(r.inv.due):''}${r.inv.t?', gekoppeld aan je betaling':''}.`}}
+ return{ok:false,msg:`Claude herkende dit als ${s||'een onbekend document'}${j.samenvatting?': '+String(j.samenvatting).slice(0,120):''}. Daar maakt de app niets van aan.`}}
+async function x31One(lines,name){const T=x31Txt(lines||[]);if(T.length<30)return{ok:false,msg:'Dit document bevat geen leesbare tekst (scan).'};try{return x31Save(await x31Ask(T,name))}catch(e){return{ok:false,msg:'Claude kon dit document niet lezen'+(e&&e.message?': '+e.message:'')+'.'}}}
+async function x31Many(list){for(const f of list||[]){if(!f)continue;const r=await x31One(f.lines,f.name);toast(r.msg)}try{renderAll()}catch(e){}}
+/* pdf die niets herkenbaars bevat (geen uittreksel, factuur, bon, loonbrief …): meteen naar Claude */
+function x31Unknown(L){try{const T=x31Txt(L);if(T.length<30)return false;if(docKind(L))return false;if(typeof x30Is==='function'&&x30Is(L))return false;if(typeof x17IsBon==='function'&&x17IsBon(T))return false;if(typeof isRevolutPdf==='function'&&isRevolutPdf(L))return false;const r=parsePdf(L);return!(r&&r.tx&&r.tx.length)}catch(e){return false}}
+async function x31Pre(file){if(!x31Can()||!(/\.pdf$/i.test(file.name||'')||file.type==='application/pdf'))return null;let L=null;try{L=await pdfLines(await file.arrayBuffer())}catch(e){return null}if(!x31Unknown(L))return null;try{$('impMsg').textContent='Dit document herkent de app niet; Claude leest het…'}catch(e){}return x31One(L,file.name)}
+{const _op=onPdf;onPdf=async function(file){const r=await x31Pre(file);if(!r)return _op.apply(this,arguments);try{$('impMsg').textContent=r.msg}catch(e){}toast(r.msg);try{renderAll()}catch(e){}}}
+{const _ft=fileToTx;fileToTx=async function(file){const r=await x31Pre(file);if(!r)return _ft.apply(this,arguments);toast(r.msg);return{tx:[],note:r.ok?'door Claude gelezen':'niet herkend'}}}
+Object.assign(window.__mf,{x31Save,x31Unknown,x31One,x31First,x31Can});
+/* met Claude in de app zijn de handmatige kopieer-en-plak-knoppen overbodig */
+function x31Hide(){const on=x31Can();['scanGem','fGem','invGem'].forEach(id=>{const e=$(id);if(e)e.hidden=on})}
+{const _ra=renderAll;renderAll=function(){const r=_ra.apply(this,arguments);try{x31Hide()}catch(e){}return r}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#navAdd'))setTimeout(()=>{try{x31Hide()}catch(_){}},50)});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const c=scrollY>30;if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();

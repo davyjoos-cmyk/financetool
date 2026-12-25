@@ -68,10 +68,10 @@ $('sheetBg').onclick=()=>{resetForm();closeSheet()};$('shX').onclick=()=>{resetF
 const newTx=()=>{resetForm();openSheet()};
 $('fab').onclick=newTx;$('navAdd').onclick=newTx;
 $('fGem').onclick=()=>gemOpen();$('scanGem').onclick=()=>{resetForm();openSheet();gemOpen()};
-$('gemCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('gemQ').value);ok=true}catch(e){$('gemQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je foto met Gemini en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
+$('gemCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('gemQ').value);ok=true}catch(e){$('gemQ').select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'Opdracht gekopieerd. Deel nu je foto met je AI-app en plak de opdracht erbij.':'Selecteer de tekst en kopieer ze zelf')};
 $('gemPaste').onclick=async()=>{try{$('gemA').value=await navigator.clipboard.readText()}catch(e){toast('Houd je vinger in het vak en kies Plakken');$('gemA').focus()}};
-$('gemGo').onclick=()=>{let j;try{j=pJSON($('gemA').value)}catch(e){$('gemMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit Gemini in zijn geheel.';return}
- const L=Array.isArray(j)?j:Array.isArray(j.bonnetjes)?j.bonnetjes:[j];const ok=L.filter(b=>b&&!b.fout);if(!ok.length){$('gemMsg').textContent=(L[0]&&L[0].fout)?'Gemini: '+L[0].fout:'Geen bonnetje gevonden in dit antwoord.';return}
+$('gemGo').onclick=()=>{let j;try{j=pJSON($('gemA').value)}catch(e){$('gemMsg').textContent='Hier staat geen bruikbare JSON in. Kopieer het codeblok uit je AI-app in zijn geheel.';return}
+ const L=Array.isArray(j)?j:Array.isArray(j.bonnetjes)?j.bonnetjes:[j];const ok=L.filter(b=>b&&!b.fout);if(!ok.length){$('gemMsg').textContent=(L[0]&&L[0].fout)?'AI: '+L[0].fout:'Geen bonnetje gevonden in dit antwoord.';return}
  if(ok.length===1&&!editId){$('gemBox').hidden=true;clearRc();rc={url:'',items:[],splits:[]};rcApply(ok[0]);return}
  if(ok.length===1&&editId){rc=rc||{url:'',items:[],splits:[]};rcApply(ok[0]);$('gemBox').hidden=true;return}
  const r={new:0,link:0,skip:0,dup:0};ok.forEach(b=>r[rcSave(b)]++);$('gemBox').hidden=true;resetForm();closeSheet();R[view]();toast(`${ok.length} bonnetjes verwerkt: ${r.new} nieuw, ${r.link} gekoppeld aan een bestaande betaling${r.dup?`, ${r.dup} stond${r.dup===1?'':'en'} er al`:''}${r.skip?`, ${r.skip} zonder bedrag overgeslagen`:''}`)};

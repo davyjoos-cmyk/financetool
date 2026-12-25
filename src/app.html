@@ -78,13 +78,13 @@ nav .navadd{display:none}
  <div class="sh-top"><h3 id="pbT">Vraag het aan je AI-app</h3><button type="button" class="sh-x" id="pbX" aria-label="Sluiten">×</button></div>
  <ol class="pbs">
   <li><b>Kopieer de opdracht.</b><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="pbCopy">Opdracht kopiëren</button><button type="button" class="btn ghost" id="pbImg" hidden>Foto bewaren</button></div><p class="mut" id="pbImgNote" hidden style="font-size:13px;margin:0">Voeg in de AI-app ook de foto van het bonnetje toe.</p><details><summary class="mut" style="font-size:13px;cursor:pointer">Opdracht bekijken</summary><textarea id="pbQ" readonly rows="6"></textarea></details></li>
-  <li><b>Plak ze in Gemini, ChatGPT of Claude</b> en verstuur. <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></li>
+  <li><b>Plak ze in je AI-app, ChatGPT of Claude</b> en verstuur. <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></li>
   <li><b>Tik in de AI-app op de kopieerknop van het codeblok en plak het hier.</b><textarea id="pbA" rows="6" placeholder="Plak hier het antwoord van de AI"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="pbPaste">Plakken</button><button type="button" class="btn" id="pbGo">Verwerken</button></div><p class="mut" id="pbMsg" style="font-size:14px"></p></li>
  </ol></div></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheetBg"></div><div class="sheet-b" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab" aria-hidden="true"></div>
  <div class="sh-top"><h3 id="shT">Nieuwe verrichting</h3><button type="button" class="sh-x" id="shX" aria-label="Sluiten">×</button></div>
- <div id="gemBox" class="gembox" hidden><p style="margin:8px 0 4px"><b>1.</b> Deel je foto van het bonnetje rechtstreeks met Gemini en plak er deze opdracht bij. Meerdere bonnetjes tegelijk mag.</p><textarea id="gemQ" readonly rows="4" class="gemta"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="gemCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
- <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p><textarea id="gemA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="gemPaste">Plakken</button><button type="button" class="btn" id="gemGo">Verwerken</button></div><p class="mut" id="gemMsg" style="font-size:14px;margin:0 0 6px"></p></div>
+ <div id="gemBox" class="gembox" hidden><p style="margin:8px 0 4px"><b>1.</b> Deel je foto van het bonnetje rechtstreeks met je AI-app (bv. Claude) en plak er deze opdracht bij. Meerdere bonnetjes tegelijk mag.</p><textarea id="gemQ" readonly rows="4" class="gemta"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn" id="gemCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
+ <p style="margin:10px 0 4px"><b>2.</b> Tik in je AI-app op de kopieerknop van het codeblok en plak het hier.</p><textarea id="gemA" rows="5" class="gemta" placeholder="Plak hier de JSON van je AI-app"></textarea><div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="gemPaste">Plakken</button><button type="button" class="btn" id="gemGo">Verwerken</button></div><p class="mut" id="gemMsg" style="font-size:14px;margin:0 0 6px"></p></div>
  <div id="shSlot"></div></div></div>
 
 <style>
@@ -249,7 +249,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
  <div class="sh"><div><h2>Verrichtingen</h2><p>Elke uitgave of inkomst die je hier noteert, telt mee in je budget en overzicht. Tik op een regel om ze te wijzigen.</p></div></div>
  <div class="scan" id="scanRow">
   <label class="btn" for="rcCam">Bonnetje scannen</label><input type="file" id="rcCam" accept="image/*" capture="environment" hidden>
-  <label class="btn ghost" for="rcPick">Foto kiezen</label><button type="button" class="btn ghost" id="scanGem">🧾 Via Gemini</button><button type="button" class="btn ghost" id="goPay">👥 Begunstigden</button><input type="file" id="rcPick" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+  <label class="btn ghost" for="rcPick">Foto kiezen</label><button type="button" class="btn ghost" id="scanGem">🧾 Via je AI-app</button><button type="button" class="btn ghost" id="goPay">👥 Begunstigden</button><input type="file" id="rcPick" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden>
   <span id="rcMsg" class="mut" role="status"></span>
  </div>
  <div id="rcBox" class="rcbox" hidden><a id="rcLink" target="_blank" rel="noopener"><img id="rcImg" alt="Bonnetje"></a><div id="rcInfo"></div></div>
@@ -278,7 +278,7 @@ details.imp summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44p
    <label class="chk"><input type="checkbox" id="fShOn"> Gedeeld met <span class="pn">partner</span></label>
    <div id="fSh" class="form" hidden><label>Betaald door<select id="fShBy"><option value="ik">Ik</option><option value="p" class="pn">Partner</option></select></label><label>Aandeel <span class="pn">partner</span> %<input id="fShP" inputmode="decimal" value="50"></label></div>
   </div>
-  <div class="btns" style="margin:0"><button class="btn" id="fSave">Toevoegen</button><button type="button" class="btn ghost" id="fSaveN">Toevoegen en nog één</button><label class="btn ghost" for="rcCam" id="fScan">📷 Bonnetje</label><button type="button" class="btn ghost" id="fGem">🧾 Bonnetje via Gemini</button><button type="button" class="btn ghost" id="fCancel" hidden>Annuleren</button><button type="button" class="btn warn" id="fDel" hidden>Verwijderen</button></div>
+  <div class="btns" style="margin:0"><button class="btn" id="fSave">Toevoegen</button><button type="button" class="btn ghost" id="fSaveN">Toevoegen en nog één</button><label class="btn ghost" for="rcCam" id="fScan">📷 Bonnetje</label><button type="button" class="btn ghost" id="fGem">🧾 Bonnetje via je AI-app</button><button type="button" class="btn ghost" id="fCancel" hidden>Annuleren</button><button type="button" class="btn warn" id="fDel" hidden>Verwijderen</button></div>
  </form>
  <datalist id="dlN"></datalist>
  <div class="filters"><input id="qS" type="search" placeholder="Zoeken, ook in notities en details" aria-label="Zoeken"><select id="qC" aria-label="Filter op categorie"></select></div>
@@ -540,17 +540,17 @@ button.lnk{background:none;border:0;color:var(--sky);font:inherit;font-size:14px
 <section class="view" id="v-loon" hidden>
  <div class="card gaps" id="lbGaps" hidden style="margin-bottom:20px"></div>
  <div class="card" id="lbX" hidden style="margin-bottom:20px"></div>
- <div class="sh"><div><h2>Loon</h2><p>Je loonbrieven: bruto, inhoudingen, netto, premies, afwezigheden en tellers. Lees ze in via Gemini.</p></div></div>
- <details class="card" id="lbAdd"><summary style="cursor:pointer;color:var(--sky);font-weight:600">＋ Loonbrief toevoegen via Gemini</summary>
-  <p style="margin:10px 0 4px"><b>1.</b> Deel je loonbrief (pdf of foto) met Gemini en plak er deze opdracht bij. Meerdere loonbrieven tegelijk mag.</p>
+ <div class="sh"><div><h2>Loon</h2><p>Je loonbrieven: bruto, inhoudingen, netto, premies, afwezigheden en tellers. Lees ze in via je AI-app.</p></div></div>
+ <details class="card" id="lbAdd"><summary style="cursor:pointer;color:var(--sky);font-weight:600">＋ Loonbrief toevoegen via je AI-app</summary>
+  <p style="margin:10px 0 4px"><b>1.</b> Deel je loonbrief (pdf of foto) met je AI-app en plak er deze opdracht bij. Meerdere loonbrieven tegelijk mag.</p>
   <textarea id="lbQ" readonly rows="4" class="gemta"></textarea>
   <div class="btns" style="margin:6px 0"><button type="button" class="btn" id="lbCopy">Opdracht kopiëren</button><a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini openen</a></div>
-  <p style="margin:10px 0 4px"><b>2.</b> Tik in Gemini op de kopieerknop van het codeblok en plak het hier.</p>
-  <textarea id="lbA" rows="5" class="gemta" placeholder="Plak hier de JSON van Gemini"></textarea>
+  <p style="margin:10px 0 4px"><b>2.</b> Tik in je AI-app op de kopieerknop van het codeblok en plak het hier.</p>
+  <textarea id="lbA" rows="5" class="gemta" placeholder="Plak hier de JSON van je AI-app"></textarea>
   <div class="btns" style="margin:6px 0"><button type="button" class="btn ghost" id="lbPaste">Plakken</button><button type="button" class="btn" id="lbGo">Verwerken</button></div>
   <p class="mut" id="lbMsg" style="font-size:14px;margin:0"></p>
  </details>
- <div id="lbEmpty" class="card" hidden><p style="margin:0">Nog geen loonbrieven. Open hierboven <b>Loonbrief toevoegen via Gemini</b>.</p></div>
+ <div id="lbEmpty" class="card" hidden><p style="margin:0">Nog geen loonbrieven. Open hierboven <b>Loonbrief toevoegen via je AI-app</b>.</p></div>
  <div id="lbBody">
   <div class="bonf"><label>Jaar<select id="lbY"></select></label></div>
   <div class="kpis" id="lbK"></div>
