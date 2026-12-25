@@ -1010,6 +1010,47 @@ with sync_playwright() as p:
     pre2 = pz.evaluate("(document.querySelector('#x20D')||{}).textContent||''")
     pre3 = pz.evaluate("(()=>{const S=window.__mf.S;const t=S.pl.find(i=>i.id==='tP1');return (t.st==='paid'&&t.t==='fp1')||JSON.stringify([t,S.cfg.apl.aplP,window.__mf.x20Plans().map(x=>x.id)])})()")
     check('betalingen vóór het afbetalingsplan als eerste termijnen', pre3 is True and 'termijn' in pre2, str(pre3)[:400])
+
+    # ---------- ronde 25 (6): efficiënter ----------
+    import base64
+    pe, errs_e = fresh(b)
+    def fold(names):
+        L=[{'name':n,'mime':'application/pdf' if n.endswith('.pdf') else 'text/csv','b64':base64.b64encode(open(os.path.join(FX,n),'rb').read()).decode()} for n in names]
+        import json as _j
+        pe.evaluate("j=>{window.Android=Object.assign(window.Android||{},{takeFolder:()=>j,scanFolder(){},folderName:()=>'x'})}", _j.dumps(L))
+        pe.evaluate("window.__fold()"); pe.wait_for_timeout(3500)
+        return pe.evaluate("({n:window.__mf.S.tx.length,last:window.__mf.x26Last})")
+    a1 = fold(['bank-met-kop.csv','kassabon-test.pdf'])
+    a2 = fold(['bank-met-kop.csv','kassabon-test.pdf'])
+    check('map: uittreksel en kassabon samen ingelezen', a1['n'] > 0 and a1['last']['n'] == 1, str(a1))
+    check('map: zelfde uittreksel en kassabon een tweede keer komen er niet bij', a2['n'] == a1['n'] and a2['last']['dup'] == 1, str(a1)+' '+str(a2))
+    tst = pe.evaluate("[...document.querySelectorAll('.toast,#toast')].map(e=>e.textContent).join(' ')")
+    check('map: melding zegt dat het al ingelezen was', 'al ingelezen' in tst or 'stond' in tst, tst[:200])
+    # opschonen in één keer
+    pe.evaluate("""(()=>{const S=window.__mf.S;S.tx.push({id:'wz1',d:'2026-11-20',a:-12.5,n:'VPAY 123456789 0042',c:'ov',ac:''},{id:'wz2',d:'2026-11-21',a:-8,n:'VPAY 123456789 0042',c:'ov',ac:''});window.__mf.mark('tx-2026-11');location.hash='opschonen'})()""")
+    pe.wait_for_timeout(400)
+    hasBtn = pe.evaluate("!!document.getElementById('x27Go')")
+    if hasBtn:
+        pe.click('#x27Go'); pe.wait_for_timeout(300)
+        before = pe.evaluate("window.__mf.S.tx.filter(t=>t.nmTouched).length")
+        for _ in range(40):
+            if not pe.evaluate("!!document.getElementById('x27W')"): break
+            cur = pe.evaluate("document.querySelector('#x27W b+span')?'':document.querySelector('#x27W p b').textContent")
+            idn = pe.evaluate("(()=>{const w=document.getElementById('x27W');return w.textContent.includes('8,00')?'wz2':w.textContent.includes('12,50')?'wz1':''})()")
+            if idn == 'wz1':
+                pe.fill('#x27N', 'Bakkerij Test'); pe.click('#x27Ok')
+            else:
+                pe.click('#x27Sk')
+            pe.wait_for_timeout(120)
+        r = pe.evaluate("(()=>{const S=window.__mf.S;const a=S.tx.find(t=>t.id==='wz1'),b=S.tx.find(t=>t.id==='wz2');return [a.n,!!a.nmTouched,b.n,!!b.nmTouched]})()")
+    else:
+        r = None
+    check('opschonen in één keer: per verrichting bewaren of overslaan', hasBtn and r == ['Bakkerij Test', True, 'VPAY 123456789 0042', False], str(r))
+    # sneller: datumcache geeft telkens een nieuw object
+    pc = pe.evaluate("(()=>{const pd=window.__mf.pd,a=pd('2026-03-05'),b=pd('2026-03-05');a.setDate(1);return b.getDate()===5&&a!==b})()")
+    check('datumcache blijft veilig bij aanpassen', pc is True)
+    check('geen js-fouten (ronde 25 efficiënter)', not errs_e, '; '.join(errs_e)[:300])
+    pe.close()
     pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()

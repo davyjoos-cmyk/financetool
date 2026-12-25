@@ -421,8 +421,11 @@ let fdBusy=false;
 async function folderFiles(){let j='';try{j=window.Android.takeFolder()}catch(e){}let L=[];try{L=JSON.parse(j||'[]')}catch(e){}if(!L.length)return;
  const files=L.map(o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name,{type:o.mime||''})});
  fdBusy=true;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;await onMulti(files);
- const n=impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else{csv=null;$('impMap').hidden=true}
- toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${n} verrichtingen toegevoegd`);fdBusy=false}
+ const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else if(mfRes.length){csv=null;$('impMap').hidden=true}
+ const seen=mfRes.filter(r=>r.seen).length,B=(typeof x26Last!=='undefined'&&x26Last)||{n:0,dup:0,link:0};
+ const bits=[mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',B.n?`${B.n} kassabon${B.n===1?'':'nen'} verwerkt${B.link?` (${B.link} aan een betaling gekoppeld)`:''}`:'',B.dup?`${B.dup} kassabon${B.dup===1?' stond':'nen stonden'} er al`:''].filter(Boolean);
+ toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${bits.join(', ')||'niets nieuws'}`);fdBusy=false}
+window.__fold=folderFiles;
 const EX=[['kucoin','KuCoin',true],['bitvavo','Bitvavo',false],['kraken','Kraken',false],['revolutx','Revolut X',false]];
 function rEx(){if(!AND)return;$('exCard').hidden=false;S.cfg.exa=S.cfg.exa||{};const accs=S.acc.filter(a=>isCx(a.t));
  $('exList').innerHTML=EX.map(([k,l,pp])=>{let has=false;try{has=window.Android.exHas(k)}catch(e){}const def=S.cfg.exa[k]||accs.find(a=>((a.inst||'')+' '+a.n).toLowerCase().includes(k))?.id||'';

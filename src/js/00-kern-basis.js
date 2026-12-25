@@ -21,7 +21,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const p2=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const ym=d=>d.getFullYear()+'-'+p2(d.getMonth()+1);
-const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const PDC=new Map();const pd=s=>{s=String(s);let v=PDC.get(s);if(v===undefined){const[a,b,c]=s.split('-').map(Number);v=new Date(a,(b||1)-1,c||1).getTime();if(PDC.size>20000)PDC.clear();PDC.set(s,v)}return new Date(v)};
 const today=()=>ymd(new Date());
 const addM=(m,n)=>{const d=pd(m+'-01');d.setMonth(d.getMonth()+n);return ym(d)};
 const mLbl=(m,o={month:'long',year:'numeric'})=>/^\d{4}-\d{2}/.test(String(m||''))?pd(String(m).slice(0,7)+'-01').toLocaleDateString('nl-BE',o):'';

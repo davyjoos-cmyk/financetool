@@ -811,7 +811,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const p2=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const ym=d=>d.getFullYear()+'-'+p2(d.getMonth()+1);
-const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const PDC=new Map();const pd=s=>{s=String(s);let v=PDC.get(s);if(v===undefined){const[a,b,c]=s.split('-').map(Number);v=new Date(a,(b||1)-1,c||1).getTime();if(PDC.size>20000)PDC.clear();PDC.set(s,v)}return new Date(v)};
 const today=()=>ymd(new Date());
 const addM=(m,n)=>{const d=pd(m+'-01');d.setMonth(d.getMonth()+n);return ym(d)};
 const mLbl=(m,o={month:'long',year:'numeric'})=>/^\d{4}-\d{2}/.test(String(m||''))?pd(String(m).slice(0,7)+'-01').toLocaleDateString('nl-BE',o):'';
@@ -1627,10 +1627,12 @@ const RFW=/terugbetaling|terugstorting|refund|retour|remboursement|creditnota|cr
 function rfKey(t){const tp=String(t.x?.['Tegenpartij']||'').toLowerCase().trim();return(tp||normN(String(t.n||'').replace(new RegExp(RFW.source,'gi'),' '))).split(' ').slice(0,2).join(' ')}
 function rfCands(){const N=S.cfg.rfNo||{},gez=new Set(S.cats.filter(c=>c.id==='gez'||c.p==='gez').map(c=>c.id));
  const pos=S.tx.filter(t=>+t.a>0&&!t.rf&&t.c!=='tr'&&t.c!=='set'&&t.c!=='div'&&!(t.sp&&t.sp.length)),neg=S.tx.filter(t=>+t.a<0&&t.c&&t.c!=='tr'&&t.c!=='set'&&catG(t.c)!=='spaar');
- const out=[];pos.forEach(t=>{const txt=String(t.n||'')+' '+Object.values(t.x||{}).join(' '),kw=RFW.test(txt),mut=MUTW.test(txt),k=rfKey(t),ib=ibanN(t.cp||t.x?.['IBAN tegenpartij']||'');
-  neg.forEach(o=>{if(N[o.id+'|'+t.id])return;const dd=(pd(t.d)-pd(o.d))/864e5;if(dd<0||dd>(mut?150:90))return;const oa=Math.abs(+o.a),ta=+t.a;if(ta>oa+0.005)return;
-   const already=sum(S.tx.filter(x=>x.rf===o.id),x=>+x.a);if(ta+already>oa+0.005)return;
-   const same=(k.length>=3&&k===rfKey(o))||(ib&&ibanOk(ib)&&ibanN(o.cp||o.x?.['IBAN tegenpartij']||'')===ib);let sc=0;
+ const out=[],AL={},NT=new Map(),NK=new Map(),NI=new Map();S.tx.forEach(x=>{if(x.rf)AL[x.rf]=(AL[x.rf]||0)+(+x.a||0)});neg.forEach(o=>{NT.set(o,pd(o.d).getTime())});
+ const nk=o=>{let v=NK.get(o);if(v===undefined){v=rfKey(o);NK.set(o,v)}return v},ni=o=>{let v=NI.get(o);if(v===undefined){v=ibanN(o.cp||o.x?.['IBAN tegenpartij']||'');NI.set(o,v)}return v};
+ pos.forEach(t=>{const txt=String(t.n||'')+' '+Object.values(t.x||{}).join(' '),kw=RFW.test(txt),mut=MUTW.test(txt),k=rfKey(t),ib=ibanN(t.cp||t.x?.['IBAN tegenpartij']||''),tt=pd(t.d).getTime();
+  neg.forEach(o=>{const dd=(tt-NT.get(o))/864e5;if(dd<0||dd>(mut?150:90))return;if(N[o.id+'|'+t.id])return;const oa=Math.abs(+o.a),ta=+t.a;if(ta>oa+0.005)return;
+   const already=AL[o.id]||0;if(ta+already>oa+0.005)return;
+   const same=(k.length>=3&&k===nk(o))||(ib&&ibanOk(ib)&&ni(o)===ib);let sc=0;
    if(same)sc+=2;if(kw)sc+=2;if(Math.abs(ta-oa)<0.005)sc+=1;if(mut&&gez.has(o.c))sc+=2;if(!same&&!(mut&&gez.has(o.c)))return;if(t.c&&t.c!=='inc'&&t.c!==o.c&&!gez.has(o.c))sc-=1;
    out.push({t,o,sc,dd})})});return out}
 function doRf(t,o,auto){t.pc=t.pc??(t.c||'');t.rf=o.id;t.c=o.c;if(auto)t.rfa=1;mark('tx-'+t.d.slice(0,7))}
@@ -2074,8 +2076,11 @@ let fdBusy=false;
 async function folderFiles(){let j='';try{j=window.Android.takeFolder()}catch(e){}let L=[];try{L=JSON.parse(j||'[]')}catch(e){}if(!L.length)return;
  const files=L.map(o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name,{type:o.mime||''})});
  fdBusy=true;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;await onMulti(files);
- const n=impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else{csv=null;$('impMap').hidden=true}
- toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${n} verrichtingen toegevoegd`);fdBusy=false}
+ const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else if(mfRes.length){csv=null;$('impMap').hidden=true}
+ const seen=mfRes.filter(r=>r.seen).length,B=(typeof x26Last!=='undefined'&&x26Last)||{n:0,dup:0,link:0};
+ const bits=[mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',B.n?`${B.n} kassabon${B.n===1?'':'nen'} verwerkt${B.link?` (${B.link} aan een betaling gekoppeld)`:''}`:'',B.dup?`${B.dup} kassabon${B.dup===1?' stond':'nen stonden'} er al`:''].filter(Boolean);
+ toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${bits.join(', ')||'niets nieuws'}`);fdBusy=false}
+window.__fold=folderFiles;
 const EX=[['kucoin','KuCoin',true],['bitvavo','Bitvavo',false],['kraken','Kraken',false],['revolutx','Revolut X',false]];
 function rEx(){if(!AND)return;$('exCard').hidden=false;S.cfg.exa=S.cfg.exa||{};const accs=S.acc.filter(a=>isCx(a.t));
  $('exList').innerHTML=EX.map(([k,l,pp])=>{let has=false;try{has=window.Android.exHas(k)}catch(e){}const def=S.cfg.exa[k]||accs.find(a=>((a.inst||'')+' '+a.n).toLowerCase().includes(k))?.id||'';
@@ -5455,6 +5460,74 @@ function x24Struct(seq,payTot){if(!seq||!seq.length)return null;const isT=x=>X24
 {const _oc=ocrReceipt;ocrReceipt=async function(f){const j=await _oc.apply(this,arguments);try{if(j&&Array.isArray(j.artikelen)&&j.artikelen.some(a=>X24TOT.test(String(a.naam||'')))){const T=j._text||'';const pm=String(T).match(/totaal\s*:?\s*(\d{1,4}[,.]\d{2})\s*eur/i)||String(T).match(/(?:ELEC\s*)?MAALTCHEQ\S*\s+(\d{1,4}[,.]\d{2})/i);const r=x24Struct(j.artikelen.map(a=>({naam:a.naam,bedrag:+a.bedrag,raw:String(Math.abs(+a.bedrag).toFixed(2)).replace('.',',')})),pm?+pm[1].replace(',','.'):0);if(r){j.artikelen=r.items;j.totaal=r.tot;j._ok=r.ok;j._som=r.som}if(/MAALTCHEQ|maaltijdcheque|pluxee lunch|sodexo epass|edenred|monizze/i.test(T))j.betaling='Maaltijdcheques';if(/^AD\s/m.test(T)||/delhaize/i.test(T)){const c=(String(T).match(/^AD\s+([A-Z ]{3,30})$/m)||[])[1];j.winkel='Delhaize'+(c?' '+c.trim().toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase()):'')}}}catch(e){}return j}}
 Object.assign(window.__mf,{x24Struct,ocrReceipt,x24Fix,parseReceiptTextW:t=>parseReceiptText(t)});
 Object.assign(window.__mf,{SC,accVal,monthStats,netW,debtTot,getCur:()=>cur,mtx:m=>mtx(m),parts:t=>parts(t)});
+/* ---------- gevolgde map: uittreksels én kassabonnen, met strenge controle op dubbels ---------- */
+const x26Hash=async f=>{try{return x14Hex(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))}catch(e){return''}};
+let x26Last=null;
+const x26IsImg=f=>/^image\//.test(f.type||'')||/\.(jpe?g|png|webp)$/i.test(f.name||'');
+async function x26Bon(f){let lines=null;if(x26IsImg(f))return{img:1};if(!(/\.pdf$/i.test(f.name||'')||f.type==='application/pdf'))return null;
+ try{lines=await pdfLines(await f.arrayBuffer())}catch(e){return null}const T=x17Txt(lines);if(!x17IsBon(T)||isPayslip(lines))return null;return{T}}
+{const _om=onMulti;onMulti=async function(files){files=[...files||[]];x26Last={n:0,dup:0,link:0,skip:0};
+ /* altijd de vingerafdruk van de inhoud zelf nemen, ook voor bestanden uit de map */
+ files.forEach(f=>{x14H[f.name]=x26Hash(f)});
+ const rest=[];S.cfg.bonH=S.cfg.bonH||[];const H=new Set(S.cfg.bonH);let ch=false;
+ for(const f of files){let b=null;try{b=await x26Bon(f)}catch(e){}if(!b){rest.push(f);continue}
+  const h=await x26Hash(f);if(h&&H.has(h)){x26Last.dup++;continue}
+  let j=null;try{if(b.img){if(typeof ocrReceipt!=='function'){x26Last.skip++;continue}$('impMsg').textContent=`Kassabon ${f.name} lezen op je toestel…`;j=await ocrReceipt(f)}else{j=x17Fix(parseReceiptText(b.T),b.T)}}catch(e){j=null}
+  if(!j||!(+num(String(j.totaal||''))>0)){x26Last.skip++;continue}
+  const res=rcSave(j);if(res==='dup')x26Last.dup++;else if(res==='new'||res==='link'){x26Last.n++;if(res==='link')x26Last.link++}else x26Last.skip++;
+  if(h&&res!=='skip'){H.add(h);S.cfg.bonH.push(h);ch=true}}
+ if(ch){if(S.cfg.bonH.length>3000)S.cfg.bonH=S.cfg.bonH.slice(-3000);mark('cfg')}
+ if(x26Last.n||x26Last.dup){const L=x26Last;try{$('impMsg').textContent=`${L.n?`🧾 ${L.n} kassabon${L.n===1?'':'nen'} verwerkt`:''}${L.n&&L.dup?', ':''}${L.dup?`${L.dup} kassabon${L.dup===1?' stond':'nen stonden'} er al (niet opnieuw toegevoegd)`:''}.`}catch(e){}if(!rest.length)try{renderAll()}catch(e){}}
+ if(!rest.length){mfRes=[];return}
+ return _om.call(this,rest)}}
+/* ook een enkele kassabon twee keer delen: vingerafdruk onthouden */
+{const _op=onPdf;onPdf=async function(file){let b=null,h='';try{b=await x26Bon(file);if(b)h=await x26Hash(file)}catch(e){}
+ if(b&&h&&(S.cfg.bonH||[]).includes(h)){const m='Deze kassabon is al ingelezen, er komt niets bij.';try{$('impMsg').textContent=m}catch(e){}toast(m);return}
+ const r=await _op.apply(this,arguments);if(b&&h){S.cfg.bonH=S.cfg.bonH||[];if(!S.cfg.bonH.includes(h)){S.cfg.bonH.push(h);mark('cfg')}}return r}}
+Object.assign(window.__mf,{x26Bon,x26Hash});Object.defineProperty(window.__mf,'x26Last',{get:()=>x26Last,configurable:true});
+/* ---------- opschonen in één keer: onduidelijke namen achter elkaar, niets automatisch opslaan ---------- */
+function x27Items(){const Q=clUnclear();const out=[];Q.forEach(g=>g.L.forEach(t=>out.push({g,t})));return out.sort((a,b)=>a.t.d<b.t.d?1:-1)}
+function x27Sug(it){const{g,t}=it;if(g.sug)return{v:g.sug,src:'🏦 naam van de begunstigde of tegenpartij',all:true};
+ try{const C=typeof x21Cands==='function'?x21Cands(t):[];const v=C.find(c=>x21Name(c));if(v){const tm=new Date(v.s).toTimeString().slice(0,5);return{v:x21Name(v),src:`📍 uit je tijdlijn: ${v.q==='tijd'?'op dat moment':'die dag'} om ${tm} bij ${x21Name(v)}`,all:false}}}catch(e){}
+ try{const E=typeof x23For==='function'?x23For(t):[];if(E.length){const e=E[0];return{v:String(e.t).slice(0,60),src:`📅 uit je agenda: ${e.t}${e.l?' ('+e.l+')':''}`,all:false}}}catch(e){}
+ return{v:'',src:'Geen voorstel gevonden: vul zelf een naam in of sla over.',all:false}}
+let x27S=null;
+async function x27Open(){try{if(typeof x21Load==='function')await x21Load()}catch(e){}try{if(typeof x23Load==='function')await x23Load()}catch(e){}
+ const L=x27Items();if(!L.length){toast('Geen onduidelijke namen meer ✓');return}x27S={L,i:0,ok:0,skip:0,ms:new Set()};x27Show()}
+function x27Close(msg){$('x27W')?.remove();const s=x27S;x27S=null;if(s&&s.ms.size)mark(...s.ms);try{renderAll()}catch(e){}if(msg)toast(msg)}
+function x27Show(){const s=x27S;if(!s)return;while(s.i<s.L.length&&s.L[s.i].t.nmTouched)s.i++;
+ if(s.i>=s.L.length){x27Close(`Klaar: ${s.ok} bewaard, ${s.skip} overgeslagen`);return}
+ const it=s.L[s.i],t=it.t,sg=x27Sug(it),others=it.g.L.filter(x=>x!==t&&!x.nmTouched).length;
+ let w=$('x27W');if(!w){w=document.createElement('div');w.id='x27W';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';document.body.appendChild(w)}
+ const ac=(S.acc||[]).find(a=>a.id===t.ac);
+ w.innerHTML=`<div class="card" style="width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;margin:0">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Namen nakijken</b><span class="mut" style="font-size:13px">${s.i+1} van ${s.L.length}</span></div>
+  ${x9Bar(s.i,s.L.length)}
+  <p style="margin:10px 0 2px"><b>${esc(titleOf(t))}</b></p>
+  <p class="mut" style="margin:0;font-size:14px">${esc(dLbl(t.d))} · ${esc(f2(+t.a))}${ac?' · '+esc(ac.n||''):''}${it.g.why?' · '+esc(it.g.why):''}</p>
+  ${t.x&&t.x['Mededeling']?`<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(String(t.x['Mededeling']).slice(0,120))}</p>`:''}
+  <p style="margin:10px 0 4px;font-size:14px">${esc(sg.src)}</p>
+  <input id="x27N" value="${esc(sg.v)}" placeholder="Nieuwe naam" aria-label="Nieuwe naam">
+  ${others?`<label class="mut" style="font-size:13px;display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="x27A" ${sg.all?'checked':''} style="width:16px;height:16px;min-height:16px"> ook voor de ${others} andere met dezelfde naam</label>`:''}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="x27Ok">Bewaren</button><button class="btn ghost" id="x27Ed">Aanpassen</button><button class="btn ghost" id="x27Sk">Overslaan</button><button class="lnk" id="x27Q">Stoppen</button></div></div>`;
+ $('x27Ok').onclick=()=>{const v=$('x27N').value.trim();if(!v){toast('Vul een naam in of kies Overslaan');return}const L=$('x27A')?.checked?it.g.L.filter(x=>!x.nmTouched):[t];
+  L.forEach(x=>{if(!x.on)x.on=x.n;x.n=v;x.nmTouched=1;if(x.x&&x.x['Tegenpartij']&&clBad(x.x['Tegenpartij']))x.x['Tegenpartij']=v;s.ms.add('tx-'+x.d.slice(0,7))});s.ok+=L.length;s.i++;x27Show()};
+ $('x27Sk').onclick=()=>{s.skip++;s.i++;x27Show()};
+ $('x27Ed').onclick=()=>{const id=t.id;x27Close();location.hash='verrichtingen';setTimeout(()=>{editTx(id);openSheet(true)},200)};
+ $('x27Q').onclick=()=>x27Close(s.ok?`${s.ok} bewaard`:'');
+ setTimeout(()=>$('x27N')?.focus(),30)}
+{const _rc=rClean;rClean=function(){_rc.apply(this,arguments);try{x27Btn()}catch(e){console.warn(e)}}}
+function x27Btn(){const h=[...document.querySelectorAll('#clBody h3')].find(e=>/Onduidelijke namen/.test(e.textContent));if(!h||$('x27Go'))return;const n=clUnclear().reduce((a,g)=>a+g.L.length,0);if(!n)return;
+ const b=document.createElement('button');b.id='x27Go';b.className='btn';b.style.cssText='margin:4px 0 8px';b.textContent=`Alles in één keer nakijken (${n})`;b.onclick=x27Open;h.after(b)}
+Object.assign(window.__mf,{x27Open,x27Items,x27Sug});
+x3W('opschonen',()=>x27Btn());
+/* ---------- sneller: zware berekeningen één keer per wijziging ---------- */
+{const memo=(name,fn)=>function(){if(arguments.length)return fn.apply(this,arguments);const k='§'+name;if(SC.has(k))return SC.get(k);const v=fn.apply(this,arguments);SC.set(k,v);return v};
+ dupCands=memo('dup',dupCands);
+ if(typeof clScore==='function')clScore=memo('cls',clScore);
+ const CN=new Map();const _cn=cleanName;cleanName=function(raw){const k=String(raw||'');let v=CN.get(k);if(v===undefined){v=_cn(raw);if(CN.size>20000)CN.clear();CN.set(k,v)}return v};
+}
+window.__mf.pd=pd;
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const c=scrollY>30;if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();

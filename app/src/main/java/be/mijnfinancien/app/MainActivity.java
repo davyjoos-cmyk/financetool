@@ -368,7 +368,7 @@ public class MainActivity extends Activity {
                     long mod = c.getLong(3);
                     if (name == null) continue;
                     String ln = name.toLowerCase(java.util.Locale.ROOT);
-                    if (!(ln.endsWith(".pdf") || ln.endsWith(".csv") || ln.endsWith(".xlsx") || ln.endsWith(".xls") || ln.endsWith(".json"))) continue;
+                    if (!(ln.endsWith(".pdf") || ln.endsWith(".csv") || ln.endsWith(".xlsx") || ln.endsWith(".xls") || ln.endsWith(".json") || ln.endsWith(".jpg") || ln.endsWith(".jpeg") || ln.endsWith(".png") || ln.endsWith(".webp"))) continue;
                     if (done.optLong(id, -1) == mod) continue;
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
                     try (InputStream in = getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id))) {

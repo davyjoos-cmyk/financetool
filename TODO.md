@@ -359,6 +359,6 @@ Gepland voor Mijn financiën:
 - [x] Controle bij een mislukte import van een uittreksel: duidelijke foutmelding, en de header mag niet verdwijnen
 
 ## Ronde 25 december (6): efficiënter
-- [ ] Uittreksels automatisch laten binnenkomen via de gevolgde map, met altijd een strenge controle op dubbels (vingerafdruk van het bestand, uittrekselnummer, verrichtingsnummer); dezelfde controle voor kassabonnen (zelfde bon twee keer, of bon die al aan een betaling hangt)
-- [ ] Opschonen in één keer: alle onbekende tegenpartijen achter elkaar, met de naam uit tijdlijn of agenda al ingevuld; per verrichting zelf kiezen of het voorstel bewaard wordt (bewaren, aanpassen of overslaan), niets automatisch opslaan
-- [ ] Sneller opstarten: zware kaartjes pas berekenen als dat scherm geopend wordt
+- [x] Uittreksels automatisch laten binnenkomen via de gevolgde map, met altijd een strenge controle op dubbels (vingerafdruk van het bestand, uittrekselnummer, verrichtingsnummer); dezelfde controle voor kassabonnen (zelfde bon twee keer, of bon die al aan een betaling hangt)
+- [x] Opschonen in één keer: alle onbekende tegenpartijen achter elkaar, met de naam uit tijdlijn of agenda al ingevuld; per verrichting zelf kiezen of het voorstel bewaard wordt (bewaren, aanpassen of overslaan), niets automatisch opslaan
+- [x] Sneller opstarten: zware kaartjes pas berekenen als dat scherm geopend wordt

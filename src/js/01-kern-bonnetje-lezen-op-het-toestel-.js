@@ -377,10 +377,12 @@ const RFW=/terugbetaling|terugstorting|refund|retour|remboursement|creditnota|cr
 function rfKey(t){const tp=String(t.x?.['Tegenpartij']||'').toLowerCase().trim();return(tp||normN(String(t.n||'').replace(new RegExp(RFW.source,'gi'),' '))).split(' ').slice(0,2).join(' ')}
 function rfCands(){const N=S.cfg.rfNo||{},gez=new Set(S.cats.filter(c=>c.id==='gez'||c.p==='gez').map(c=>c.id));
  const pos=S.tx.filter(t=>+t.a>0&&!t.rf&&t.c!=='tr'&&t.c!=='set'&&t.c!=='div'&&!(t.sp&&t.sp.length)),neg=S.tx.filter(t=>+t.a<0&&t.c&&t.c!=='tr'&&t.c!=='set'&&catG(t.c)!=='spaar');
- const out=[];pos.forEach(t=>{const txt=String(t.n||'')+' '+Object.values(t.x||{}).join(' '),kw=RFW.test(txt),mut=MUTW.test(txt),k=rfKey(t),ib=ibanN(t.cp||t.x?.['IBAN tegenpartij']||'');
-  neg.forEach(o=>{if(N[o.id+'|'+t.id])return;const dd=(pd(t.d)-pd(o.d))/864e5;if(dd<0||dd>(mut?150:90))return;const oa=Math.abs(+o.a),ta=+t.a;if(ta>oa+0.005)return;
-   const already=sum(S.tx.filter(x=>x.rf===o.id),x=>+x.a);if(ta+already>oa+0.005)return;
-   const same=(k.length>=3&&k===rfKey(o))||(ib&&ibanOk(ib)&&ibanN(o.cp||o.x?.['IBAN tegenpartij']||'')===ib);let sc=0;
+ const out=[],AL={},NT=new Map(),NK=new Map(),NI=new Map();S.tx.forEach(x=>{if(x.rf)AL[x.rf]=(AL[x.rf]||0)+(+x.a||0)});neg.forEach(o=>{NT.set(o,pd(o.d).getTime())});
+ const nk=o=>{let v=NK.get(o);if(v===undefined){v=rfKey(o);NK.set(o,v)}return v},ni=o=>{let v=NI.get(o);if(v===undefined){v=ibanN(o.cp||o.x?.['IBAN tegenpartij']||'');NI.set(o,v)}return v};
+ pos.forEach(t=>{const txt=String(t.n||'')+' '+Object.values(t.x||{}).join(' '),kw=RFW.test(txt),mut=MUTW.test(txt),k=rfKey(t),ib=ibanN(t.cp||t.x?.['IBAN tegenpartij']||''),tt=pd(t.d).getTime();
+  neg.forEach(o=>{const dd=(tt-NT.get(o))/864e5;if(dd<0||dd>(mut?150:90))return;if(N[o.id+'|'+t.id])return;const oa=Math.abs(+o.a),ta=+t.a;if(ta>oa+0.005)return;
+   const already=AL[o.id]||0;if(ta+already>oa+0.005)return;
+   const same=(k.length>=3&&k===nk(o))||(ib&&ibanOk(ib)&&ni(o)===ib);let sc=0;
    if(same)sc+=2;if(kw)sc+=2;if(Math.abs(ta-oa)<0.005)sc+=1;if(mut&&gez.has(o.c))sc+=2;if(!same&&!(mut&&gez.has(o.c)))return;if(t.c&&t.c!=='inc'&&t.c!==o.c&&!gez.has(o.c))sc-=1;
    out.push({t,o,sc,dd})})});return out}
 function doRf(t,o,auto){t.pc=t.pc??(t.c||'');t.rf=o.id;t.c=o.c;if(auto)t.rfa=1;mark('tx-'+t.d.slice(0,7))}
