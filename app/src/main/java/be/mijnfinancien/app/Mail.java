@@ -28,7 +28,7 @@ import javax.mail.search.ReceivedDateTerm;
 
 /** Mailbox alleen lezen via IMAP met een app-wachtwoord. Geeft per mail afzender, onderwerp, datum en een stuk tekst. */
 public class Mail extends BroadcastReceiver {
-    static final Pattern KEEP = Pattern.compile("bestel|order|factuur|invoice|rekening|ontvangstbewijs|receipt|betaling|verzonden|onderweg|geleverd|bezorgd|levering|pakket|track|douane|invoerrecht|loterij|lotto|euromillions|vinted|doccle", Pattern.CASE_INSENSITIVE);
+    static final Pattern KEEP = Pattern.compile("bestel|order|factuur|invoice|rekening|ontvangstbewijs|receipt|betaling|verzonden|onderweg|geleverd|bezorgd|levering|pakket|track|douane|invoerrecht|loterij|lotto|euromillions|vinted|doccle|aanrekening|afrekening|voorschot|vervaldag|herinnering|aanmaning|domicili|overschrijving|betaalbevestiging|creditnota|terugbetaling|refund|rembours|facture|paiement|[e\\u00e9]ch[e\\u00e9]ance|rappel|payment|billing|statement|abonnement|subscription|lidmaatschap|verlenging|renewal|proefperiode|trial|prijswijziging|tariefwijziging|indexering|aankoop|purchase|bevestiging|confirmation|besteld|bpost|postnl|dhl|coolblue|amazon|temu|aliexpress|afhaalpunt|pakketautomaat|retour|energie|elektriciteit|meterstand|jaarafrekening|verzekering|polis|premie|schade|belasting|aanslagbiljet|fod financi|myminfin|ziekenfonds|mutualiteit|loonbrief|attest|reservatie|boeking|booking|tankbeurt|laadsessie|parkeren|\\b(?:due|gas|water|gls|dpd|ups|bol|fiche|ticket|4411)\\b", Pattern.CASE_INSENSITIVE);
 
     static SharedPreferences keys(Context c) { return c.getSharedPreferences("keys", Context.MODE_PRIVATE); }
 
