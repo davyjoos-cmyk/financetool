@@ -1189,6 +1189,17 @@ with sync_playwright() as p:
     sm = pq.evaluate("""async()=>{const M=window.__mf,out=[];for(const f of ['x32Odd','x32Budget','x32Subs','x32UpsExplain','x32Tax','x32Etf']){try{await M[f]();await new Promise(r=>setTimeout(r,150));out.push(f+':'+(document.getElementById('x32W')?'ok':'geen venster'))}catch(e){out.push(f+':'+e)}document.getElementById('x32W')?.remove()}
       try{const j=await M.x32Name(M.S.tx.find(t=>t.id==='q0'));out.push('name:'+typeof j)}catch(e){out.push('name:'+e)}return out}""")
     check('overige Claude-functies openen zonder fouten', all(x.endswith(':ok') or x=='name:object' for x in sm), str(sm))
+    # mail: verder terug en voortgang
+    pq.evaluate("""(()=>{window.__days=null;Object.assign(window.Android,{mailHas:()=>true,mailStop(){window.__stopped=1},mailCheck(d){window.__days=d}})})()""")
+    pq.evaluate("location.hash='instellingen'"); pq.wait_for_timeout(400)
+    opts = pq.evaluate("[...(document.getElementById('x33Sel')||{options:[]}).options].map(o=>o.textContent)")
+    pq.select_option('#x33Sel', '730'); pq.click('#x33Go'); pq.wait_for_timeout(200)
+    d1 = pq.evaluate("window.__days")
+    mailj = _jq.dumps([{'id':'mm1','from':'Team Vinted <no-reply@vinted.be>','subj':'Je bon voor Testlamp','date':'2025-03-02','text':'Hey testlid,\nVerkoper\nx1\nBestelling\nTestlamp\nBetaald\n€ 12,00\nItem\n€ 9,00'}])
+    pq.evaluate("j=>{window.__mailP(1200,5000,7);window.__mailB(j)}", mailj); pq.wait_for_timeout(200)
+    prog = pq.evaluate("(document.getElementById('x33P')||{}).textContent||''")
+    pq.click('#x33Stop'); pq.evaluate("window.__mail(true,'[]',1)"); pq.wait_for_timeout(300)
+    check('mail: keuze tot alles, voortgang met aantallen, stoppen', 'Alles' in opts and d1 == 730 and '1.200 van 5.000' in prog and '24%' in prog and pq.evaluate("window.__stopped===1&&!window.__mf.x33&&window.__mf.S.cfg.mailFar===730"), str(opts)+' '+str(d1)+' '+prog[:120])
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
     pq.close()
     pz.close()

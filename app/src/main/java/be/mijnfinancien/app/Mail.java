@@ -15,6 +15,7 @@ import java.util.Properties;
 import java.util.regex.Pattern;
 
 import javax.mail.BodyPart;
+import javax.mail.FetchProfile;
 import javax.mail.Folder;
 import javax.mail.Message;
 import javax.mail.Multipart;
@@ -59,7 +60,18 @@ public class Mail extends BroadcastReceiver {
         return "";
     }
 
-    static JSONArray fetch(Context c, int days) throws Exception {
+    /** Voortgang en tussentijdse resultaten tijdens een lange zoektocht. */
+    interface Progress { void step(int done, int total, int found); void batch(JSONArray part); }
+    static volatile boolean stop = false;
+
+    static JSONArray fetch(Context c, int days) throws Exception { return fetch(c, days, null); }
+
+    static boolean isConn(Exception e) {
+        String m = (e.getClass().getName() + " " + e.getMessage() + " " + (e.getCause() != null ? e.getCause().toString() : "")).toLowerCase(java.util.Locale.ROOT);
+        return m.contains("socket") || m.contains("connection") || m.contains("closed") || m.contains("bye") || m.contains("timeout") || m.contains("timed out") || m.contains("reset") || m.contains("eof");
+    }
+
+    static Store open(Context c) throws Exception {
         SharedPreferences k = keys(c);
         String user = k.getString("mail_user", ""), pass = k.getString("mail_pass", ""), host = k.getString("mail_host", "imap.gmail.com");
         if (user.isEmpty() || pass.isEmpty()) throw new Exception("geen mailaccount gekoppeld");
@@ -67,42 +79,97 @@ public class Mail extends BroadcastReceiver {
         p.put("mail.store.protocol", "imaps");
         p.put("mail.imaps.ssl.enable", "true");
         p.put("mail.imaps.ssl.checkserveridentity", "true");
-        p.put("mail.imaps.connectiontimeout", "15000");
-        p.put("mail.imaps.timeout", "30000");
+        p.put("mail.imaps.connectiontimeout", "20000");
+        p.put("mail.imaps.timeout", "90000");
+        p.put("mail.imaps.fetchsize", "1048576");
         Store st = Session.getInstance(p).getStore("imaps");
         st.connect(host, 993, user, pass);
+        return st;
+    }
+
+    /** days = 0: alles. Met een Progress worden gevonden mails per 40 doorgegeven; valt de verbinding weg, dan verbindt de app opnieuw en gaat verder waar hij was. */
+    static JSONArray fetch(Context c, int days, Progress pr) throws Exception {
+        stop = false;
         JSONArray out = new JSONArray();
-        try {
-            Folder f = st.getFolder("INBOX");
-            f.open(Folder.READ_ONLY);
-            Date since = new Date(System.currentTimeMillis() - Math.max(1, Math.min(days, 365)) * 86400000L);
-            Message[] ms = f.search(new ReceivedDateTerm(ComparisonTerm.GE, since));
-            int from = Math.max(0, ms.length - 600);
-            for (int i = ms.length - 1; i >= from && out.length() < 250; i--) {
-                Message m = ms[i];
-                String subj = m.getSubject() == null ? "" : m.getSubject();
-                String fr = "";
-                if (m.getFrom() != null && m.getFrom().length > 0) {
-                    InternetAddress a = (InternetAddress) m.getFrom()[0];
-                    fr = (a.getPersonal() != null ? a.getPersonal() + " " : "") + "<" + a.getAddress() + ">";
+        JSONArray part = new JSONArray();
+        java.util.HashSet<String> ids = new java.util.HashSet<>();
+        int end = -1, tries = 0, found = 0;
+        while (true) {
+            Store st = null;
+            Folder f = null;
+            try {
+                st = open(c);
+                /* bij Gmail ook gearchiveerde mails: de map met het kenmerk \All ("Alle berichten"), anders INBOX */
+                if (pr != null) {
+                    try {
+                        for (Folder x : st.getDefaultFolder().list("*")) {
+                            if (x instanceof com.sun.mail.imap.IMAPFolder) {
+                                for (String a : ((com.sun.mail.imap.IMAPFolder) x).getAttributes()) if ("\\All".equalsIgnoreCase(a)) { f = x; break; }
+                            }
+                            if (f != null) break;
+                        }
+                    } catch (Exception ignored) { }
                 }
-                if (!KEEP.matcher(subj + " " + fr).find()) continue;
-                String body = "";
-                try { body = text(m, 0); } catch (Exception ignored) { }
-                if (body.length() > 12000) body = body.substring(0, 12000);
-                Date d = m.getReceivedDate() != null ? m.getReceivedDate() : m.getSentDate();
-                String[] mid = m.getHeader("Message-ID");
-                JSONObject o = new JSONObject();
-                o.put("id", mid != null && mid.length > 0 ? mid[0] : fr + "|" + subj + "|" + (d != null ? d.getTime() : 0));
-                o.put("from", fr);
-                o.put("subj", subj);
-                o.put("date", d != null ? new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(d) : "");
-                o.put("text", body);
-                out.put(o);
+                if (f == null) f = st.getFolder("INBOX");
+                f.open(Folder.READ_ONLY);
+                Message[] ms;
+                if (days <= 0) ms = f.getMessages();
+                else {
+                    Date since = new Date(System.currentTimeMillis() - Math.min(days, 7300) * 86400000L);
+                    ms = f.search(new ReceivedDateTerm(ComparisonTerm.GE, since));
+                }
+                int total = ms.length, maxOut = pr == null ? 250 : Integer.MAX_VALUE;
+                int from = pr == null ? Math.max(0, total - 600) : 0;
+                if (end < 0 || end > total) end = total;
+                /* onderwerpen en afzenders per blok van 200 in één keer ophalen: veel sneller */
+                while (end > from && out.length() < maxOut && !stop) {
+                    int beg = Math.max(from, end - 200);
+                    Message[] blk = java.util.Arrays.copyOfRange(ms, beg, end);
+                    FetchProfile fp = new FetchProfile();
+                    fp.add(FetchProfile.Item.ENVELOPE);
+                    fp.add("Message-ID");
+                    f.fetch(blk, fp);
+                    for (int i = blk.length - 1; i >= 0 && out.length() < maxOut && !stop; i--) {
+                        Message m = blk[i];
+                        String subj = m.getSubject() == null ? "" : m.getSubject();
+                        String fr = "";
+                        if (m.getFrom() != null && m.getFrom().length > 0) {
+                            InternetAddress a = (InternetAddress) m.getFrom()[0];
+                            fr = (a.getPersonal() != null ? a.getPersonal() + " " : "") + "<" + a.getAddress() + ">";
+                        }
+                        if (!KEEP.matcher(subj + " " + fr).find()) continue;
+                        Date d = m.getReceivedDate() != null ? m.getReceivedDate() : m.getSentDate();
+                        String[] mid = m.getHeader("Message-ID");
+                        String id = mid != null && mid.length > 0 ? mid[0] : fr + "|" + subj + "|" + (d != null ? d.getTime() : 0);
+                        if (ids.contains(id)) continue;
+                        String body = "";
+                        try { body = text(m, 0); } catch (Exception e) { if (isConn(e)) throw e; }
+                        if (body.length() > 12000) body = body.substring(0, 12000);
+                        ids.add(id);
+                        JSONObject o = new JSONObject();
+                        o.put("id", id);
+                        o.put("from", fr);
+                        o.put("subj", subj);
+                        o.put("date", d != null ? new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(d) : "");
+                        o.put("text", body);
+                        found++;
+                        if (pr == null) out.put(o);
+                        else { part.put(o); if (part.length() >= 40) { pr.batch(part); part = new JSONArray(); } }
+                    }
+                    end = beg;
+                    tries = 0;
+                    if (pr != null) pr.step(total - end, total - from, found);
+                }
+                if (pr != null && part.length() > 0) { pr.batch(part); part = new JSONArray(); }
+                break;
+            } catch (Exception e) {
+                if (pr != null && part.length() > 0) { pr.batch(part); part = new JSONArray(); }
+                if (pr == null || stop || !isConn(e) || ++tries > 5) throw e;
+                try { Thread.sleep(3000L * tries); } catch (InterruptedException ignored) { }
+            } finally {
+                try { if (f != null && f.isOpen()) f.close(false); } catch (Exception ignored) { }
+                try { if (st != null) st.close(); } catch (Exception ignored) { }
             }
-            f.close(false);
-        } finally {
-            st.close();
         }
         return out;
     }

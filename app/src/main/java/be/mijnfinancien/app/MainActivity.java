@@ -905,18 +905,42 @@ public class MainActivity extends Activity {
         public void mailCheck(int days) {
             new Thread(() -> {
                 String js;
+                /* toestel wakker houden tijdens een lange zoektocht, anders valt de verbinding weg */
+                android.os.PowerManager.WakeLock wl = null;
+                android.net.wifi.WifiManager.WifiLock wf = null;
                 try {
-                    JSONArray a = Mail.fetch(MainActivity.this, days);
-                    js = "window.__mail&&window.__mail(true," + JSONObject.quote(a.toString()) + ")";
+                    android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                    if (pm != null) { wl = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "mf:mail"); wl.acquire(45 * 60 * 1000L); }
+                    android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+                    if (wm != null) { wf = wm.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "mf:mail"); wf.acquire(); }
+                } catch (Exception ignored) { }
+                try {
+                    JSONArray a = Mail.fetch(MainActivity.this, days, new Mail.Progress() {
+                        public void step(int done, int total, int found) {
+                            final String p = "window.__mailP&&window.__mailP(" + done + "," + total + "," + found + ")";
+                            runOnUiThread(() -> { if (web != null) web.evaluateJavascript(p, null); });
+                        }
+                        public void batch(JSONArray part) {
+                            final String b = "window.__mailB&&window.__mailB(" + JSONObject.quote(part.toString()) + ")";
+                            runOnUiThread(() -> { if (web != null) web.evaluateJavascript(b, null); });
+                        }
+                    });
+                    js = "window.__mail&&window.__mail(true," + JSONObject.quote(a.toString()) + (Mail.stop ? ",1" : "") + ")";
                 } catch (Exception e) {
                     String m = String.valueOf(e.getMessage());
                     if (m.contains("AUTHENTICATIONFAILED") || m.toLowerCase().contains("invalid credentials")) m = "aanmelden geweigerd: controleer het adres en het app-wachtwoord";
+                    else if (Mail.isConn(e)) m = "de verbinding met je mailbox viel meerdere keren weg (zwak netwerk?). Wat al gevonden was, is bewaard; probeer straks opnieuw";
                     js = "window.__mail&&window.__mail(false," + JSONObject.quote(m) + ")";
                 }
+                try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception ignored) { }
+                try { if (wf != null && wf.isHeld()) wf.release(); } catch (Exception ignored) { }
                 final String f = js;
                 runOnUiThread(() -> { if (web != null) web.evaluateJavascript(f, null); });
             }).start();
         }
+
+        @JavascriptInterface
+        public void mailStop() { Mail.stop = true; }
 
         @JavascriptInterface
         public String mailTake() {
