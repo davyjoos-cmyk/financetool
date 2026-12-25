@@ -321,3 +321,11 @@ Gepland voor Mijn financiën:
 - [ ] Betaalmeldingen (Payconiq, Bancontact, Revolut) koppelen aan de Google Maps-tijdlijn
 - [ ] Prijzen van vaste abonnementen vergelijken met aanbiedingen
 - [ ] Bonnetjes en aankopen laten nakijken door een AI met een vraag in gewone taal
+
+## Ronde 25 december (2)
+- [ ] Echt uurloon: netto per gewerkt uur uit de uren op de loonbrieven
+- [ ] Jaaroverzicht van de kosten voor de dochter: school, kleding, hobby's, zakgeld
+- [ ] Rebalanceringsvoorstel: wat kopen om terug op de gewenste verdeling te komen
+- [ ] Effect van de dagelijkse € 2 aan bitcoin over 1, 5 en 10 jaar bij verschillende koersen
+- [ ] Jaarmap: alle documenten, fiches, attesten en aanslagbiljet per jaar, als zip te downloaden
+- [ ] Checklist bij veranderingen: nieuwe job, verhuis, nieuwe bank
