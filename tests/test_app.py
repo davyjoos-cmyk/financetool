@@ -1181,6 +1181,8 @@ with sync_playwright() as p:
         elif 'Maak voor elke groep' in txt: out = [{'i':0,'k':'testbakker'}]
         elif 'Beantwoord de vraag' in txt: out = 'Je gaf **€ 12** uit aan testbakker.'
         elif 'retourtermijn' in txt: out = [{'winkel':'Testshop','retourDagen':30,'garantieJaar':2,'voorwaarden':'ongebruikt'}]
+        elif 'persoonlijk archief' in txt: out = {'titel':'Testattest pensioensparen','afzender':'Testbank','datum':'2026-02-01','jaar':'2025','samenvatting':'Attest voor de aangifte.','bedragen':[{'label':'Gestort','bedrag':1050}],'fiscaal':[{'code':'1361','label':'Pensioensparen','bedrag':1050}],'actie':'Bijdrage betalen','vervaldag':'2099-01-31','te_betalen':25,'iban':'','ogm':''}
+        elif 'Bepaal wat het is' in txt: out = {'soort':'anders','samenvatting':'Attest pensioensparen'}
         elif 'loonbrie' in txt: out = {'loonbrieven':[{'werkgever':'Testwerkgever','periode_van':'2026-11-01','periode_tot':'2026-11-30','soort':'maandloon','totalen':{'bruto':3000,'netto':2100}}]}
         else: out = {'ok':True}
         r.fulfill(status=200, content_type='application/json', body=_jq.dumps({'content':[{'type':'text','text':out if isinstance(out,str) else _jq.dumps(out)}],'usage':{'input_tokens':10,'output_tokens':5}}))
@@ -1225,6 +1227,10 @@ with sync_playwright() as p:
     # loonbrief-detail past op een gsm-scherm, ook met lange tekst
     lbo = pq.evaluate("""(async()=>{const S=window.__mf.S;const b=S.lb[S.lb.length-1];if(!b)return 'geen';b.ct='Onbepaalde duur Fictieve datum in dienst 15/09/2023 Proefperiode niet van toepassing';b.L=[{o:'Eindejaarspremie met een heel lange omschrijving voor de test',a:2500,s:''},{o:'Totaal Brutoloon',a:2500,s:'totaal'}];window.__mf.mark('lb');location.hash='loon';await new Promise(r=>setTimeout(r,400));const row=document.querySelector('[data-lb="'+b.id+'"]');if(!row)return 'geen rij';row.click();await new Promise(r=>setTimeout(r,300));const d=document.getElementById('lbDet');const over=[...d.querySelectorAll('.bl span')].some(e=>e.getBoundingClientRect().right>d.getBoundingClientRect().right+1);const tb=d.querySelector('.scroll');return !over&&(!tb||tb.scrollWidth<=tb.clientWidth+1)||JSON.stringify({over,sw:tb&&tb.scrollWidth,cw:tb&&tb.clientWidth})})()""")
     check('loonbrief-detail loopt niet buiten het scherm', lbo is True, str(lbo))
+    ad = pq.evaluate("""async()=>{const M=window.__mf;const r=await M.x31One(['Attest pensioensparen 2025 van Testbank met een bedrag van 1050 euro gestort in het jaar.'],'attest.pdf');const o=(M.S.cfg.adocs||[]).find(x=>x.titel==='Testattest pensioensparen');return {ok:r.ok,fis:o&&o.fis[0].c,inv:!!(o&&o.inv),msg:r.msg}}""")
+    check('onbekend document: Claude leest het en de app bewaart het bij Documenten', ad['ok'] and ad['fis']=='1361' and ad['inv'], str(ad))
+    pq.evaluate("location.hash='archief'"); pq.wait_for_timeout(300)
+    check('kaartje Andere documenten', pq.evaluate("!!document.getElementById('x38A')&&/Testattest/.test(document.getElementById('x38A').textContent)"))
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
     pq.close()
     pz.close()
