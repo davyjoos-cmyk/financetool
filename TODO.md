@@ -348,3 +348,12 @@ Gepland voor Mijn financiën:
 - [ ] Meldingen groeperen per soort (te betalen, nakijken, info), met per soort aan of uit
 - [ ] Grafieken aantikken om de verrichtingen erachter te zien
 - [ ] Instellingen opsplitsen: Rekeningen, Importeren, Meldingen, Uitzicht, Gegevens en back-up, Koppelingen
+
+## Ronde 25 december (5): instellingen en controle
+- [ ] Instelling: dag waarop de maand begint, per rekening (bv. de dag van het loon)
+- [ ] Instelling: hoe streng dubbels gezocht worden (alleen exact of ook gelijkaardige naam)
+- [ ] Instelling: standaardrekening bij een import zonder rekeningnummer
+- [ ] Instelling: automatisch importeren zonder voorbeeld als alles herkend is, of altijd eerst tonen
+- [ ] Instelling: burgerlijke staat en kinderen ten laste voor de belastingschatting
+- [ ] Instelling: eindejaarspremie en vakantiegeld meetellen in het maandbudget of apart
+- [ ] Controle bij een mislukte import van een uittreksel: duidelijke foutmelding, en de header mag niet verdwijnen
