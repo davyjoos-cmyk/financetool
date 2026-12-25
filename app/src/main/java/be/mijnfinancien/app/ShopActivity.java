@@ -97,7 +97,7 @@ public class ShopActivity extends Activity {
         info.setTextColor(0xFFFFFFFF);
         info.setTextSize(14);
         info.setPadding(p * 2, 0, p * 2, p);
-        info.setText("Meld je aan, tik op Mijn tickets en open er een");
+        info.setText("Meld je aan en tik op Mijn tickets");
         go = new Button(this);
         go.setText("Ophalen");
         go.setAllCaps(false);
@@ -146,10 +146,17 @@ public class ShopActivity extends Activity {
                 got.put(o);
                 if (o.optInt("z") == 1) {
                     seen++;
-                    if (!busy) info.setText("Ticketgegevens gezien (" + seen + "). Open een ticket en tik dan op Ophalen");
+                    if (!busy) info.setText("Zie je je lijst met tickets? Tik dan op Ophalen");
                 }
             } else if ("p".equals(t)) {
                 info.setText("Ticket " + o.optInt("n") + " van " + o.optInt("m") + " ophalen…");
+            } else if ("s".equals(t)) {
+                info.setText(o.optString("v"));
+            } else if ("leeg".equals(t) && busy) {
+                busy = false;
+                h.removeCallbacks(stil);
+                go.setEnabled(true);
+                info.setText("Nog geen tickets te zien. Meld je aan en tik op Mijn tickets");
             } else if ("klaar".equals(t) && busy) {
                 finishOk();
             }

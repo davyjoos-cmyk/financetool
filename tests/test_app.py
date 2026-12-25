@@ -1267,6 +1267,26 @@ with sync_playwright() as p:
     r = pq2.evaluate("""async o=>{const S=window.__mf.S;S.tx.push({id:'dlb1',d:'2026-11-05',a:-9.5,n:'DELHAIZE AALST',c:'bood',src:'imp'});const n0=S.tx.length;const a=await window.__mf.x40Verwerk(o);const n1=S.tx.length;const b=await window.__mf.x40Verwerk(o);const t=S.tx.find(x=>x.id==='dlb1');return{a:a.r,b:b.r,vorm:a.vorm,d:n1-n0,e:S.tx.length-n1,it:t.it,rest:S.tx.slice(n0).map(x=>[x.d,x.a,x.n,(x.it||[]).length])}}""", env)
     check('delhaize: gekoppeld, nieuw en maaltijdcheques gesplitst', r['a']['link'] == 1 and r['a']['new'] == 2 and r['a']['check'] == 0 and r['d'] == 3 and sorted(x[1] for x in r['rest']) == [-8, -4, -3.3] and abs(sum(i['a'] for i in r['it']) - 9.5) < .01, str(r))
     check('delhaize: opnieuw inlezen geeft geen dubbels', r['b']['dup'] == 3 and r['e'] == 0, str(r['b']))
+    # lijst zoals op delhaize.be: maanden om open te klappen, rijen om op te klikken; de app doet dat zelf
+    PAG = """<main><h2>Mijn kastickets</h2><div id=l></div></main><script>
+const T=[['2026-11-17','T-100003',3.3],['2026-11-10','T-100002',12],['2026-11-03','T-100001',9.5]];const g=(o,v)=>fetch('/api/graphql',{method:'POST',body:JSON.stringify({operationName:o,variables:v})}).then(r=>r.json());let open={};
+function lijst(){l.innerHTML='';[['november 2026',T.slice(0,1)],['oktober 2026',T.slice(1)]].forEach(([m,R],i)=>{if(!(m in open))open[m]=i===0;const b=document.createElement('button');b.innerHTML='<h3>'+m+'</h3>';b.setAttribute('aria-expanded',open[m]);b.onclick=()=>{open[m]=!open[m];lijst()};l.append(b);if(open[m])R.forEach(([d,id,a])=>{const r=document.createElement('div');r.className='rij';r.innerHTML='<div><b>'+d.split('-').reverse().join('/')+'</b><span>Delhaize Arend</span><span>\u20ac'+a.toFixed(2).replace('.',',')+'</span></div><p>2 punt(en)</p>';r.onclick=()=>{window.kliks=(window.kliks||0)+1;history.pushState({},'','/detail');l.innerHTML='ticket';g('Receipt',{id:SLEUTEL(id)})};l.append(r)})})}
+addEventListener('popstate',lijst);g('Receipts',{}).then(lijst)</script>"""
+    for naam, sleutel, kliks in [('opvragen', 'x=>x', 1), ('klikken', "x=>'z'+x.slice(-1)", 3)]:
+        pl = b.new_page(); vraag = []
+        def dl2(r):
+            if '/api/graphql' in r.request.url:
+                q = json.loads(r.request.post_data)
+                if q['operationName'] == 'Receipts': return r.fulfill(json=LST)
+                vraag.append(q['variables']['id']); return r.fulfill(json=DET['T-10000' + q['variables']['id'][-1]])
+            return r.fulfill(body=PAG.replace('SLEUTEL', '(' + sleutel + ')'), content_type='text/html; charset=utf-8')
+        pl.route('https://www.delhaize.be/**', dl2)
+        pl.add_init_script(pq2.evaluate("window.__mf.x40Script('pc')"))
+        pl.goto('https://www.delhaize.be/tickets'); pl.wait_for_selector('.rij')
+        pl.evaluate("window.__mfVang.klaar()")
+        L2 = pq2.evaluate("async o=>(await window.__mf.x40Lees(o)).map(j=>[j.totaal,j.artikelen.length>0])", {'app': 'mf-tickets', 'R': pl.evaluate("window.__mfVang.L")})
+        check('delhaize: lijst zelf aflopen (' + naam + ')', sorted(L2) == [[3.3, True], [9.5, True], [12, True]] and pl.evaluate('window.kliks') == kliks and len(vraag) == 3, str(L2) + str(vraag) + str(pl.evaluate('window.kliks')))
+        pl.close()
     # andere vormen: HAR, centen, ticket als tekst, per afdeling, lijst zonder artikelen
     har = {'log': {'entries': [{'request': {'url': 'https://api.delhaize.be/x/tickets/9?k=1', 'cookies': [{'name': 'sessie', 'value': 'GEHEIM'}]}, 'response': {'content': {'mimeType': 'application/json', 'text': json.dumps({'ticketNumber': '900001', 'date': '03/11/2026', 'totalInCents': 450, 'departments': [{'name': 'Zuivel', 'products': [{'productName': 'Yoghurt', 'priceInCents': 250}]}, {'name': 'Bakkerij', 'products': [{'productName': 'Pistolet', 'priceInCents': 200}]}]})}}}]}}
     vorm = {'har': har,
