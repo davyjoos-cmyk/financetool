@@ -16,7 +16,7 @@ window.MF_APK = true;
     if (!/^image\/(jpeg|png|webp)/.test(file.type || '')) return file;
     var bmp = null;
     try { bmp = await createImageBitmap(file); } catch (e) { return file; }
-    var s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    var s = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
     if (s >= 1 && file.size < 1.5e6) return file;
     var c = document.createElement('canvas');
     c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
@@ -73,6 +73,32 @@ window.MF_APK = true;
     var c = (j.candidates || [])[0];
     return ((c && c.content && c.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
   }
+  /* ---- Claude API: goedkoopste model dat volstaat, caching, websearch, nieuwe pogingen, verbruik bijhouden ---- */
+  var PRICE = { 'claude-haiku-5-5': [0.10, 0.50, 0.125, 0.01], 'claude-sonnet-5-6': [2, 10, 2.5, 0.10], 'claude-sonnet-5-5': [2, 10, 2.5, 0.10], 'claude-opus-5-6': [4, 20, 5, 0.20], 'claude-opus-5-5': [4, 20, 5, 0.20] };
+  var FALLBACK = { 'claude-haiku-5-5': 'claude-sonnet-5-5', 'claude-sonnet-5-6': 'claude-sonnet-5-5', 'claude-opus-5-6': 'claude-opus-5-5' };
+  function pickModel(text, nImg, opts) {
+    var m = ''; try { m = localStorage.getItem('mf-model') || ''; } catch (e) {}
+    if (m && m !== 'auto') return m;
+    if (opts && opts.model) return opts.model;
+    /* foto's, opzoekwerk en lange documenten: Sonnet; korte vragen (namen, categorieën): Haiku */
+    if (nImg || (opts && opts.webSearch) || text.length > 12000) return 'claude-sonnet-5-6';
+    return 'claude-haiku-5-5';
+  }
+  function useAdd(model, u, searches) {
+    var mon = new Date().toISOString().slice(0, 7), o = {};
+    try { o = JSON.parse(localStorage.getItem('mf-ai-use') || '{}'); } catch (e) {}
+    if (o.m !== mon) o = { m: mon, n: 0, i: 0, o: 0, cw: 0, cr: 0, ws: 0, usd: 0 };
+    var p = PRICE[model] || PRICE['claude-sonnet-5-6'];
+    var i = u.input_tokens || 0, out = u.output_tokens || 0, cw = u.cache_creation_input_tokens || 0, cr = u.cache_read_input_tokens || 0;
+    o.n++; o.i += i; o.o += out; o.cw += cw; o.cr += cr; o.ws += searches || 0;
+    o.usd += (i * p[0] + out * p[1] + cw * p[2] + cr * p[3]) / 1e6 + (searches || 0) * 0.01;
+    try { localStorage.setItem('mf-ai-use', JSON.stringify(o)); } catch (e) {}
+  }
+  window.MF_AIUSE = function () { try { return JSON.parse(localStorage.getItem('mf-ai-use') || 'null'); } catch (e) { return null; } };
+  var SYS = 'Je helpt de Belgische budgetapp "Mijn financiën". Bedragen zijn in euro, datums als JJJJ-MM-DD, teksten in het Nederlands (Vlaams). ' +
+    'Vraagt men JSON, antwoord dan met alleen geldige JSON, zonder uitleg of codeblok. Verzin geen gegevens: laat een veld leeg als je het niet zeker weet. ' +
+    'Privépersonen zoek je nooit op.';
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function call(input, opts) {
     opts = opts || {};
     if (prov() === 'gemini') return callGemini(input, opts);
@@ -84,28 +110,53 @@ window.MF_APK = true;
       var b = await shrink(imgs[i]);
       content.push({ type: 'image', source: { type: 'base64', media_type: b.type || 'image/jpeg', data: await toB64(b) } });
     }
-    content.push({ type: 'text', text: typeof input === 'string' ? input : input.map(function (m) { return m.content; }).join('\n\n') });
-    var r;
-    try {
-      r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: localStorage.getItem('mf-model') || 'claude-sonnet-5-5', max_tokens: 4000, messages: [{ role: 'user', content: content }] })
-      });
-    } catch (e) { throw { code: 'upstream_error', message: 'Geen verbinding' }; }
+    var text = typeof input === 'string' ? input : input.map(function (m) { return m.content; }).join('\n\n');
+    content.push({ type: 'text', text: text });
+    /* vaste context (categorieën) in een gecachet systeemblok: goedkoper bij elke volgende vraag */
+    var ctx = ''; try { ctx = window.MF_CTX ? String(window.MF_CTX() || '') : ''; } catch (e) {}
+    var system = [{ type: 'text', text: SYS }];
+    if (ctx) system.push({ type: 'text', text: ctx, cache_control: { type: 'ephemeral' } });
+    var model = pickModel(text, imgs.length, opts);
+    var body = { model: model, max_tokens: opts.maxTokens || (imgs.length ? 6000 : 4000), temperature: 0, system: system, messages: [{ role: 'user', content: content }], cache_control: { type: 'ephemeral' } };
+    if (opts.webSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }];
+    var r = null, tries = 0;
+    while (true) {
+      try {
+        r = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+          body: JSON.stringify(body)
+        });
+      } catch (e) { if (tries++ < 2) { await sleep(1500 * tries); continue; } throw { code: 'upstream_error', message: 'Geen verbinding' }; }
+      if (r.status === 404 && FALLBACK[body.model]) { body.model = FALLBACK[body.model]; continue; }
+      if (r.status === 400 && body.temperature != null) { var t400 = await r.clone().text(); if (/temperature/i.test(t400)) { delete body.temperature; continue; } }
+      if ((r.status === 429 || r.status === 529 || r.status >= 500) && tries++ < 3) {
+        var ra = +(r.headers.get('retry-after') || 0);
+        await sleep(Math.min(20000, ra ? ra * 1000 : 2000 * tries * tries));
+        continue;
+      }
+      break;
+    }
     if (r.status === 401 || r.status === 403) throw { code: 'not_granted', message: 'Ongeldige API-sleutel' };
     if (r.status === 429) throw { code: 'rate_limited', message: 'Te veel aanvragen' };
     if (!r.ok) throw { code: 'upstream_error', message: 'Fout ' + r.status };
     var j = await r.json();
-    return (j.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('');
+    var n = 0; (j.content || []).forEach(function (c) { if (c.type === 'server_tool_use') n++; });
+    if (j.usage) useAdd(body.model, j.usage, (j.usage.server_tool_use && j.usage.server_tool_use.web_search_requests) || n);
+    var texts = (j.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; });
+    /* met websearch staat het eigenlijke antwoord in het laatste tekstblok */
+    return opts.webSearch && texts.length ? texts[texts.length - 1] : texts.join('');
   }
   function makeSample() {
     var f = async function (input, opts) { return { text: await call(input, opts), truncated: false }; };
     f.json = async function (input, opts) {
-      var t = await call(input, opts);
-      var m = t.match(/[\[{][\s\S]*[\]}]/);
-      if (!m) throw { code: 'invalid_json', text: t };
-      try { return JSON.parse(m[0]); } catch (e) { throw { code: 'invalid_json', text: t }; }
+      opts = opts || {};
+      var parse = function (t) { var m = String(t).replace(/```(?:json)?/gi, '').match(/[\[{][\s\S]*[\]}]/); if (!m) return undefined; try { return JSON.parse(m[0]); } catch (e) { return undefined; } };
+      var t = await call(input, opts), v = parse(t);
+      if (v !== undefined) return v;
+      /* één nieuwe poging met een sterker model als het antwoord geen geldige JSON was */
+      if (prov() === 'claude') { var o2 = {}; for (var k2 in opts) o2[k2] = opts[k2]; o2.model = 'claude-sonnet-5-6'; t = await call(input + '\n\nAntwoord met alleen geldige JSON.', o2); v = parse(t); if (v !== undefined) return v; }
+      throw { code: 'invalid_json', text: t };
     };
     f.limits = async function () {
       return prov() ? { maxPromptBytes: 262144, images: { maxCount: 5, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } } : { maxPromptBytes: 262144 };
