@@ -16,6 +16,7 @@ import android.os.PowerManager;
 /** Houdt de app actief terwijl kassatickets opgehaald en gelezen worden, met een melding met de voortgang. */
 public class TicketService extends Service {
     static volatile boolean running = false;
+    static volatile String title = "Kassatickets van Delhaize";
     private static final String CHANNEL = "tickets";
     private static final int ID = 4100;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -57,7 +58,7 @@ public class TicketService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0, getPackageManager().getLaunchIntentForPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Kassatickets van Delhaize")
+                .setContentTitle(title)
                 .setContentText(t == null ? "Bezig…" : t)
                 .setContentIntent(open)
                 .setOngoing(true)
@@ -80,7 +81,7 @@ public class TicketService extends Service {
     public int onStartCommand(Intent in, int flags, int startId) {
         String t = in == null ? null : in.getStringExtra("t");
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Kassatickets ophalen", NotificationManager.IMPORTANCE_LOW));
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Tickets en documenten ophalen", NotificationManager.IMPORTANCE_LOW));
         starting = false;
         try {
             startForeground(ID, note(t), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);

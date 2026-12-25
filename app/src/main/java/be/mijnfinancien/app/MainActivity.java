@@ -997,6 +997,17 @@ public class MainActivity extends Activity {
         public void shopOpen(String script) {
             runOnUiThread(() -> {
                 ShopActivity.script = script;
+                ShopActivity.site = "delhaize";
+                startActivityForResult(new Intent(MainActivity.this, ShopActivity.class), REQ_SHOP);
+            });
+        }
+
+        @JavascriptInterface
+        public void shopOpenSite(String site, String script) {
+            if (!"doccle".equals(site)) return;
+            runOnUiThread(() -> {
+                ShopActivity.script = script;
+                ShopActivity.site = site;
                 startActivityForResult(new Intent(MainActivity.this, ShopActivity.class), REQ_SHOP);
             });
         }
@@ -1019,6 +1030,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 android.webkit.CookieManager.getInstance().removeAllCookies(null);
                 android.webkit.WebStorage.getInstance().deleteOrigin("https://www.delhaize.be");
+                android.webkit.WebStorage.getInstance().deleteOrigin("https://secure.doccle.be");
             });
         }
 

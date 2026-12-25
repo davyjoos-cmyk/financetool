@@ -40,8 +40,12 @@ import java.util.Set;
  */
 public class ShopActivity extends Activity {
     static volatile String script = "";
-    private static final String START = "https://www.delhaize.be/nl";
-    private static final Set<String> ORIGINS = new HashSet<>(Arrays.asList("https://delhaize.be", "https://*.delhaize.be"));
+    static volatile String site = "delhaize";
+    /* vaste lijst: het script draait alleen op deze sites */
+    private final boolean docs = "doccle".equals(site);
+    private final String domain = docs ? "doccle.be" : "delhaize.be";
+    private final String start = docs ? "https://secure.doccle.be" : "https://www.delhaize.be/nl";
+    private final Set<String> origins = new HashSet<>(Arrays.asList("https://" + domain, "https://*." + domain));
     private static final int MAX = 24_000_000;
 
     private final JSONArray got = new JSONArray();
@@ -112,7 +116,7 @@ public class ShopActivity extends Activity {
         info.setTextColor(0xFFFFFFFF);
         info.setTextSize(14);
         info.setPadding(p * 2, 0, p * 2, p);
-        info.setText("Meld je aan en tik op Mijn tickets");
+        info.setText(docs ? "Meld je aan en open een document" : "Meld je aan en tik op Mijn tickets");
         go = new Button(this);
         go.setText("Ophalen");
         go.setAllCaps(false);
@@ -125,7 +129,7 @@ public class ShopActivity extends Activity {
         mine.setOnClickListener(v -> w.evaluateJavascript("(function(){return window.__mfVang?window.__mfVang.naar():0})()", r -> {
             if (!"1".equals(r)) Toast.makeText(this, "Ga eerst naar de startpagina of open je account op de website", Toast.LENGTH_LONG).show();
         }));
-        bar.addView(mine);
+        if (!docs) bar.addView(mine);
         bar.addView(go);
         root.addView(bar);
         root.addView(info);
@@ -134,7 +138,7 @@ public class ShopActivity extends Activity {
         w = new WebView(this) {
             @Override
             protected void onWindowVisibilityChanged(int visibility) {
-                super.onWindowVisibilityChanged(busy ? android.view.View.VISIBLE : visibility);
+                super.onWindowVisibilityChanged(busy || docs ? android.view.View.VISIBLE : visibility);
             }
         };
         WebSettings s = w.getSettings();
@@ -145,7 +149,9 @@ public class ShopActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
-                return !"https".equals(req.getUrl().getScheme());
+                if ("https".equals(req.getUrl().getScheme())) return false;
+                if (docs && req.hasGesture()) itsme(req.getUrl());
+                return true;
             }
 
             @Override
@@ -161,11 +167,12 @@ public class ShopActivity extends Activity {
                 return true;
             }
         });
-        WebViewCompat.addWebMessageListener(w, "mfVang", ORIGINS, (view, msg, origin, main, reply) -> message(msg.getData(), origin));
-        WebViewCompat.addDocumentStartJavaScript(w, script, ORIGINS);
+        WebViewCompat.addWebMessageListener(w, "mfVang", origins, (view, msg, origin, main, reply) -> message(msg.getData(), origin));
+        WebViewCompat.addDocumentStartJavaScript(w, script, origins);
         root.addView(w, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
-        w.loadUrl(START);
+        if (docs) w.setDownloadListener((url, ua, cd, mime, len) -> download(url, ua, cd));
+        w.loadUrl(start);
     }
 
     private void message(String data, Uri origin) {
@@ -186,10 +193,10 @@ public class ShopActivity extends Activity {
                 if (m != null && m.optInt("r") == 1) have.add(m.optString("d") + "|" + String.format(java.util.Locale.ROOT, "%.2f", m.optDouble("t")));
                 if (o.optInt("z") == 1) {
                     seen++;
-                    if (!busy) info.setText("Zie je je lijst met tickets? Tik dan op Ophalen");
+                    if (!busy) info.setText(docs ? (seen == 1 ? "1 document klaar. Tik op Ophalen" : seen + " documenten klaar. Tik op Ophalen") : "Zie je je lijst met tickets? Tik dan op Ophalen");
                 }
             } else if ("p".equals(t)) {
-                String s = "Ticket " + o.optInt("n") + " van " + o.optInt("m") + " ophalen…";
+                String s = (docs ? "Document " : "Ticket ") + o.optInt("n") + " van " + o.optInt("m") + " ophalen…";
                 info.setText(s);
                 if (busy) TicketService.show(this, s);
             } else if ("s".equals(t)) {
@@ -206,11 +213,77 @@ public class ShopActivity extends Activity {
                 busy = false;
                 h.removeCallbacks(stil);
                 go.setEnabled(true);
-                info.setText("Nog geen tickets te zien. Meld je aan en tik op Mijn tickets");
+                info.setText(docs ? "Nog geen document gezien. Open er eerst een" : "Nog geen tickets te zien. Meld je aan en tik op Mijn tickets");
             } else if ("klaar".equals(t) && busy) {
                 finishOk();
             }
         } catch (Exception ignored) { }
+    }
+
+    /** Aanmelden met itsme: alleen de itsme-app zelf openen, geen andere apps. */
+    private void itsme(Uri u) {
+        try {
+            android.content.Intent i = "intent".equals(u.getScheme())
+                    ? android.content.Intent.parseUri(u.toString(), android.content.Intent.URI_INTENT_SCHEME)
+                    : new android.content.Intent(android.content.Intent.ACTION_VIEW, u);
+            i.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+            i.setComponent(null);
+            i.setSelector(null);
+            i.setPackage("be.bmid.itsme");
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Open de itsme-app zelf om te bevestigen", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean own(java.net.URL u) {
+        String host = u.getHost().toLowerCase(java.util.Locale.ROOT);
+        return "https".equals(u.getProtocol()) && (host.equals(domain) || host.endsWith("." + domain));
+    }
+
+    /** Downloads die de website als bestand aanbiedt: zelf ophalen, alleen van deze site en alleen pdf's. */
+    private void download(String url, String ua, String cd) {
+        if (!url.startsWith("https:")) return;
+        w.evaluateJavascript("window.__mfVang&&window.__mfVang.url(" + JSONObject.quote(url) + ")", r -> {
+            JSONObject m0 = new JSONObject();
+            try { if (r != null && r.startsWith("{")) m0 = new JSONObject(r); } catch (Exception ignored) { }
+            final JSONObject m = m0;
+            new Thread(() -> {
+                String b64 = null;
+                try {
+                    java.net.URL u = new java.net.URL(url);
+                    for (int hop = 0; hop < 5 && b64 == null; hop++) {
+                        if (!own(u)) break;
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+                        c.setInstanceFollowRedirects(false);
+                        c.setConnectTimeout(20000);
+                        c.setReadTimeout(30000);
+                        c.setRequestProperty("User-Agent", ua);
+                        String ck = android.webkit.CookieManager.getInstance().getCookie(u.toString());
+                        if (ck != null) c.setRequestProperty("Cookie", ck);
+                        int code = c.getResponseCode();
+                        if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) { u = new java.net.URL(u, c.getHeaderField("Location")); c.disconnect(); continue; }
+                        if (code != 200) break;
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                        try (InputStream in = c.getInputStream()) {
+                            byte[] b = new byte[65536];
+                            int n;
+                            while ((n = in.read(b)) > 0 && bo.size() < 12_000_000) bo.write(b, 0, n);
+                        }
+                        byte[] d = bo.toByteArray();
+                        if (d.length < 200 || d[0] != '%' || d[1] != 'P' || d[2] != 'D' || d[3] != 'F') break;
+                        b64 = android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP);
+                    }
+                    if (b64 != null) {
+                        if (m.optString("n").isEmpty()) m.put("n", android.webkit.URLUtil.guessFileName(url, cd, "application/pdf"));
+                        JSONObject o = new JSONObject().put("t", "pdf").put("z", 1).put("b", b64).put("m", m);
+                        runOnUiThread(() -> message(o.toString(), null));
+                        return;
+                    }
+                } catch (Exception ignored) { }
+                runOnUiThread(() -> { if (!isFinishing()) Toast.makeText(this, "Dit bestand kon niet overgenomen worden", Toast.LENGTH_LONG).show(); });
+            }).start();
+        });
     }
 
     private void wait20() { h.removeCallbacks(stil); h.postDelayed(stil, 60000); }
@@ -227,9 +300,10 @@ public class ShopActivity extends Activity {
         busy = true;
         go.setEnabled(false);
         empty = 0;
-        info.setText("Tickets ophalen…");
+        info.setText(docs ? "Documenten ophalen…" : "Tickets ophalen…");
+        TicketService.title = docs ? "Documenten van Doccle" : "Kassatickets van Delhaize";
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        TicketService.show(this, "Tickets ophalen…");
+        TicketService.show(this, docs ? "Documenten ophalen…" : "Tickets ophalen…");
         wait20();
         w.evaluateJavascript("(function(){if(!window.__mfVang)return 0;window.__mfVang.klaar();return 1})()", r -> { if (!"1".equals(r)) finishOk(); });
     }
@@ -249,7 +323,7 @@ public class ShopActivity extends Activity {
         File f = file(this), tmp = new File(f.getPath() + ".tmp");
         try (FileOutputStream os = new FileOutputStream(tmp)) {
             /* stuk voor stuk wegschrijven: met afbeeldingen erbij kan dit groot zijn */
-            os.write(("{\"app\":\"mf-tickets\",\"v\":1,\"vol\":" + vol + ",\"R\":[").getBytes(StandardCharsets.UTF_8));
+            os.write(("{\"app\":\"mf-tickets\",\"site\":\"" + (docs ? "doccle" : "delhaize") + "\",\"v\":1,\"vol\":" + vol + ",\"R\":[").getBytes(StandardCharsets.UTF_8));
             for (int i = 0; i < got.length(); i++) {
                 if (i > 0) os.write(',');
                 os.write(got.getJSONObject(i).toString().getBytes(StandardCharsets.UTF_8));
@@ -267,7 +341,7 @@ public class ShopActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
-        if (busy && !ok && !isFinishing() && have.size() > 0) save();
+        if (busy && !ok && !isFinishing() && (have.size() > 0 || (docs && seen > 0))) save();
     }
 
     @Override

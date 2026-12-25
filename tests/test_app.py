@@ -1323,6 +1323,29 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     # onderbroken import: de app start opnieuw en gaat verder waar ze gebleven was
     r = pq2.evaluate("""async o=>{const M=window.__mf,S=M.S;S.tx=S.tx.filter(t=>!(t.d==='2026-11-30'&&t.a===-11.5));S.cfg.bonH=S.cfg.bonH.filter(h=>h!=='tk:2026-11-30|11.50');const log=[];let f=JSON.stringify(o);window.Android={shopTake:()=>f,shopDone:()=>{f='';log.push('klaar')},shopBusy:t=>log.push(t)};const n0=S.tx.length;const p=window.__shop();await window.__shop();await p;await window.__shop();delete window.Android;return{log,n:S.tx.length-n0}}""", {'app': 'mf-tickets', 'R': im3})
     check('delhaize: onderbroken import gaat verder', r['n'] == 1 and r['log'].count('klaar') == 1, str(r))
+    # doccle: nagebootste site met een lijst en pdf's; één document openen, de rest vanzelf
+    PDFS = {'doc-00001': 'factuur-test.pdf', 'doc-00002': 'online-factuur-test.pdf', 'doc-00003': 'geheim'}
+    pc_ = b.new_page(); gevr = []
+    def dcl(r):
+        u = r.request.url
+        if u.endswith('/api/documents'): return r.fulfill(json={'items': [{'documentId': k, 'title': 'Factuur ' + k[-1], 'sender': {'name': 'Testbedrijf'}} for k in PDFS]})
+        if '/api/documents/' in u:
+            gevr.append((r.request.method, u.split('/')[-2])); f = PDFS[u.split('/')[-2]]
+            if f == 'geheim': return r.fulfill(status=403, json={'error': 'itsme'})
+            return r.fulfill(body=open(os.path.join(FX, f), 'rb').read(), content_type='application/pdf')
+        return r.fulfill(body='<html><body>doccle</body></html>', content_type='text/html')
+    pc_.route('https://*.doccle.be/**', dcl)
+    sc = pq2.evaluate("window.__mf.x41Script()")
+    pc_.add_init_script("window.__L=[];window.mfVang={postMessage:s=>window.__L.push(JSON.parse(s))}"); pc_.add_init_script(sc)
+    pc_.goto('https://id.doccle.be/app/login'); check('doccle: niet op de aanmeldpagina', pc_.evaluate('!window.__mfVang'))
+    pc_.goto('https://secure.doccle.be/'); pc_.evaluate("window.__mfVang.klaar()"); check('doccle: eerst een document openen', pc_.evaluate("window.__L.some(x=>x.t==='leeg')"))
+    pc_.evaluate("(async()=>{await fetch('/api/documents');await new Promise(r=>setTimeout(r,200));const b=await (await fetch('/api/documents/doc-00001/content')).blob();URL.createObjectURL(b);await new Promise(r=>setTimeout(r,200));await window.__mfVang.klaar()})()")
+    LL = [x for x in pc_.evaluate('window.__L') if x['t'] in ('pdf', 'r', 'k')]; pp = [x for x in LL if x['t'] == 'pdf']
+    check('doccle: andere documenten opgehaald, beveiligd overgeslagen', [x['m'].get('id') for x in pp] == ['doc-00001', 'doc-00002'] and pp[1]['m']['n'] == 'Testbedrijf - Factuur 2' and gevr == [('GET', 'doc-00001'), ('GET', 'doc-00002'), ('GET', 'doc-00003')], str(gevr) + str([x['m'] for x in pp]))
+    r = pq2.evaluate("""async o=>{const M=window.__mf,S=M.S;const i0=(S.pl||[]).length;const a=await M.x41Verwerk(o);await new Promise(r=>setTimeout(r,300));const b=await M.x41Verwerk(o);return{a:[a.n,a.dup,a.msg,a.uit],b:[b.n,b.dup],ids:S.cfg.docIds,f:(S.cfg.files||[]).slice(-3).map(f=>[f.name,f.kind]),pl:(S.pl||[]).length-i0,h:location.hash}}""", {'app': 'mf-tickets', 'site': 'doccle', 'R': LL})
+    check('doccle: ingelezen en niet dubbel', r['a'][:2] == [2, 0] and r['b'] == [0, 2] and r['ids'] == ['doc-00001', 'doc-00002'] and r['h'] == '#archief', str(r))
+    print('   doccle:', str(r)[:500])
+    pc_.close()
     # andere vormen: HAR, centen, ticket als tekst, per afdeling, lijst zonder artikelen
     har = {'log': {'entries': [{'request': {'url': 'https://api.delhaize.be/x/tickets/9?k=1', 'cookies': [{'name': 'sessie', 'value': 'GEHEIM'}]}, 'response': {'content': {'mimeType': 'application/json', 'text': json.dumps({'ticketNumber': '900001', 'date': '03/11/2026', 'totalInCents': 450, 'departments': [{'name': 'Zuivel', 'products': [{'productName': 'Yoghurt', 'priceInCents': 250}]}, {'name': 'Bakkerij', 'products': [{'productName': 'Pistolet', 'priceInCents': 200}]}]})}}}]}}
     vorm = {'har': har,
