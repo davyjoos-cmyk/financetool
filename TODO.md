@@ -357,3 +357,8 @@ Gepland voor Mijn financiën:
 - [x] Instelling: burgerlijke staat en kinderen ten laste voor de belastingschatting
 - [x] Instelling: eindejaarspremie en vakantiegeld meetellen in het maandbudget of apart
 - [x] Controle bij een mislukte import van een uittreksel: duidelijke foutmelding, en de header mag niet verdwijnen
+
+## Ronde 25 december (6): efficiënter
+- [ ] Uittreksels automatisch laten binnenkomen via de gevolgde map, met altijd een strenge controle op dubbels (vingerafdruk van het bestand, uittrekselnummer, verrichtingsnummer); dezelfde controle voor kassabonnen (zelfde bon twee keer, of bon die al aan een betaling hangt)
+- [ ] Opschonen in één keer: alle onbekende tegenpartijen achter elkaar, met de naam uit tijdlijn of agenda al ingevuld
+- [ ] Sneller opstarten: zware kaartjes pas berekenen als dat scherm geopend wordt
