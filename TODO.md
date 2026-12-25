@@ -329,3 +329,13 @@ Gepland voor Mijn financiën:
 - [ ] Effect van de dagelijkse € 2 aan bitcoin over 1, 5 en 10 jaar bij verschillende koersen
 - [ ] Jaarmap: alle documenten, fiches, attesten en aanslagbiljet per jaar, als zip te downloaden
 - [ ] Checklist bij veranderingen: nieuwe job, verhuis, nieuwe bank
+
+## Ronde 25 december (3): extern opzoeken
+- [ ] Fiscale cijfers per jaar ophalen (belastingschijven, belastingvrije som, maxima pensioensparen)
+- [ ] Tarief gemeentebelasting van de eigen gemeente ophalen in plaats van standaard 7%
+- [ ] Verwachte loonindexering in het paritair comité (111) tonen
+- [ ] Beste spaarrente opzoeken, met melding als de eigen spaarrekening ver onder het gemiddelde zit
+- [ ] Per ETF lopende kosten, samenstelling en beurstaks opzoeken via de ISIN
+- [ ] Belgische feestdagen en bankholidays om te voorspellen wanneer loon of overschrijvingen binnenkomen
+- [ ] Melding bij aangekondigde prijsstijgingen van provider of energieleverancier
+- [ ] Prijzen van artikelen op bonnetjes vergelijken tussen supermarkten
