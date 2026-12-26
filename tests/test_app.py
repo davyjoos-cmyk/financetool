@@ -1672,6 +1672,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.tx.push({id:'psx001',d:'2026-02-01',a:5,n:'Inleg',c:'',ac:'psA2'});M.mark('acc','tx');M.renderAll();const n0=M.psSug().length;const b=document.querySelector('[data-pssam]');b&&b.click();
       return {n0,b:!!b,left:S.acc.filter(a=>/^psA/.test(a.id)).length,z:!!S.acc.find(a=>a.id==='psZ1'),tx:S.tx.find(t=>t.id==='psx001')?.ac,s:S.acc.find(a=>a.id==='psT1').s,after:M.psSug().length}})()""")
     check('pockets samenvoegen', r['n0']==1 and r['left']==0 and r['z'] and r['tx']=='psT1' and r['s']==5 and r['after']==0, str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;const d=new Date(Date.now()-20*864e5).toISOString().slice(0,10);S.tx.push({id:'wtx0001',d,a:-150,n:'TESTOPTIEK',on:'TESTOPTIEK',c:'',x:{'Winkel (bonnetje)':'Testoptiek'},it:[{n:'Montuur',a:100,q:1},{n:'Glazen',a:50,q:2}]});M.mark('tx');M.renderAll();location.hash='bonnetjes';return 1})()""")
+    pk.wait_for_timeout(600)
+    r = pk.evaluate("""(()=>{const x=document.querySelector('#x44W [data-dtopen="wtx0001"]');return {x:!!x,t:x&&x.textContent}})()""")
+    check('winkelkaart: tickets per winkel aanklikbaar', r['x'] and '3 artikelen' in r['t'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
