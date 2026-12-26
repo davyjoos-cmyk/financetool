@@ -1558,6 +1558,15 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     av = pk.evaluate("(document.getElementById('afQ')||{}).innerText||''")
     pk.evaluate("document.querySelector('[data-afun=\"es1\"]').click()"); pk.wait_for_timeout(300)
     check('aanvulling nakijken en ongedaan maken', 'Aanvullingen nakijken' in av and pk.evaluate("window.__mf.S.tx.find(x=>x.id==='es1').it.length") == 1, av[:200])
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.cfg.mord=[{k:'vrt|x',shop:'VRT NWS - Middag',nr:'',d:'2026-12-19',a:0,st:'besteld'}];M.owClean();const a=S.cfg.mord.length;
+      M.owIngest([{id:'nw1',from:'HLN.be Regio <nieuws@hln.be>',subj:'Bevestig je voorkeuren',date:'2026-12-24',text:'Nieuws uit je regio. Pakket aan nieuws onderweg. Uitschrijven'},{id:'or1',from:'Testwinkel <shop@testwinkel.be>',subj:'Je bestelling is verzonden',date:'2026-12-23',text:'Je bestelling 12345678 is verzonden. Volg je pakket.'}]);
+      return {a,L:S.cfg.mord.map(o=>o.shop+'|'+(o.subj||''))}})()""")
+    check('onderweg: nieuwsbrieven eruit, details bewaard', r['a'] == 0 and len(r['L']) == 1 and r['L'][0].endswith('|Je bestelling is verzonden') and 'HLN' not in str(r['L']), str(r))
+    pk.evaluate("location.hash='overzicht';window.__mf.renderAll()"); pk.wait_for_timeout(500)
+    pk.evaluate("document.querySelector('[data-owk]').click()"); pk.wait_for_timeout(300)
+    det = pk.evaluate("document.getElementById('v-overzicht').innerText")
+    pk.evaluate("document.querySelector('[data-owno]').click()"); pk.wait_for_timeout(300)
+    check('onderweg: details zien en wissen', 'Je bestelling 12345678' in det and pk.evaluate("window.__mf.S.cfg.mord.length") == 0 and pk.evaluate("window.__mf.S.cfg.mordNo.length") == 1, det[-400:])
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
