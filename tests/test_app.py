@@ -1680,6 +1680,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('na opnieuw beginnen mag hetzelfde uittreksel weer', r['before'] and not r['after'] and r['n']==0, str(r))
     r = pk.evaluate("""(()=>{location.hash='budget';const a=window.__back();const h=location.hash;const b=window.__back();const c=window.__back();return [a,h,b,c]})()""")
     check('terugknop: eerst naar overzicht, dan twee keer om te sluiten', r==['ok','#overzicht','ok',''], str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'inA1',n:'Testbank zicht',t:'Zichtrekening',s:0,nr:'BE68 5390 0754 7034'});S.imp.push({id:'inI1',ac:'inA1',f:'BE68539007547034-EX-2026-12.pdf',fb:1,n:2,at:'2026-12-01'});M.mark('acc','imp');
+      return {ib:M.inIban('BE68539007547034-EX-2026-12.pdf'),no:M.inIban('uittreksel.pdf'),fix:M.inFix(),fb:!!S.imp.find(i=>i.id==='inI1').fb}})()""")
+    check('rekeningnummer uit de bestandsnaam', r['ib']=='BE68539007547034' and r['no']=='' and r['fix']==1 and not r['fb'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

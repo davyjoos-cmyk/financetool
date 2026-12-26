@@ -1,6 +1,6 @@
 /* ---------- opnieuw importeren: back-up, alleen geïmporteerde verrichtingen weg, keuzes onthouden; per bestand de rekening bevestigen ---------- */
 /* 1. stond het rekeningnummer niet in het bestand en koos je zelf niets, dan nam de app de laatst gebruikte rekening: dat onthouden om het te laten nakijken */
-{const g=$('impGo');if(g){const _g=g.onclick;g.onclick=function(){let fb=false;try{const mf=typeof mfRes!=='undefined'&&Array.isArray(mfRes)&&$('mfBox')?mfRes:null;fb=mf?false:!(typeof csv!=='undefined'&&csv&&csv.acc!=null)&&!(typeof impMeta!=='undefined'&&impMeta&&impMeta.ib)&&!$('mAcc').dataset.touched}catch(e){}const n0=(S.imp||[]).length;const r=_g.apply(this,arguments);try{if(fb)(S.imp||[]).slice(n0).forEach(im=>{im.fb=1});if(fb&&(S.imp||[]).length>n0)mark('imp')}catch(e){}return r}}}
+{const g=$('impGo');if(g){const _g=g.onclick;g.onclick=function(){let fb=false;try{const mf=typeof mfRes!=='undefined'&&Array.isArray(mfRes)&&$('mfBox')?mfRes:null;fb=mf?false:!(typeof csv!=='undefined'&&csv&&csv.acc!=null)&&!(typeof impMeta!=='undefined'&&impMeta&&impMeta.ib)&&!$('mAcc').dataset.touched&&!$('mAcc').dataset.nameIb}catch(e){}const n0=(S.imp||[]).length;const r=_g.apply(this,arguments);try{if(fb)(S.imp||[]).slice(n0).forEach(im=>{im.fb=1});if(fb&&(S.imp||[]).length>n0)mark('imp')}catch(e){}return r}}}
 /* 2. opnieuw importeren */
 const hiImp=t=>t.src==='imp'||t.src==='notif'||!!t.bt;
 const hiKey=t=>t.d+'|'+Math.abs(+t.a).toFixed(2)+'|'+normN(t.on||t.n||'').slice(0,18);
