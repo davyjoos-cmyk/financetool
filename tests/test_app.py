@@ -1409,6 +1409,15 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('spullen: overzicht per winkel', 'Action' in r['wt'] and 'Verlichting' in r['wt'], r['wt'])
     if os.environ.get('SHOT'):
         pq2.locator('#x44V').screenshot(path=os.environ['SHOT']); pq2.click('#x44Go'); pq2.wait_for_timeout(900); pq2.screenshot(path=os.environ['SHOT'].replace('.png','b.png'))
+    # tickets na te kijken: afbeelding erbij, opnieuw lezen en zelf verbeteren
+    r = pq2.evaluate("""async im=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));const m=im[0].m,RL='Nog na te kijken (niet goed gelezen)';
+     S.cfg.bonH=['tk:'+m.d+'|'+m.t.toFixed(2),'tk:2026-10-01|10.00'];S.tx=[{id:'k1',d:m.d,a:-m.t,n:'Delhaize Aalst Arend',c:'bood',it:[{n:'Iets',a:3},{n:RL,a:4.09}]},{id:'k2',d:'2026-10-02',a:-10,n:'Delhaize',c:'bood',it:[{n:'Melk',a:4},{n:'Kaas',a:5,q:2},{n:RL,a:1}]}];M.renderAll();M.mark('tx');
+     const bek=M.x40Bekend();const u=await M.x40Verwerk({app:'mf-tickets',R:[im[0]]});const k1=S.tx.find(t=>t.id==='k1');const na=k1.it.map(i=>i.a);
+     location.hash='overzicht';await w(200);location.hash='bonnetjes';await w(500);const B=()=>document.getElementById('x45B');const n0=B().querySelectorAll('[data-x45=open]').length;B().querySelector('[data-x45=open]').click();const st0=document.getElementById('x45S').innerText;
+     B().querySelector('[data-x45=plus]').click();const I=[...B().querySelectorAll('[data-x45n]')].pop();I.value='Brood';I.dispatchEvent(new Event('input',{bubbles:true}));const st1=document.getElementById('x45S').innerText;const br=document.documentElement.scrollWidth<=innerWidth;if(window.__shot)await window.__shot();B().querySelector('[data-x45=ok]').click();await w(200);
+     return{bek,her:u.r.her,dup:u.r.dup,na,n0,st0,st1,br,k2:S.tx.find(t=>t.id==='k2').it,over:M.x45Lijst().length,leeg:B().innerText.trim(),n:S.tx.length}}""", im3)
+    check('nakijken: opnieuw gelezen als de afbeelding binnenkomt', r['her'] == 1 and r['dup'] == 0 and abs(sum(r['na']) - 7.09) < .01 and len(r['na']) == 2 and r['bek'] == [] and r['n'] == 2, str(r))
+    check('nakijken: artikel toevoegen en som controleren', r['n0'] == 1 and 'ontbreekt' in r['st0'] and 'klopt' in r['st1'] and [(i['n'], i['a']) for i in r['k2']] == [('Melk', 4), ('Kaas', 5), ('Brood', 1)] and r['k2'][1].get('q') == 2 and r['over'] == 0 and r['leeg'] == '' and r['br'], str(r))
     check('geen js-fouten (delhaize)', not errs_d, '; '.join(errs_d)[:300])
     pq2.close(); pd_.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
