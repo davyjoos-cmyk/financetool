@@ -1596,6 +1596,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const b=document.querySelector('[data-x4ol="dtx5"]');let det='';if(b){b.closest('.hb').querySelector('span').click();await w(200);det=(document.getElementById('x32W')||{}).innerText||'';const d=document.getElementById('dtDel');if(d){d.click();d.click();await w(200)}}
       return {pv,det:det.slice(0,200),gone:!S.tx.some(t=>t.id==='dtx5'),found:!!b}})()""")
     check('namen aantikken bij samenvoegen; details van een verrichting en wissen', r['pv'] == 'Testwinkel Gent' and r['found'] and 'Testapp abonnement' in r['det'] and r['gone'], str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'ocA',n:'Testbank zicht',t:'Zichtrekening',s:0},{id:'ocB',n:'Kind spaar',t:'Zichtrekening',s:0});
+      S.tx.push({id:'oc1x',d:'2026-09-03',a:-9.06,n:'Ad Testwinkel Aalst',c:'bood',ac:'ocA',x:{'Winkel':'Testwinkel'}},{id:'oc2x',d:'2026-09-07',a:9.06,n:'Overschrijving van PIET VREEMD',c:'',ac:'ocB',x:{'Tegenpartij':'PIET VREEMD'}},
+       {id:'oc3x',d:'2026-10-01',a:-50,n:'Naar Kind spaar',c:'',ac:'ocA'},{id:'oc4x',d:'2026-10-01',a:50,n:'Overschrijving',c:'',ac:'ocB'});M.mark('tx');const C=M.trC().map(c=>c.t.id+'>'+c.u.id);return C.filter(x=>/oc\\dx/.test(x))})()""")
+    check('overboekingen: geen aankoop of betaling aan een ander voorstellen', 'oc3x>oc4x' in r and 'oc1x>oc2x' not in r, str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
