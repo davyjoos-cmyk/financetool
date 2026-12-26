@@ -1653,6 +1653,21 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const r=await M.hiReset();const left=S.tx.map(t=>t.id);const tk=S.tx.find(t=>t.it&&t.it[0]&&t.it[0].n==='Brood');S.tx.push({id:'hi04x',d:'2026-04-02',a:-12.5,n:'TESTWINKEL',on:'TESTWINKEL',c:'',src:'imp',ac:''});M.renderAll();const back=S.tx.find(t=>t.id==='hi04x');
       return {gone:!left.includes('hi01x')&&!left.includes('hi02x'),manual:left.includes('hi03x'),ticket:!!tk&&!tk.src,c:back.c,nt:back.nt}})()""")
     check('opnieuw importeren: alleen imports weg, bonnetjes en keuzes bewaard', r['gone'] and r['manual'] and r['ticket'] and r['c'] == 'bood' and r['nt'] == 'mijn notitie', str(r))
+    # volledig Revolut-overzicht (synthetisch)
+    r = pk.evaluate("""(()=>{const M=window.__mf;const L=['Revolut Bank UAB','IBAN BE00000000000000','Balansoverzicht Van 1 januari 2026 naar 31 maart 2026',
+      'Rekening (Betaalrekening)   €10,00   €5,00   €20,00   €25,00','Persoonlijke en groep Pockets   €3,00   €0,00   €2,00   €5,00','Deposito   €0,00   €0,00   €0,00   €0,00',
+      'Rekening (Betaalrekening)   €0,00   €1,00   €4,00   €3,00','Testkind Voorbeeld','Persoonlijke en groep Pockets   €0,00   €0,00   €1,00   €1,00','Testkind Voorbeeld','Totaal   €13,00   €6,00   €27,00   €34,00',
+      'Rekeningtransacties van 1 januari 2026 naar 31 maart 2026','Waardedatum   Beschrijving   Uitgave   Ontvangen geld   Saldo',
+      '2 jan 2026   2 jan 2026   Betaling van TEST PERSOON   €20,00   €30,00','Transactie-ID: aaaa-1','Van: TEST PERSOON, BE11111111111111',
+      '3 jan 2026   3 jan 2026   Om {to} te sturen vanaf {from}   €2,00   €28,00','Transactie-ID: aaaa-2',
+      '4 jan 2026   5 jan 2026   Testwinkel   €3,00   €25,00','Kaart: 123456******0000',
+      'Transacties voor persoonlijke en groep Pockets van 1 januari 2026 naar 31 maart 2026','3 jan 2026   3 jan 2026   Om {to} te sturen vanaf {from}   €2,00   €5,00',
+      'Transacties vanaf de rekening van Testkind van 1 januari 2026 naar 31 maart 2026','6 jan 2026   6 jan 2026   Overschrijving van TEST PERSOON   €4,00   €4,00','7 jan 2026   7 jan 2026   Om {to} te sturen vanaf {from}   €1,00   €3,00',
+      'Transacties vanaf de rekening van Testkind van 1 januari 2026 naar 31 maart 2026','7 jan 2026   7 jan 2026   Om {to} te sturen vanaf {from}   €1,00   €1,00',
+      'Balansoverzicht Van 1 januari 2026 naar 31 maart 2026','Crypto-rekening   0,00000000 DOT','Totaal   0,00000000 DOT','Rekeningtransacties van 1 januari 2026 naar 31 maart 2026','2 jan 2026   Gekocht   0,5 DOT'];
+      const R=M.rvParse(L),by={};R.tx.forEach(t=>{by[t._p]=Math.round(((by[t._p]||0)+t.a)*100)/100});return {is:M.rvIs(L),n:R.tx.length,by,nm:R.tx.map(t=>t.n),card:R.tx[2]&&R.tx[2].xd.Kaart,ib:R.ibs[0]}})()""")
+    check('revolut-overzicht: onderdelen en saldi', r['is'] and r['n']==7 and r['by']=={'main':15,'pockets':2,'kid':3,'kidP':1}, str(r))
+    check('revolut-overzicht: pocket-namen en kaart', r['nm'][1]=='Naar pocket' and r['nm'][3]=='Naar pocket' and r['card']=='123456******0000', str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
