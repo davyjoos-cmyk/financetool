@@ -1578,6 +1578,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(()=>{const M=window.__mf;const T='Colruyt Food Retail N.V.\\nEdingensesteenweg 196 - 1500 Halle\\nPrijsvergelijking tov AALST (COLRUYT)\\nDelhaize Albert Heijn Lidl Aldi\\n11.44% 9.97% 5.42% 5.38%\\n(*) Statistische afwijking: max. 0,50 procentpunt\\nMeer info: www.colruyt.be of 02 345 2345\\nZaterdag 19/12/2026 10:16\\nBONI blauwe bes 150g 1 2,70 2,70\\nTotaal 2,70';
       const a=M.wnFix({winkel:'Albert Heijn',datum:'2026-12-19',totaal:2.7,artikelen:[]},T);const b=M.wnFix({winkel:'',datum:'2026-12-19',totaal:2.7,artikelen:[]},T);return [a.winkel,b.winkel]})()""")
     check('Colruyt-ticket met prijsvergelijking wordt Colruyt, niet Albert Heijn', all('Colruyt' in x for x in r) and not any('Albert' in x for x in r), str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.tx.push({id:'tk1',d:'2026-12-11',a:-20,n:'Albert Heijn',c:'bood',x:{'Winkel (bonnetje)':'Albert Heijn'},it:[{n:'Melk',a:1.1},{n:'Nog na te kijken',a:18.9}]});M.mark('tx');location.hash='bonnetjes';M.renderAll();await w(500);
+      const ob=document.querySelector('[data-x45="open"][data-id="tk1"]');if(!ob)return {err:'geen rij'};ob.click();await w(300);const inp=document.getElementById('tkW-tk1');inp.value='Colruyt Aalst';document.querySelector('[data-tk="shop"][data-id="tk1"]').click();await w(300);
+      const t=S.tx.find(x=>x.id==='tk1');const shop=[t.n,t.x['Winkel (bonnetje)']];const d=document.querySelector('[data-tk="del"][data-id="tk1"]');if(!d){document.querySelector('[data-x45="open"][data-id="tk1"]').click();await w(300)}const d2=document.querySelector('[data-tk="del"][data-id="tk1"]');d2.click();d2.click();await w(300);return {shop,gone:!S.tx.some(x=>x.id==='tk1')}})()""")
+    check('tickets na te kijken: winkel wijzigen en ticket wissen', r.get('shop') == ['Colruyt Aalst','Colruyt Aalst'] and r.get('gone'), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
