@@ -1649,6 +1649,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       for(let i=0;i<3;i++)S.tx.push({id:'fpw'+i+'x',d:'2026-06-0'+(1+i),a:-4,n:'W'+i,c:'',ac:'fpK',bt:'fpbt',x:{'Soort verrichting':'Kaart','Tegenpartij':'Y','Mededeling':'m','Valutadatum':'d'}});
       S.imp.push({id:'fpI',bt:'fpbt',ac:'fpK',f:'export.csv',from:'2026-06-01',to:'2026-06-03',n:3,at:'2026-06-04'});M.mark('tx','imp');const L=M.rcChecks();const o=L.find(o=>o.im.bt==='fpbt');return o?{sug:o.sug&&o.sug.id,why:o.why}:null})()""")
     check('uittreksel met de opmaak van een andere bank herkend', r and r['sug'] == 'fpB', str(r))
+    r = pk.evaluate("""(async()=>{const M=window.__mf,S=M.S;S.tx.push({id:'hi01x',d:'2026-04-02',a:-12.5,n:'TESTWINKEL',on:'TESTWINKEL',c:'bood',nt:'mijn notitie',src:'imp',bt:'hibt',ac:''},{id:'hi02x',d:'2026-04-03',a:-7,n:'Testticket',on:'Testticket',src:'imp',ac:'',it:[{n:'Brood',a:7}],x:{'Winkel (bonnetje)':'Testbakker'}},{id:'hi03x',d:'2026-04-04',a:-3,n:'Zelf ingevoerd',c:'ov'});M.mark('tx');
+      const r=await M.hiReset();const left=S.tx.map(t=>t.id);const tk=S.tx.find(t=>t.it&&t.it[0]&&t.it[0].n==='Brood');S.tx.push({id:'hi04x',d:'2026-04-02',a:-12.5,n:'TESTWINKEL',on:'TESTWINKEL',c:'',src:'imp',ac:''});M.renderAll();const back=S.tx.find(t=>t.id==='hi04x');
+      return {gone:!left.includes('hi01x')&&!left.includes('hi02x'),manual:left.includes('hi03x'),ticket:!!tk&&!tk.src,c:back.c,nt:back.nt}})()""")
+    check('opnieuw importeren: alleen imports weg, bonnetjes en keuzes bewaard', r['gone'] and r['manual'] and r['ticket'] and r['c'] == 'bood' and r['nt'] == 'mijn notitie', str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

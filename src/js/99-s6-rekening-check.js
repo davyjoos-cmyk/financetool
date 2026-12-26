@@ -2,6 +2,7 @@
 const RC_BANK=[['revolut',/revolut/i],['keytrade',/keytrade/i],['bnp',/bnp|fortis|easy ?banking/i],['kbc',/\bkbc\b/i],['belfius',/belfius/i],['ing',/\bing\b/i],['argenta',/argenta/i],['bybit',/bybit/i],['okx',/\bokx\b/i],['bitvavo',/bitvavo/i],['crelan',/crelan/i],['bunq',/bunq/i],['n26',/\bn26\b/i],['medirect',/medirect/i],['bux',/\bbux\b/i]];
 const rcBank=s=>{for(const[k,re]of RC_BANK)if(re.test(s||''))return k;return''};
 function rcChecks(){const ok=S.cfg.impOk||{},out=[];(S.imp||[]).forEach(im=>{if(!im.bt||ok[im.bt])return;const a=S.acc.find(x=>x.id===im.ac);const T=S.tx.filter(t=>t.bt===im.bt);if(!T.length)return;const why=[];let sug=null;
+ if(im.fb&&!why.length)why.push('het bestand vermeldde geen rekeningnummer; de app nam de rekening die je laatst gebruikte');
  if(im.ib){const o=findAcc(im.ib);if(o&&o.id!==im.ac){why.push(`het uittreksel hoort bij rekeningnummer ${ibanFmt(im.ib)}, dat van ${o.n} is`);sug=o}}
  if(a){const own=(typeof y42Nrs==='function'?y42Nrs(a):[a.nr]).filter(Boolean).map(ibanN);const self=T.filter(t=>{const c=ibanN(t.cp||t.x?.['IBAN tegenpartij']||'');return c&&own.includes(c)});if(self.length>=2||(self.length&&self.length/T.length>0.3))why.push(`${self.length} verrichtingen gaan naar of komen van ${a.n} zelf`);
   const fb=rcBank(im.f),ab=rcBank((a.inst||'')+' '+a.n);if(fb&&ab&&fb!==ab){why.push(`de bestandsnaam wijst op ${fb}, de rekening is van ${ab}`);if(!sug){const L=S.acc.filter(x=>rcBank((x.inst||'')+' '+x.n)===fb&&!x.closed);sug=L.find(x=>/zicht/i.test(x.t))||L[0]||null}}}
