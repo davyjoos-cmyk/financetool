@@ -1639,6 +1639,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.tx.push({id:'zk01x',d:'2025-03-02',a:-4.99,n:'GOOGLE *Play Testapp',c:'',ac:''},{id:'zk02x',d:'2025-03-03',a:-1,n:'Andere winkel',c:'',ac:''});M.mark('tx');location.hash='verrichtingen';M.renderAll();await w(300);
       const q=document.getElementById('qS');q.value='google play testapp';q.dispatchEvent(new Event('input'));await w(300);const ids=[...document.querySelectorAll('#txList [data-tx]')].map(e=>e.dataset.tx);q.value='';q.dispatchEvent(new Event('input'));await w(200);return {has:ids.includes('zk01x'),other:ids.includes('zk02x')}})()""")
     check('zoeken: alle woorden, in alle periodes', r['has'] and not r['other'], str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.acc.push({id:'rcA1',n:'Testbank zicht',t:'Zichtrekening',s:0,nr:'BE71 0961 2345 6769'},{id:'rcA2',n:'Andere spaar',t:'Spaarrekening',s:0,nr:'BE62 5100 0754 7061'});
+      S.tx.push({id:'rc01x',d:'2026-06-01',a:-5,n:'Test 1',c:'',ac:'rcA1',bt:'rcbt1'},{id:'rc02x',d:'2026-06-02',a:-6,n:'Test 2',c:'',ac:'rcA1',bt:'rcbt1'});S.imp.push({id:'rcI',bt:'rcbt1',ac:'rcA1',from:'2026-06-01',to:'2026-06-02',n:2,f:'uittreksel juni.pdf',ib:'BE62 5100 0754 7061',at:'2026-06-03'});M.mark('tx','imp');
+      location.hash='opschonen';M.renderAll();await w(500);const L=M.rcChecks();const i=L.findIndex(o=>o.im.bt==='rcbt1');if(i<0)return {err:'niet gevonden'};document.querySelector('[data-rcmv="'+i+'"]').click();await w(300);return {ac:S.tx.find(t=>t.id==='rc01x').ac,left:M.rcChecks().some(o=>o.im.bt==='rcbt1')}})()""")
+    check('uittreksel op de verkeerde rekening: herkend en verplaatst', r.get('ac') == 'rcA2' and r.get('left') is False, str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
