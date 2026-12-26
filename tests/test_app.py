@@ -1286,6 +1286,24 @@ with sync_playwright() as p:
     sy = pq.evaluate("""(()=>{const M=window.__mf,S=M.S;S.cfg.sync=true;S.cfg.sBase=1000;delete S.cfg.lDirty;const o=JSON.parse(JSON.stringify(S));o.app='mijn-financien';o.cfg.wAt=Date.now();o.cfg.wDev='ander';o.tx.push({id:'syR',d:'2026-12-20',a:-1,n:'Van tablet',c:'',ac:''});M.x9SyncGot(JSON.stringify(o));const a=S.tx.some(t=>t.id==='syR');
       S.tx.push({id:'syL',d:'2026-12-21',a:-2,n:'Hier',c:'',ac:''});M.mark('tx-2026-12');const o2=JSON.parse(JSON.stringify(o));o2.cfg.wAt=Date.now()+60000;o2.tx.push({id:'syR2',d:'2026-12-22',a:-3,n:'Weer tablet',c:'',ac:''});o2.tx=o2.tx.filter(t=>t.id!=='syL');M.x9SyncGot(JSON.stringify(o2));return [a,S.tx.some(t=>t.id==='syL'),S.tx.some(t=>t.id==='syR2')]})()""")
     check('gsm en tablet: automatisch laden, bij conflict samenvoegen zonder verlies', sy == [True, True, True], str(sy))
+    # navigatie: plek onthouden, terugknop, open kaartjes, inklappen, spring-naar-menu, meldingen
+    nv = pq.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,out={};location.hash='verrichtingen';await w(500);const sec=document.getElementById('v-verrichtingen');const pad=document.createElement('div');pad.id='nvgPad';pad.style.height='4000px';sec.appendChild(pad);
+      scrollTo(0,900);await w(150);location.hash='budget';await w(500);location.hash='verrichtingen';await w(700);out.terug=Math.round(scrollY);
+      scrollTo(0,700);await w(150);M.renderAll();await w(200);out.render=Math.round(scrollY);
+      editTx('q0');openSheet(true);await w(200);out.back1=window.__back();out.dicht=document.getElementById('sheet').hidden;out.back2=window.__back();await w(400);
+      const b=document.getElementById('v-budget');location.hash='budget';await w(600);out.vb=!b.hidden;const mk=()=>{const d=document.createElement('details');d.className='nvgT';d.innerHTML='<summary>Alle termijnen (8)</summary><p>x</p>';b.appendChild(d);return d};
+      const d1=mk();d1.querySelector('summary').click();await w(100);d1.remove();const d2=mk();M.nvgPass();out.open=d2.open;d2.remove();
+      const cs=[];for(let i=0;i<7;i++){const c=document.createElement('div');c.className='card nvgTc';c.innerHTML='<h3>Testkaart '+'ABCDEFG'[i]+'</h3><p>inhoud</p>';b.appendChild(c);cs.push(c)}M.nvgPass();
+      out.jump=(document.getElementById('nvgJ')||{}).children?.length||0;cs[3].querySelector('h3').click();out.inkl=cs[3].classList.contains('nvgX');cs.forEach(c=>c.remove());
+      const c2=document.createElement('div');c2.className='card nvgTc';c2.innerHTML='<h3>Testkaart D</h3><p>inhoud</p>';b.appendChild(c2);M.nvgPass();out.onthou=c2.classList.contains('nvgX');c2.remove();M.nvgPass();
+      M.S.tx.push({id:'nvq123',d:'2026-12-02',a:-7,n:'Navtest',c:'',ac:''});M.renderAll();M.nvgLog('oddnvq123','Ongewone uitgave','Testmelding');out.melding=M.nvgOpen(M.nvgHid('oddnvq123'),'','');for(let i=0;i<30&&document.getElementById('sheet').hidden;i++)await w(100);out.zijpaneel=!document.getElementById('sheet').hidden;closeSheet();
+      out.titel=M.nvgOpen(4242,'Streefdatum nadert','Test');await w(600);pad.remove();location.hash='overzicht';await w(300);return out})()""")
+    check('navigatie: terug naar dezelfde plek op een scherm', abs(nv['terug']-900) < 80, str(nv))
+    check('navigatie: na opnieuw tekenen op dezelfde plek blijven', abs(nv['render']-700) < 30, str(nv))
+    check('navigatie: terugknop sluit eerst het open venster', nv['back1'] == 'ok' and nv['dicht'] and nv['back2'] == '', str(nv))
+    check('navigatie: opengeklapte lijst blijft open', nv['open'] is True, str(nv))
+    check('navigatie: spring-naar-menu en kaartjes inklappen (onthouden)', nv['jump'] >= 6 and nv['inkl'] and nv['onthou'], str(nv))
+    check('navigatie: melding opent het juiste scherm en de verrichting', nv['melding'] == 'verrichtingen' and nv['zijpaneel'] and nv['titel'] == 'doelen', str(nv))
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
     # verslag van mails die Claude las
     def apim(r):

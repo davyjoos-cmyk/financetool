@@ -90,6 +90,18 @@ public class MainActivity extends Activity {
     }
 
     private WebView web;
+    private static String pendingNotif = null;
+
+    private boolean takeNotifIntent(Intent i) {
+        if (i == null || !i.hasExtra("nid")) return false;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("id", i.getIntExtra("nid", 0)); o.put("t", i.getStringExtra("nt")); o.put("b", i.getStringExtra("nb"));
+            pendingNotif = o.toString();
+        } catch (Exception ignored) { }
+        i.removeExtra("nid");
+        return true;
+    }
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
     private volatile String pendingShare = "";
@@ -233,6 +245,7 @@ public class MainActivity extends Activity {
         });
 
         handleShare(getIntent());
+        takeNotifIntent(getIntent());
         if (state != null) web.restoreState(state);
         else web.loadUrl(START);
     }
@@ -242,6 +255,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         if (handleShare(intent)) web.evaluateJavascript("window.__shared&&window.__shared()", null);
+        if (takeNotifIntent(intent)) web.evaluateJavascript("window.__notifOpen&&window.__notifOpen()", null);
     }
 
     private boolean handleShare(Intent intent) {
@@ -368,9 +382,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        web.evaluateJavascript("(window.__back&&window.__back())||''", v -> {
+            if (v != null && v.contains("ok")) return;
+            if (web.canGoBack()) web.goBack();
+            else backDefault();
+        });
     }
+
+    private void backDefault() { super.onBackPressed(); }
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
@@ -733,6 +752,13 @@ public class MainActivity extends Activity {
                 }
                 sp.edit().putString("ids", ids.toString()).apply();
             } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public String takeNotif() {
+            String s = pendingNotif;
+            pendingNotif = null;
+            return s == null ? "" : s;
         }
 
         @JavascriptInterface

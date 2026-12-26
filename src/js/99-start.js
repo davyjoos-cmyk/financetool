@@ -1,6 +1,6 @@
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
- const onS=()=>{const c=scrollY>30;if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
+ const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
  addEventListener('hashchange',()=>{if(!location.hash.includes('/'))setTimeout(()=>{if(!document.querySelector('.sheet:not([hidden])'))scrollTo(0,0)},0)})}
 
 addEventListener('offline',()=>setSync('Offline — wijzigingen blijven op dit toestel','#a9c3dd'));addEventListener('online',()=>{try{if(dirty&&dirty.size)flush();else if(remoteReady)setSync('Gesynchroniseerd','#8fd3ff')}catch(e){}});

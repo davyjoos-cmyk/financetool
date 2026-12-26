@@ -422,7 +422,7 @@ function rBon(){const[from,to]=bonRange();$('bFromL').hidden=$('bToL').hidden=$(
  const WD=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'],wd=Array(7).fill(0);I.forEach(i=>wd[pd(i.d).getDay()]+=i.a);
  $('bWd').innerHTML=hb([1,2,3,4,5,6,0].map(k=>({l:WD[k],v:wd[k]})));
  $('bShop').innerHTML=hb(by(i=>i.shop).sort((a,b)=>b[1].v-a[1].v).slice(0,15).map(([s,r])=>({key:s,on:bonState.s===s,l:s,v:r.v,p:pct(r.v),s:`${r.ids.size} bezoek${r.ids.size===1?'':'en'} · gemiddeld ${f2(r.v/r.ids.size)}`})),{attr:'bs'});
- const prods=by(i=>i.k).map(([k,r])=>{const L=I.filter(i=>i.k===k);return{k,n:nice(L[L.length-1].n),g:L[0].g,...r,L}});
+ const prods=by(i=>i.k).map(([k,r])=>{const L=I.filter(i=>i.k===k);return{k,n:nice(L[L.length-1].n),g:L[0].g,...r,L}}).filter(p=>!(typeof y47Non==='function'&&y47Non(p.n)));
  const line=(p,extra)=>`<div class="bl"><span>${esc(p.n)}</span><span>${extra}</span><small>${esc(pgLbl(p.g))} · ${p.q} stuk${p.q===1?'':'s'} · gemiddeld ${esc(f2(p.v/p.q))} per stuk</small></div>`;
  $('bTop').innerHTML=prods.filter(p=>p.v>0).sort((a,b)=>b.v-a.v).slice(0,15).map(p=>line(p,esc(f2(p.v)))).join('')||'<p class="mut">Niets.</p>';
  $('bFreq').innerHTML=prods.filter(p=>p.v>0).sort((a,b)=>b.ids.size-a.ids.size||b.q-a.q).slice(0,15).map(p=>line(p,`${p.ids.size}× · ${esc(f2(p.v))}`)).join('')||'<p class="mut">Niets.</p>';

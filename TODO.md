@@ -404,11 +404,14 @@ Gepland voor Mijn financiën:
 - [x] Bestaande verrichtingen die nu fout staan in één keer opnieuw bekijken
 
 ## Ronde 26 december: navigatie
-- [ ] Scrollpositie per scherm onthouden: terugkeren brengt je naar dezelfde plek
-- [ ] Na sluiten of bewaren van een verrichting, factuur of venster blijven staan; aangepast item licht even op
-- [ ] Terugknop van Android: eerst venster of zijpaneel sluiten, dan vorig scherm op dezelfde plek, pas daarna de app sluiten
-- [ ] Opengeklapte kaartjes en lijsten (alle termijnen, maanden …) blijven open bij terugkomen
-- [ ] Meldingen openen het juiste kaartje of de juiste verrichting en springen er meteen naartoe
-- [ ] Spring-naar-menu bovenaan lange schermen met de kaartjes van dat scherm
-- [ ] Minder gebruikte kaartjes standaard ingeklapt; onthouden welke je openklapt
-- [ ] Laden zonder te verspringen: kaartjes krijgen alvast hun ruimte
+- [x] Scrollpositie per scherm onthouden: terugkeren brengt je naar dezelfde plek
+- [x] Na sluiten of bewaren van een verrichting, factuur of venster blijven staan; aangepast item licht even op
+- [x] Terugknop van Android: eerst venster of zijpaneel sluiten, dan vorig scherm op dezelfde plek, pas daarna de app sluiten
+- [x] Opengeklapte kaartjes en lijsten (alle termijnen, maanden …) blijven open bij terugkomen
+- [x] Meldingen openen het juiste kaartje of de juiste verrichting en springen er meteen naartoe
+- [x] Spring-naar-menu bovenaan lange schermen met de kaartjes van dat scherm
+- [x] Minder gebruikte kaartjes standaard ingeklapt; onthouden welke je openklapt
+- [x] Laden zonder te verspringen: kaartjes krijgen alvast hun ruimte
+
+## Mail
+- [ ] Veld bij Instellingen › Mail om eigen sleutelwoorden toe te voegen voor het zoeken naar verrichtingen in mails
