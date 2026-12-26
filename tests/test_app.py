@@ -1575,6 +1575,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const c=M.kaCard('TOTAAL 23,45\\nBANCONTACT\\nKaart: **** **** **** 4321\\nBedankt');const r=M.kaRc({winkel:'Testwinkel',datum:'2026-12-05',totaal:23.45,kaart:'4321',betaalwijze:'Bancontact',artikelen:[{naam:'Testartikel',bedrag:23.45}]});
       const t1=S.tx.find(t=>t.id==='kc1'),t2=S.tx.find(t=>t.id==='kc2');return {c,r,on2:!!(t2.it&&t2.it.length),on1:!!(t1.it&&t1.it.length),x:t2.x}})()""")
     check('betaalkaart op het ticket kiest de juiste rekening', r['c'] == {'d4':'4321','br':'Bancontact'} and r['on2'] and not r['on1'] and r['x'].get('Kaart (bonnetje)') == '•••• 4321', str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf;const T='Colruyt Food Retail N.V.\\nEdingensesteenweg 196 - 1500 Halle\\nPrijsvergelijking tov AALST (COLRUYT)\\nDelhaize Albert Heijn Lidl Aldi\\n11.44% 9.97% 5.42% 5.38%\\n(*) Statistische afwijking: max. 0,50 procentpunt\\nMeer info: www.colruyt.be of 02 345 2345\\nZaterdag 19/12/2026 10:16\\nBONI blauwe bes 150g 1 2,70 2,70\\nTotaal 2,70';
+      const a=M.wnFix({winkel:'Albert Heijn',datum:'2026-12-19',totaal:2.7,artikelen:[]},T);const b=M.wnFix({winkel:'',datum:'2026-12-19',totaal:2.7,artikelen:[]},T);return [a.winkel,b.winkel]})()""")
+    check('Colruyt-ticket met prijsvergelijking wordt Colruyt, niet Albert Heijn', all('Colruyt' in x for x in r) and not any('Albert' in x for x in r), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
