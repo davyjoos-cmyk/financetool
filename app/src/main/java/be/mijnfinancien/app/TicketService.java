@@ -24,13 +24,25 @@ public class TicketService extends Service {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static TicketService inst;
-    private static boolean want = false, starting = false;
+    private static boolean starting = false;
+    /* wie nog bezig is: het venster dat ophaalt en/of de app die leest. Pas stoppen als niemand meer bezig is. */
+    static final String FETCH = "ophalen", READ = "lezen";
+    private static final java.util.HashSet<String> busy = new java.util.HashSet<>();
+    /* Even wachten met stoppen: vanaf de achtergrond mag Android de service niet opnieuw starten, en tussen twee groepjes tickets zit een pauze. */
+    private static final long GRACE = 45_000L;
+    private static final Runnable END = () -> {
+        if (!busy.isEmpty()) return;
+        if (inst != null) inst.stopSelf();
+        MainActivity.awake(false);
+    };
 
     /* Alles op de hoofdthread. Een start die nog onderweg is, mag niet gestopt worden voor startForeground: dan crasht Android de app. */
-    static void show(Context ctx, String text) {
+    static void show(Context ctx, String who, String text) {
         final Context c = ctx.getApplicationContext();
         MAIN.post(() -> {
-            want = true;
+            busy.add(who);
+            MAIN.removeCallbacks(END);
+            MainActivity.awake(true);
             if (inst != null) { inst.update(text); return; }
             if (starting) return;
             try {
@@ -42,10 +54,11 @@ public class TicketService extends Service {
         });
     }
 
-    static void stop(Context ctx) {
+    static void stop(String who) {
         MAIN.post(() -> {
-            want = false;
-            if (inst != null) inst.stopSelf();
+            busy.remove(who);
+            MAIN.removeCallbacks(END);
+            if (busy.isEmpty()) MAIN.postDelayed(END, GRACE);
         });
     }
 
@@ -74,7 +87,7 @@ public class TicketService extends Service {
         wl.acquire(10 * 60 * 1000L);
         /* tien minuten geen voortgang: niet blijven hangen */
         h.removeCallbacksAndMessages(null);
-        h.postDelayed(this::stopSelf, 10 * 60 * 1000L);
+        h.postDelayed(() -> { busy.clear(); END.run(); }, 10 * 60 * 1000L);
     }
 
     @Override
@@ -89,7 +102,6 @@ public class TicketService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (!want) { stopSelf(); return START_NOT_STICKY; }
         inst = this;
         running = true;
         alive();
@@ -97,7 +109,7 @@ public class TicketService extends Service {
     }
 
     @Override
-    public void onTimeout(int startId, int type) { stopSelf(); }
+    public void onTimeout(int startId, int type) { busy.clear(); END.run(); stopSelf(); }
 
     @Override
     public void onDestroy() {

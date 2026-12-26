@@ -158,6 +158,7 @@ public class ShopActivity extends Activity {
                 super.onWindowVisibilityChanged(busy || docs ? android.view.View.VISIBLE : visibility);
             }
         };
+        w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -216,7 +217,7 @@ public class ShopActivity extends Activity {
             } else if ("p".equals(t)) {
                 String s = (docs ? "Document " : "Ticket ") + o.optInt("n") + " van " + o.optInt("m") + " ophalen…";
                 info.setText(s);
-                if (busy) TicketService.show(this, s);
+                if (busy) TicketService.show(this, TicketService.FETCH, s);
             } else if ("s".equals(t)) {
                 info.setText(o.optString("v"));
             } else if ("leeg".equals(t) && busy && got.length() > 0 && have.size() > 0 && empty < 8) {
@@ -227,7 +228,7 @@ public class ShopActivity extends Activity {
             } else if ("leeg".equals(t) && busy && (have.size() > 0 || (docs && seen > 0))) {
                 finishOk();
             } else if ("leeg".equals(t) && busy) {
-                TicketService.stop(this);
+                TicketService.stop(TicketService.FETCH);
                 busy = false;
                 h.removeCallbacks(stil);
                 go.setEnabled(true);
@@ -323,7 +324,7 @@ public class ShopActivity extends Activity {
         info.setText(docs ? "Documenten ophalen…" : "Tickets ophalen…");
         TicketService.title = docs ? (acv ? "Documenten van Mijn ACV" : "Documenten van Doccle") : "Kassatickets van Delhaize";
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        TicketService.show(this, docs ? "Documenten ophalen…" : "Tickets ophalen…");
+        TicketService.show(this, TicketService.FETCH, docs ? "Documenten ophalen…" : "Tickets ophalen…");
         wait20();
         w.evaluateJavascript("(function(){if(!window.__mfVang)return 0;window.__mfVang.klaar();return 1})()", r -> { if (!"1".equals(r)) finishOk(); });
     }
@@ -372,7 +373,7 @@ public class ShopActivity extends Activity {
     @Override
     protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
-        if (busy && !ok) TicketService.stop(this);
+        TicketService.stop(TicketService.FETCH);
         if (w != null) { ((android.view.ViewGroup) w.getParent()).removeView(w); w.destroy(); }
         super.onDestroy();
     }

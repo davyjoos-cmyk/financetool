@@ -63,6 +63,19 @@ public class MainActivity extends Activity {
 
     private static java.lang.ref.WeakReference<MainActivity> self = new java.lang.ref.WeakReference<>(null);
 
+    private static boolean awake = false;
+    private boolean front = false;
+
+    /** Tijdens het ophalen en lezen de pagina laten doorwerken, ook achter het Delhaize-venster of op de achtergrond. */
+    static void awake(boolean on) {
+        boolean was = awake;
+        awake = on;
+        MainActivity a = self.get();
+        if (was == on || a == null || a.web == null || a.isDestroyed() || a.front) return;
+        if (on) { a.web.onResume(); a.web.dispatchWindowVisibilityChanged(android.view.View.VISIBLE); }
+        else { a.web.dispatchWindowVisibilityChanged(android.view.View.GONE); a.web.onPause(); }
+    }
+
     /** Tickets zijn opgehaald: meteen beginnen lezen, ook als de app op de achtergrond staat. */
     static void shopLive() {
         MainActivity a = self.get();
@@ -107,7 +120,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         self = new java.lang.ref.WeakReference<>(this);
-        web = new WebView(this);
+        web = new WebView(this) {
+            @Override
+            protected void onWindowVisibilityChanged(int visibility) {
+                super.onWindowVisibilityChanged(awake ? android.view.View.VISIBLE : visibility);
+            }
+        };
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.setBackgroundColor(0xFF0A2540);
         setContentView(web);
 
@@ -487,13 +506,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (!TicketService.running) web.onPause();
+        front = false;
+        if (!awake) web.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        front = true;
         web.onResume();
+        /* de pagina bleef 'zichtbaar' tijdens het lezen: zelf melden dat je terug bent, zodat de pincode en meldingen nagekeken worden */
+        if (awake) web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null);
     }
 
     private File blobDir() {
@@ -1030,8 +1053,25 @@ public class MainActivity extends Activity {
         /** Melding met voortgang; houdt de app actief als je naar een andere app gaat. Leeg = klaar. */
         @JavascriptInterface
         public void shopBusy(String text) {
-            if (text == null || text.isEmpty()) TicketService.stop(MainActivity.this);
-            else TicketService.show(MainActivity.this, text);
+            if (text == null || text.isEmpty()) TicketService.stop(TicketService.READ);
+            else TicketService.show(MainActivity.this, TicketService.READ, text);
+        }
+
+        /** Mag de app op de achtergrond doorwerken zonder batterijbeperking? */
+        @JavascriptInterface
+        public boolean battOk() {
+            return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        }
+
+        @JavascriptInterface
+        public void battAsk() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                }
+            });
         }
 
         @JavascriptInterface

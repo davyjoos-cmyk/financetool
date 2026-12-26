@@ -1393,6 +1393,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pq2.evaluate("""async()=>{const M=window.__mf,S=M.S,bak=S.tx,d=new Date();d.setDate(d.getDate()-20);const ds=d.toISOString().slice(0,10);S.tx=[{id:'z1',d:ds,a:-60,n:'COLRUYT EREMBODEGEM',c:'bood'},{id:'z2',d:ds,a:-40,n:'Colruyt Aalst',c:'bood'},{id:'z3',d:ds,a:-100,n:'Colruyt Aalst',c:'bood',it:[{n:'Kaas',a:100}]},{id:'z4',d:ds,a:-55,n:'Temu',c:'ov'},{id:'z5',d:ds,a:-850,n:'Huur Janssens',c:'woon'},{id:'z6',d:ds,a:-500,n:'Naar sparen',c:'tr'},{id:'z7',d:ds,a:-75,n:'Jan Peeters',c:'ov',x:{Tegenrekening:'BE00'}}];M.mark('tx');const L=M.x42Data().map(o=>[o.n,o.zonder,o.zv,o.a]);location.hash='overzicht';await new Promise(r=>setTimeout(r,200));location.hash='bonnetjes';await new Promise(r=>setTimeout(r,400));const e=document.getElementById('x42B');const out={L,t:e.innerText,w:document.documentElement.scrollWidth<=innerWidth};return out}""")
     check('kaartje uitgaven zonder artikelen', r['L'] == [['Colruyt', 100, 2, 200], ['Temu', 55, 1, 55]] and '50% wel gekend' in r['t'] and r['w'], str(r))
     if os.environ.get('SHOT'): pq2.locator('#x42B').screenshot(path=os.environ['SHOT'])
+    # batterijbeperking: vragen zolang het nodig is
+    r = pq2.evaluate("""async()=>{let ok=false,n=0;window.Android={battOk:()=>ok,battAsk:()=>{n++;ok=true}};const w=ms=>new Promise(r=>setTimeout(r,ms));location.hash='overzicht';await w(200);location.hash='bonnetjes';await w(400);const b=document.querySelector('[data-x43]');const a=!!b;b&&b.click();document.dispatchEvent(new Event('visibilitychange'));await w(200);const c=!!document.querySelector('[data-x43]');delete window.Android;return[a,n,c]}""")
+    check('achtergrond: toestemming vragen en daarna verbergen', r == [True, 1, False], str(r))
     check('geen js-fouten (delhaize)', not errs_d, '; '.join(errs_d)[:300])
     pq2.close(); pd_.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
