@@ -384,3 +384,6 @@ Gepland voor Mijn financiën:
 - [x] Koersen uitbreiden naar ETF's met nieuws en dividenddata
 - [x] Onbekende tegenpartijen online laten opzoeken (alleen bedrijven, nooit privépersonen)
 - [x] Garantietermijn en retourregels van de winkel opzoeken bij aankopen
+
+## Ronde 26 december: tablet
+- [ ] Tabletindeling in dezelfde APK: op een breed scherm (bv. Xiaomi Pad 7) lijst links en details rechts, kaartjes naast elkaar; op de gsm blijft alles zoals het is
