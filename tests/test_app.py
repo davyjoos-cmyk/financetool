@@ -1643,6 +1643,12 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.tx.push({id:'rc01x',d:'2026-06-01',a:-5,n:'Test 1',c:'',ac:'rcA1',bt:'rcbt1'},{id:'rc02x',d:'2026-06-02',a:-6,n:'Test 2',c:'',ac:'rcA1',bt:'rcbt1'});S.imp.push({id:'rcI',bt:'rcbt1',ac:'rcA1',from:'2026-06-01',to:'2026-06-02',n:2,f:'uittreksel juni.pdf',ib:'BE62 5100 0754 7061',at:'2026-06-03'});M.mark('tx','imp');
       location.hash='opschonen';M.renderAll();await w(500);const L=M.rcChecks();const i=L.findIndex(o=>o.im.bt==='rcbt1');if(i<0)return {err:'niet gevonden'};document.querySelector('[data-rcmv="'+i+'"]').click();await w(300);return {ac:S.tx.find(t=>t.id==='rc01x').ac,left:M.rcChecks().some(o=>o.im.bt==='rcbt1')}})()""")
     check('uittreksel op de verkeerde rekening: herkend en verplaatst', r.get('ac') == 'rcA2' and r.get('left') is False, str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'fpB',n:'Testbnp',t:'Zichtrekening',s:0},{id:'fpK',n:'Testkey',t:'Zichtrekening',s:0});
+      for(let i=0;i<12;i++)S.tx.push({id:'fpb'+i+'x',d:'2026-0'+(1+i%9)+'-1'+(i%9),a:-3,n:'B'+i,c:'',ac:'fpB',x:{'Soort verrichting':'Kaart','Tegenpartij':'X','Mededeling':'m','Valutadatum':'d'}});
+      for(let i=0;i<4;i++)S.tx.push({id:'fpk'+i+'x',d:'2026-05-0'+(1+i),a:-2,n:'K'+i,c:'',ac:'fpK',x:{'Omschrijving':'o','Koers':'1'}});
+      for(let i=0;i<3;i++)S.tx.push({id:'fpw'+i+'x',d:'2026-06-0'+(1+i),a:-4,n:'W'+i,c:'',ac:'fpK',bt:'fpbt',x:{'Soort verrichting':'Kaart','Tegenpartij':'Y','Mededeling':'m','Valutadatum':'d'}});
+      S.imp.push({id:'fpI',bt:'fpbt',ac:'fpK',f:'export.csv',from:'2026-06-01',to:'2026-06-03',n:3,at:'2026-06-04'});M.mark('tx','imp');const L=M.rcChecks();const o=L.find(o=>o.im.bt==='fpbt');return o?{sug:o.sug&&o.sug.id,why:o.why}:null})()""")
+    check('uittreksel met de opmaak van een andere bank herkend', r and r['sug'] == 'fpB', str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
