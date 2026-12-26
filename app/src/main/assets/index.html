@@ -2766,7 +2766,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 /* ---------- start ---------- */
 ($('monLbl').textContent=perLbl(cur),syncToday());
 $('shSlot').append($('rcMsg'),$('rcBox'),$('txForm'));$('rcMsg').style.display='block';$('rcMsg').style.margin='0 0 8px';$('shT').tabIndex=-1;
-fixTpl();linkTr();migCats();resetForm();applyPn();show();
+fixTpl();linkTr();migCats();resetForm();applyPn();try{show()}catch(e){window.__mfShowFail=1;console.warn("eerste weergave later",e)}
 
 
 /* ---------- facturen ---------- */
@@ -5234,9 +5234,9 @@ x3W('opschonen',()=>{x21Load().then(()=>{const el=x2Box('opschonen','x21O');if(e
 {const _f=x12Form;x12Form=function(t){_f.apply(this,arguments);if(!t)return;x21Load().then(()=>{const C=x21Cands(t);const d=$('x12Ex')?.querySelector('details');if(!C.length||!d||d.querySelector('.x21w'))return;const p=document.createElement('p');p.className='x21w mut';p.style.cssText='font-size:13px;margin:6px 0 0';p.innerHTML='📍 Toen was je bij: '+C.slice(0,3).map(v=>`${esc(x21Name(v)||(v.la+', '+v.lo))} (${x21Hm(v.s)}–${x21Hm(v.e)})`).join(' · ');d.appendChild(p)})}}
 Object.assign(window.__mf,{x21Parse,x21Import,x21Cands,x21Time,x21Load,x21Unclear,x21SetV:v=>{x21V=v}});
 /* ===== transfers tussen eigen rekeningen en naar exchanges duidelijk in beeld ===== */
-const x16Ex=a=>!!a&&(a.t==='Cold wallet'||EXCH.some(e=>new RegExp(e.replace('.','\\.'),'i').test((a.inst||'')+' '+a.n))||/crypto|exchange|beurs/i.test(a.t||''));
-const x16Ic=a=>!a?'🏦':a.t==='Kindrekening'?'👧':a.t==='Contant'?'💶':a.t==='Cold wallet'?'🔐':x16Ex(a)?'🪙':HOLD_T.includes(a.t)?'📈':a.t==='Spaarrekening'?'🐷':'🏦';
-const x16Kind=t=>{const f=S.acc.find(a=>a.id===trFr(t)),o=S.acc.find(a=>a.id===trTo(t));if(x16Ex(o)&&!x16Ex(f))return'naar exchange';if(x16Ex(f)&&!x16Ex(o))return'van exchange';if(o&&o.t==='Kindrekening'||f&&f.t==='Kindrekening')return'kind';if(o&&o.t==='Spaarrekening')return'sparen';if(f&&f.t==='Spaarrekening')return'van sparen';return'eigen rekeningen'};
+function x16Ex(a){return !!a&&(a.t==='Cold wallet'||EXCH.some(e=>new RegExp(e.replace('.','\\.'),'i').test((a.inst||'')+' '+a.n))||/crypto|exchange|beurs/i.test(a.t||''))}
+function x16Ic(a){return !a?'🏦':a.t==='Kindrekening'?'👧':a.t==='Contant'?'💶':a.t==='Cold wallet'?'🔐':x16Ex(a)?'🪙':HOLD_T.includes(a.t)?'📈':a.t==='Spaarrekening'?'🐷':'🏦'}
+function x16Kind(t){const f=S.acc.find(a=>a.id===trFr(t)),o=S.acc.find(a=>a.id===trTo(t));if(x16Ex(o)&&!x16Ex(f))return'naar exchange';if(x16Ex(f)&&!x16Ex(o))return'van exchange';if(o&&o.t==='Kindrekening'||f&&f.t==='Kindrekening')return'kind';if(o&&o.t==='Spaarrekening')return'sparen';if(f&&f.t==='Spaarrekening')return'van sparen';return'eigen rekeningen'}
 function x16Sub(t,side){const f=S.acc.find(a=>a.id===trFr(t)),o=S.acc.find(a=>a.id===trTo(t));const k=x16Kind(t);const col=k==='naar exchange'||k==='van exchange'?'#f59e0b':k==='sparen'||k==='van sparen'?'var(--pos)':'var(--sky)';
  return`<b style="color:${col};font-weight:600">${esc(k==='eigen rekeningen'?'transfer':k)}</b><br>${x16Ic(f)} ${esc(side(trFr(t)))} ➜ ${x16Ic(o)} ${esc(side(trTo(t)))}`}
 function x16Flows(from,to){const G={};S.tx.filter(t=>t.c==='tr'&&t.d>=from&&t.d<=to).forEach(t=>{const fa=trFr(t),ta=trTo(t);if(!fa&&!ta)return;const k=(fa||'?')+'>'+(ta||'?');const g=G[k]=G[k]||{f:fa,t:ta,n:0,s:0};if(t.pr&&+t.a>0)return;g.n++;g.s+=Math.abs(+t.a)});return Object.values(G).sort((a,b)=>b.s-a.s)}
@@ -7272,6 +7272,25 @@ document.addEventListener('click',e=>{const t=e.target;const b=t.closest&&t.clos
 x3W('vermogen',()=>{try{axApply()}catch(e){console.warn(e)}});
 {let tm=null;new MutationObserver(m=>{if(!m.some(r=>r.target.id==='L-acc'||(r.target.closest&&r.target.closest('#L-acc')&&r.addedNodes.length&&[...r.addedNodes].some(n=>n.classList&&n.classList.contains('r-acc')))))return;clearTimeout(tm);tm=setTimeout(()=>{try{axApply()}catch(e){}},60)}).observe(document.body,{childList:true,subtree:true})}
 window.__mf&&Object.assign(window.__mf,{axApply});
+/* ---------- opslag: je gegevens ook in de grote opslag van het toestel (IndexedDB), zodat ze niet verloren gaan als de kleine browseropslag vol raakt ---------- */
+const opsDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('mf-state',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ return{put:v=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'state');t.objectStore('kv').put(Date.now(),'at');t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})).catch(()=>false),
+  get:()=>open().then(d=>new Promise((res)=>{const q=d.transaction('kv','readonly').objectStore('kv').get('state');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}})();
+let opsBlock=false,opsLast=null,opsT=null;
+const opsQueue=v=>{opsLast=v;clearTimeout(opsT);opsT=setTimeout(()=>{const x=opsLast;opsLast=null;if(x)opsDB.put(x)},400)};
+{const _si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===window.localStorage&&k===LKEY){if(opsBlock)return;opsQueue(v);try{_si.call(this,k,v);if(localStorage.getItem('mf-idb'))localStorage.removeItem('mf-idb');return}catch(e){/* klein geheugen vol: geen verouderde kopie laten staan, de volledige versie staat in IndexedDB */try{localStorage.removeItem(LKEY)}catch(_){}try{_si.call(this,'mf-idb','1')}catch(_){}S.cfg.opsFull=today();return}}return _si.apply(this,arguments)}}
+/* bij het opstarten: stond alles alleen in IndexedDB, dan daar laden */
+if(localStorage.getItem('mf-idb')==='1'){opsBlock=true;opsDB.get().then(v=>{try{if(v){const o=JSON.parse(v);if(o&&o.cats){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,o);try{norm()}catch(e){}}}}catch(e){console.warn(e)}opsBlock=false;try{saveLocal()}catch(e){}try{renderAll()}catch(e){}})}
+window.addEventListener('pagehide',()=>{if(opsLast){opsDB.put(opsLast);opsLast=null}});
+/* de waarschuwing klopte niet: de browser laat ongeveer 10 MB toe, en de gegevens staan nu ook in IndexedDB */
+x6Storage=async function(){let used=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);used+=((localStorage.getItem(k)||'').length+k.length)*2}}catch(e){}let q=null;try{q=await navigator.storage?.estimate?.()}catch(e){}const mb=used/1048576;const full=localStorage.getItem('mf-idb')==='1';
+ if(full)x2Notify('stor2'+today().slice(0,7),'Gegevens in de grote opslag','De kleine browseropslag is vol. Je gegevens staan veilig in de opslag van het toestel (IndexedDB). Maak af en toe een back-up.');return{mb,warn:mb>8,q,full}};
+x6StorCard=function(){const st=x6StorInfo;if(!st)return'';return x2Card('📦 Opslag',`<p style="margin:0">De app gebruikt <b>${st.mb.toFixed(2)} MB</b> van de ongeveer 10 MB browseropslag${st.full?' (vol: je gegevens staan in de grote opslag van het toestel)':''}. Alles staat ook in de grote opslag van het toestel${st.q&&st.q.quota?` (beschikbaar: ${Math.round(st.q.quota/1048576)} MB)`:''}.</p>${x2Bar(Math.min(st.mb,10),10,st.warn?'var(--pink)':'#7fe0c2')}<p class="mut" style="font-size:13px">Laatste gecontroleerde back-up: ${S.cfg.bakOk&&S.cfg.bakOk!=='fout'?esc(x4Dl(S.cfg.bakOk)):'nog geen'}.</p>`)};
+/* de oude, onterechte melding uit je meldingen halen */
+{const L=S.cfg&&S.cfg.inbox;if(Array.isArray(L)){const n=L.length;S.cfg.inbox=L.filter(x=>!(String(x.k||'').startsWith('stor')&&!String(x.k).startsWith('stor2')));if(S.cfg.inbox.length!==n)setTimeout(()=>{try{mark('cfg');x6Badge()}catch(e){}},500)}}
+window.__mf&&Object.assign(window.__mf,{opsDB});
+/* lukte de allereerste weergave niet (bv. opgestart op een scherm dat nog niet klaar was), dan nu opnieuw */
+if(window.__mfShowFail){window.__mfShowFail=0;setTimeout(()=>{try{show()}catch(e){console.warn(e)}},0)}
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();

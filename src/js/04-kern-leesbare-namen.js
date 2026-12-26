@@ -205,7 +205,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 /* ---------- start ---------- */
 ($('monLbl').textContent=perLbl(cur),syncToday());
 $('shSlot').append($('rcMsg'),$('rcBox'),$('txForm'));$('rcMsg').style.display='block';$('rcMsg').style.margin='0 0 8px';$('shT').tabIndex=-1;
-fixTpl();linkTr();migCats();resetForm();applyPn();show();
+fixTpl();linkTr();migCats();resetForm();applyPn();try{show()}catch(e){window.__mfShowFail=1;console.warn("eerste weergave later",e)}
 
 
 /* ---------- facturen ---------- */

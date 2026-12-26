@@ -1,0 +1,19 @@
+/* ---------- opslag: je gegevens ook in de grote opslag van het toestel (IndexedDB), zodat ze niet verloren gaan als de kleine browseropslag vol raakt ---------- */
+const opsDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('mf-state',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ return{put:v=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'state');t.objectStore('kv').put(Date.now(),'at');t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})).catch(()=>false),
+  get:()=>open().then(d=>new Promise((res)=>{const q=d.transaction('kv','readonly').objectStore('kv').get('state');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}})();
+let opsBlock=false,opsLast=null,opsT=null;
+const opsQueue=v=>{opsLast=v;clearTimeout(opsT);opsT=setTimeout(()=>{const x=opsLast;opsLast=null;if(x)opsDB.put(x)},400)};
+{const _si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===window.localStorage&&k===LKEY){if(opsBlock)return;opsQueue(v);try{_si.call(this,k,v);if(localStorage.getItem('mf-idb'))localStorage.removeItem('mf-idb');return}catch(e){/* klein geheugen vol: geen verouderde kopie laten staan, de volledige versie staat in IndexedDB */try{localStorage.removeItem(LKEY)}catch(_){}try{_si.call(this,'mf-idb','1')}catch(_){}S.cfg.opsFull=today();return}}return _si.apply(this,arguments)}}
+/* bij het opstarten: stond alles alleen in IndexedDB, dan daar laden */
+if(localStorage.getItem('mf-idb')==='1'){opsBlock=true;opsDB.get().then(v=>{try{if(v){const o=JSON.parse(v);if(o&&o.cats){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,o);try{norm()}catch(e){}}}}catch(e){console.warn(e)}opsBlock=false;try{saveLocal()}catch(e){}try{renderAll()}catch(e){}})}
+window.addEventListener('pagehide',()=>{if(opsLast){opsDB.put(opsLast);opsLast=null}});
+/* de waarschuwing klopte niet: de browser laat ongeveer 10 MB toe, en de gegevens staan nu ook in IndexedDB */
+x6Storage=async function(){let used=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);used+=((localStorage.getItem(k)||'').length+k.length)*2}}catch(e){}let q=null;try{q=await navigator.storage?.estimate?.()}catch(e){}const mb=used/1048576;const full=localStorage.getItem('mf-idb')==='1';
+ if(full)x2Notify('stor2'+today().slice(0,7),'Gegevens in de grote opslag','De kleine browseropslag is vol. Je gegevens staan veilig in de opslag van het toestel (IndexedDB). Maak af en toe een back-up.');return{mb,warn:mb>8,q,full}};
+x6StorCard=function(){const st=x6StorInfo;if(!st)return'';return x2Card('📦 Opslag',`<p style="margin:0">De app gebruikt <b>${st.mb.toFixed(2)} MB</b> van de ongeveer 10 MB browseropslag${st.full?' (vol: je gegevens staan in de grote opslag van het toestel)':''}. Alles staat ook in de grote opslag van het toestel${st.q&&st.q.quota?` (beschikbaar: ${Math.round(st.q.quota/1048576)} MB)`:''}.</p>${x2Bar(Math.min(st.mb,10),10,st.warn?'var(--pink)':'#7fe0c2')}<p class="mut" style="font-size:13px">Laatste gecontroleerde back-up: ${S.cfg.bakOk&&S.cfg.bakOk!=='fout'?esc(x4Dl(S.cfg.bakOk)):'nog geen'}.</p>`)};
+/* de oude, onterechte melding uit je meldingen halen */
+{const L=S.cfg&&S.cfg.inbox;if(Array.isArray(L)){const n=L.length;S.cfg.inbox=L.filter(x=>!(String(x.k||'').startsWith('stor')&&!String(x.k).startsWith('stor2')));if(S.cfg.inbox.length!==n)setTimeout(()=>{try{mark('cfg');x6Badge()}catch(e){}},500)}}
+window.__mf&&Object.assign(window.__mf,{opsDB});
+/* lukte de allereerste weergave niet (bv. opgestart op een scherm dat nog niet klaar was), dan nu opnieuw */
+if(window.__mfShowFail){window.__mfShowFail=0;setTimeout(()=>{try{show()}catch(e){console.warn(e)}},0)}
