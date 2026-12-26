@@ -1683,6 +1683,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'inA1',n:'Testbank zicht',t:'Zichtrekening',s:0,nr:'BE68 5390 0754 7034'});S.imp.push({id:'inI1',ac:'inA1',f:'BE68539007547034-EX-2026-12.pdf',fb:1,n:2,at:'2026-12-01'});M.mark('acc','imp');
       return {ib:M.inIban('BE68539007547034-EX-2026-12.pdf'),no:M.inIban('uittreksel.pdf'),fix:M.inFix(),fb:!!S.imp.find(i=>i.id==='inI1').fb}})()""")
     check('rekeningnummer uit de bestandsnaam', r['ib']=='BE68539007547034' and r['no']=='' and r['fix']==1 and not r['fb'], str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf;const L=['Gereglementeerde Spaarrekening   EUR   Uittreksel 7   /1','IBAN BE00 1111 2222 3333   BIC BPOTBEB1XXX   Dhr. TEST PERSOON','Vorig saldo :   500,00 EUR','Verricht. n° Beschikb.',
+      '30-12 11   30-12 Uw overschrijving   -100,00 EUR','BE11 4444 5555 6666   REF123','Dhr. TEST PERSOON','Teststraat,1/2','1000 Brussel',
+      '02-01 12   02-01 Overschrijving in uw voordeel   1.250,00 EUR','BE11 4444 5555 6666   REF124','TEST PERSOON','Nieuw saldo op 02-01-2026 :   1.650,00 EUR','bpost bank','<<pagina>>'];
+      const r=M.bpParse(L);return {is:M.bpIs(L),ib:r.ib,tx:r.tx.map(t=>[t.d,t.a,t.n]),adr:JSON.stringify(r.tx).includes('Teststraat'),m:r.meta}})()""")
+    check('bpost-uittreksel: verrichtingen, jaar en saldo', r['is'] and r['ib']=='BE00111122223333' and r['tx']==[['2025-12-30',-100,'Dhr. TEST PERSOON · Uw overschrijving'],['2026-01-02',1250,'TEST PERSOON · Overschrijving in uw voordeel']] and not r['adr'] and r['m']['b0']==500 and r['m']['b1']==1650, str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
