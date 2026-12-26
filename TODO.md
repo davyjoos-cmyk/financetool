@@ -395,3 +395,10 @@ Gepland voor Mijn financiën:
 ## Ronde 26 december: Claude
 - [ ] Zoeken in gewone taal: bv. "uitgaven aan de dieren deze zomer" of "alles van Temu boven 20 euro" wordt een gefilterde lijst
 - [ ] Pensioen inschatten op basis van het loopbaanoverzicht, met het effect van ontbrekende jaren of deeltijds werk
+
+## Ronde 26 december: overdrachten
+- [ ] Eenzijdige overdrachten: betaling naar een eigen IBAN of een bekende exchange (Bitvavo, KuCoin, Revolut X, Kraken, Coinbase …) meteen als overdracht, ook zonder de andere kant
+- [ ] Rekeningen leren: vaak terugkerende tegenrekeningen die op een exchange of eigen rekening lijken, voorstellen om als eigen rekening te bewaren
+- [ ] Ruimere koppeling: kleine verschillen door kosten of koers (tot ± 2%), tot 7 dagen ertussen, en opgesplitste bedragen
+- [ ] Alle twijfelgevallen in één keer nakijken: per verrichting overdracht, uitgave of overslaan; niets vanzelf bewaren
+- [ ] Bestaande verrichtingen die nu fout staan in één keer opnieuw bekijken
