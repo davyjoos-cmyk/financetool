@@ -476,3 +476,9 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [ ] Map "Nog te verwerken": alles wat de app en Claude niet kunnen plaatsen, met de reden; opnieuw proberen of zelf zeggen wat het is (factuur, bon, afschrift, attest…), en dat onthouden voor gelijkaardige bestanden
 - [ ] Promo's voor wat ik koop: Claude zoekt wekelijks in de folders van mijn winkels naar promo's op mijn meest gekochte producten, met een seintje als er een is (gebruikt zoeken op het web)
 - [ ] Wat-als-rekenaar: vooraf zien wat een grote aankoop, lening of nieuw abonnement doet met de vooruitblik en de buffer
+
+## Verrichtingen automatisch verbeteren (26 december)
+- [ ] Ontbrekende IBAN of tegenpartij aanvullen uit een gelijkaardige verrichting (zelfde gestructureerde mededeling, klantnummer of terugkerend bedrag); via "Aanvullingen nakijken"
+- [ ] Vage kaartbetalingen (SUMUP *ABC, CCV*1234…) die de app niet thuisbrengt: Claude zoekt de zaak en plaats op het web
+- [ ] Zekerheid per categorie: score per indeling, alleen twijfelgevallen aan Claude of mij voorleggen
+- [ ] Regels opschonen: tegenstrijdige, overlappende of nooit gebruikte regels samenvoegen of voorstellen om te wissen
