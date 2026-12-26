@@ -1570,6 +1570,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));location.hash='instellingen';await w(400);const H=[];const f=()=>H.push(location.hash);addEventListener('hashchange',f);window.__mf.mkGo('overzicht','Kost van een gewoonte');await w(900);removeEventListener('hashchange',f);
       const c=[...document.querySelectorAll('#v-bonnetjes .card')].find(c=>/Kost van een gewoonte/.test(c.textContent));const top=c?Math.round(c.getBoundingClientRect().top):-1;return {H,top}})()""")
     check('melding: meteen naar het juiste scherm en kaartje', r['H'] == ['#bonnetjes'] and 0 <= r['top'] < 300, str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'kA1',n:'Testbank zicht',t:'Zichtrekening',s:0},{id:'kA2',n:'Andere bank',t:'Zichtrekening',s:0});
+      S.tx.push({id:'kb0',d:'2026-11-02',a:-5,n:'Bancontact testwinkel',c:'',ac:'kA1',x:{'Kaart':'•••• 4321'}},{id:'kc1',d:'2026-12-05',a:-23.45,n:'Kaartbetaling',c:'',ac:'kA2'},{id:'kc2',d:'2026-12-05',a:-23.45,n:'Kaartbetaling',c:'',ac:'kA1'});M.mark('tx');
+      const c=M.kaCard('TOTAAL 23,45\\nBANCONTACT\\nKaart: **** **** **** 4321\\nBedankt');const r=M.kaRc({winkel:'Testwinkel',datum:'2026-12-05',totaal:23.45,kaart:'4321',betaalwijze:'Bancontact',artikelen:[{naam:'Testartikel',bedrag:23.45}]});
+      const t1=S.tx.find(t=>t.id==='kc1'),t2=S.tx.find(t=>t.id==='kc2');return {c,r,on2:!!(t2.it&&t2.it.length),on1:!!(t1.it&&t1.it.length),x:t2.x}})()""")
+    check('betaalkaart op het ticket kiest de juiste rekening', r['c'] == {'d4':'4321','br':'Bancontact'} and r['on2'] and not r['on1'] and r['x'].get('Kaart (bonnetje)') == '•••• 4321', str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

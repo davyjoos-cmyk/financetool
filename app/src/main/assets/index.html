@@ -7092,6 +7092,28 @@ x10Go=function(vw,kw){const ib=$('x6Inbox');if(ib)ib.hidden=true;const all=['ove
  const go=()=>{const c=mkFind(target,kw);if(!c)return;c.classList.remove('nvgX');const h=(document.querySelector('header.wrap')||{}).offsetHeight||0;scrollTo(0,Math.max(0,c.getBoundingClientRect().top+scrollY-h-10));c.classList.remove('nvgHl');void c.offsetWidth;c.classList.add('nvgHl')};
  try{nvgPos[target]=0}catch(e){}if(view===target){go();return}location.hash=target;setTimeout(go,500)};
 window.__mf&&Object.assign(window.__mf,{mkGo:(...a)=>x10Go(...a)});
+/* ---------- betaalkaart op het kassaticket gebruiken om de juiste rekening te kiezen ---------- */
+const KA_BR=/(bancontact|maestro|visa|mastercard|master card|v pay|vpay|amex|american express|payconiq|apple pay|google pay|maaltijdcheque|edenred|sodexo|pluxee|monizze)/i;
+function kaCard(text){const T=String(text||'');let m=T.match(/(?:[x*•.]{2,}[\s-]?){1,4}(\d{4})\b/i)||T.match(/(?:kaart|card|pan|kaartnr|kaartnummer|nummer)\s*[:.]?\s*(?:[\dx*•]{4}[\s-]?){0,3}[x*•]{2,}\s?(\d{4})\b/i)||T.match(/(?:kaart|card)\s*(?:nr\.?|nummer)?\s*[:.]?\s*\.{0,3}(\d{4})\b/i);
+ const b=(T.match(KA_BR)||[])[1]||'';return m?{d4:m[1],br:b?b.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()):''}:b?{d4:'',br:b.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}:null}
+/* welke kaart hoort bij welke rekening: geleerd uit je afschriften, of zelf ingesteld */
+function kaMap(){const V={};S.tx.forEach(t=>{const k=t.x&&t.x['Kaart'];if(!k||!t.ac)return;const d=String(k).replace(/\D/g,'').slice(-4);if(d.length!==4)return;const o=V[d]=V[d]||{};o[t.ac]=(o[t.ac]||0)+1});
+ const M={};Object.entries(V).forEach(([d,o])=>{const best=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];if(best)M[d]=best[0]});Object.entries(S.cfg.cards||{}).forEach(([d,a])=>{if(a)M[d]=a;else delete M[d]});return M}
+{const _pr=parseReceiptText;parseReceiptText=function(text){const j=_pr.apply(this,arguments);try{if(j&&typeof j==='object'){const c=kaCard(text);if(c){if(c.d4&&!j.kaart)j.kaart=c.d4;if(c.br&&!j.betaalwijze)j.betaalwijze=c.br}}}catch(e){}return j}}
+{const _rp=rcPrompt;rcPrompt=function(){const p=_rp.apply(this,arguments);return p+'\nVoeg aan elk JSON-object ook "kaart" toe (de laatste 4 cijfers van de betaalkaart als die op het ticket staan, anders leeg) en "betaalwijze" (bv. Bancontact, Visa, Maestro, Payconiq, contant, maaltijdcheques, of leeg).'}}
+{const _rc=rcSave;rcSave=function(j){const d4=String(j&&j.kaart||'').replace(/\D/g,'').slice(-4);const acc=d4.length===4?kaMap()[d4]:null;const tot=Math.abs(+num(String(j&&j.totaal))||0);const hid=[];
+ if(acc&&tot){const d=/^\d{4}-\d{2}-\d{2}$/.test(j.datum||'')?j.datum:today();const C=S.tx.filter(t=>!t.r&&!(t.it&&t.it.length)&&t.c!=='tr'&&+t.a<0&&Math.abs(Math.abs(+t.a)-tot)<0.005&&Math.abs(xDays(t.d,d))<=3);
+  if(C.some(t=>t.ac===acc))C.filter(t=>t.ac!==acc).forEach(t=>{hid.push([t,t.r]);t.r='_kaart'})}
+ const n0=S.tx.length;let r;try{r=_rc.apply(this,arguments)}finally{hid.forEach(([t,r])=>{if(t.r==='_kaart'){if(r===undefined)delete t.r;else t.r=r}})}
+ try{if(d4.length===4||j&&j.betaalwijze){const items=JSON.stringify((j.artikelen||[]).slice(0,2).map(a=>String(a.naam||'').slice(0,80)));const t=S.tx.slice().reverse().find(t=>t.it&&t.it.length&&Math.abs(Math.abs(+t.a)-tot)<0.005&&JSON.stringify(t.it.slice(0,2).map(i=>i.n))===items);
+   if(t){t.x=t.x||{};if(d4.length===4)t.x['Kaart (bonnetje)']='•••• '+d4;if(j.betaalwijze)t.x['Betaalwijze (bonnetje)']=String(j.betaalwijze).slice(0,30);if(acc&&!t.ac&&S.tx.length>n0)t.ac=acc;mark('tx-'+t.d.slice(0,7))}}}catch(e){console.warn(e)}return r}}
+/* overzicht van je kaarten bij Vermogen */
+function kaCard2(){const M=kaMap();const seen=new Set();S.tx.forEach(t=>{const k=t.x&&(t.x['Kaart (bonnetje)']||t.x['Kaart']);const d=k&&String(k).replace(/\D/g,'').slice(-4);if(d&&d.length===4)seen.add(d)});const L=[...seen].sort();if(!L.length)return'';
+ const opts=S.acc.filter(a=>!a.closed).map(a=>[a.id,accLbl?accLbl(a):a.n]);
+ return x2Card('💳 Betaalkaarten',`<p class="mut" style="font-size:13px;margin-top:0">De laatste 4 cijfers van je kaart op een kassaticket bepalen op welke rekening het ticket komt. De app leert dat uit je afschriften; je kan het hier aanpassen.</p>${L.map(d=>`<div class="hb" style="grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center"><span>•••• ${esc(d)}</span><select data-kacard="${esc(d)}" aria-label="Rekening voor kaart ${esc(d)}"><option value="">Nog niet gekend</option>${opts.map(([id,n])=>`<option value="${esc(id)}"${M[d]===id?' selected':''}>${esc(n)}</option>`).join('')}</select></div>`).join('')}`)}
+document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.dataset.kacard)return;S.cfg.cards=S.cfg.cards||{};S.cfg.cards[s.dataset.kacard]=s.value;mark('cfg');toast(s.value?'Kaart gekoppeld aan de rekening':'Koppeling gewist')});
+x3W('vermogen',()=>{const el=x2Box('vermogen','kaC');if(el)el.innerHTML=kaCard2()});
+window.__mf&&Object.assign(window.__mf,{kaCard,kaMap,kaRc:(...a)=>rcSave(...a),kaParse:(...a)=>parseReceiptText(...a)});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
