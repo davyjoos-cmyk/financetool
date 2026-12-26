@@ -569,7 +569,7 @@ with sync_playwright() as p:
     check('Documenten: alles op één plaats met filter', dc['n'] > 3 and 'Facturen' in dc['f'] and 'Loonbrieven' in dc['f'] and 'Voorbeeld Energie' in df and 'Loonbrief' not in df, str(dc) + df[:200])
     wt = pg4.evaluate("window.__mf.weekTxt()")
     check('weekmelding met echte cijfers', '€' in wt and 'stand van' in wt, wt)
-    rn = pg4.evaluate("()=>{const m=window.__mf;m.S.cfg.pn={[('DLLCHEESEZBURGER')]:'DLL Cheeseburger'};m.S.tx.push({id:'kn1',d:'2026-12-01',a:-5,n:'AD',c:'',it:[{n:'Monster Energy Punch 50cl',a:1.79}]});const j=m.rcFixNames({artikelen:[{naam:'DLL CHEESEZBURGER 3',bedrag:1.92},{naam:'MONSTER ENERGY PUNCH 50C',bedrag:1.79},{naam:'BROOD',bedrag:2}]});return j.artikelen.map(a=>a.naam)}")
+    rn = pg4.evaluate("()=>{const m=window.__mf;m.S.cfg.artN={[('DLLCHEESEZBURGER')]:'DLL Cheeseburger'};m.S.tx.push({id:'kn1',d:'2026-12-01',a:-5,n:'AD',c:'',it:[{n:'Monster Energy Punch 50cl',a:1.79}]});const j=m.rcFixNames({artikelen:[{naam:'DLL CHEESEZBURGER 3',bedrag:1.92},{naam:'MONSTER ENERGY PUNCH 50C',bedrag:1.79},{naam:'BROOD',bedrag:2}]});return j.artikelen.map(a=>a.naam)}")
     check('productnamen verbeterd (geleerd en bekende namen)', rn[:2] == ['DLL Cheeseburger', 'Monster Energy Punch 50cl'] and rn[2].lower() == 'brood', str(rn))
     cl = pg4.evaluate("""()=>{const m=window.__mf,S=m.S,ms=new Set();const d=k=>{const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)};
       S.acc.push({id:'clA',n:'Test A',t:'Zichtrekening',s:0},{id:'clB',n:'Test B',t:'Zichtrekening',s:0});
