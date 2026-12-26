@@ -1605,6 +1605,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
        {id:'vs3x',d:'2026-09-12',a:-460,n:'Testoptiek',c:'',x:{'Winkel (bonnetje)':'Testoptiek'},it:[{n:'Bril A',a:412},{n:'Bril B',a:48}]});M.mark('tx');M.renderAll();
       const a=S.tx.find(t=>t.id==='vs1x'),b=S.tx.find(t=>t.id==='vs2x');return {gone:!S.tx.some(t=>t.id==='vs3x'),a:(a.it||[]).map(i=>i.n+':'+i.a),b:(b.it||[]).map(i=>i.n+':'+i.a)}})()""")
     check('bestelling met voorschot en rest gekoppeld aan beide betalingen', r['gone'] and r['a'] == ['Voorschot Testoptiek:210'] and r['b'][:2] == ['Bril A:412','Bril B:48'] and r['b'][2].endswith(':-210'), str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.lb=S.lb||[];S.lb.push({id:'lbq1',per:'2026-11',dt:'2026-11-24',to:'2026-11-30',mc:{n:20,w:-21.8,g:138.2},L:[{o:'Ecocheques',s:'info',a:250}],wgr:[]});M.mark('lb');M.renderAll();M.renderAll();
+      const T=S.tx.filter(t=>t.lbc&&t.lbc.startsWith('lbq1'));return T.map(t=>S.acc.find(a=>a.id===t.ac).t+':'+t.a+':'+t.c)})()""")
+    check('maaltijd- en ecocheques uit de loonbrief', sorted(r) == ['Ecocheques:250:tr','Maaltijdcheques:160:tr'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
