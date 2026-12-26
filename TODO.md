@@ -391,3 +391,7 @@ Gepland voor Mijn financiën:
 - [ ] Overzicht als dashboard op een groot scherm: saldo, budget, grafiek en te betalen in één beeld
 - [ ] Bonnetjes en pdf's vanuit een andere app op een verrichting slepen om ze te koppelen
 - [ ] Gsm en tablet automatisch gelijk houden via Google Drive op de achtergrond, met melding bij een conflict
+
+## Ronde 26 december: Claude
+- [ ] Zoeken in gewone taal: bv. "uitgaven aan de dieren deze zomer" of "alles van Temu boven 20 euro" wordt een gefilterde lijst
+- [ ] Pensioen inschatten op basis van het loopbaanoverzicht, met het effect van ontbrekende jaren of deeltijds werk
