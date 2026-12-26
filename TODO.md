@@ -419,3 +419,9 @@ Gepland voor Mijn financiën:
 ## Aanvullen en begunstigden
 - [ ] Nieuwe gegevens voor een verrichting die al bestaat (uit factuur, bon, mail, afschrift): scherm om de aanvullingen te bevestigen of te wijzigen
 - [ ] Van ingelezen facturen naam, rekeningnummer, adres en andere gegevens toevoegen aan de lijst van begunstigden
+
+## Kortingen op bonnetjes en facturen
+- [ ] Kortingslijnen koppelen aan het product: eerst op naam, dan op plaats op het ticket, controleren met het bedrag
+- [ ] 1+1 en 2+1 verdelen over de stuks; ticketkortingen apart laten
+- [ ] Bij twijfel niet koppelen maar mij het product laten kiezen
+- [ ] Kaartje "Echte korting?": gewone prijs vergelijken met wat ik de voorbije 12 maanden betaalde, per aankoop en per winkel beloofde en echte korting; alleen bij minstens 2 eerdere aankopen, met de vermelding dat het een aanwijzing is
