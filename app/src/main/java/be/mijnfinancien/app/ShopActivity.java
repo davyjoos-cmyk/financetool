@@ -164,12 +164,35 @@ public class ShopActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        if (docs) {
+            /* Doccle: witte achtergrond, cookies van de aanmeldpagina toelaten en geen 'app-webview' melden (anders blijft het scherm leeg) */
+            w.setBackgroundColor(android.graphics.Color.WHITE);
+            android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+            android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
+            String ua = s.getUserAgentString();
+            if (ua != null) s.setUserAgentString(ua.replace("; wv)", ")").replaceAll(" Version/\\d+(\\.\\d+)*", ""));
+            s.setLoadWithOverviewMode(true);
+            s.setUseWideViewPort(true);
+            s.setJavaScriptCanOpenWindowsAutomatically(true);
+        }
         w.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 if ("https".equals(req.getUrl().getScheme())) return false;
-                if (docs && req.hasGesture()) itsme(req.getUrl());
+                if (docs) {
+                    /* doorverwijzing naar een app: probeer eerst de webversie die de pagina zelf meegeeft */
+                    String fb = null;
+                    try { if ("intent".equals(req.getUrl().getScheme())) fb = android.content.Intent.parseUri(req.getUrl().toString(), android.content.Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url"); } catch (Exception ignored) { }
+                    if (fb != null && fb.startsWith("https://") && !req.hasGesture()) { view.loadUrl(fb); return true; }
+                    if (req.hasGesture()) itsme(req.getUrl());
+                    else if (info != null) info.setText("De pagina wilde een andere app openen. Tik op 'Aanmelden' op de pagina, of sluit en probeer opnieuw.");
+                }
                 return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, android.webkit.WebResourceError err) {
+                if (docs && req.isForMainFrame() && info != null) info.setText("Doccle laadt niet: " + err.getDescription() + ". Controleer je verbinding en probeer opnieuw.");
             }
 
             @Override
