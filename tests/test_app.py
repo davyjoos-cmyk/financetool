@@ -1629,6 +1629,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("window.__mf?window.__mf.S.tx.some(t=>t.id==='opsMark1'):'geen mf'")
     if r != True: print('ERRS', errs_k[-3:])
     check('gegevens uit de grote opslag (IndexedDB) als de browseropslag vol is', r is True, str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf;const j={winkel:'Delhaize Test',datum:'2026-12-21',totaal:11.40,artikelen:[{naam:'50CL MONSTER',bedrag:1.71},{naam:'PITTIGE RAUWKOST',bedrag:1.89},{naam:'NUTRI-BOOST -10%',bedrag:-0.18},{naam:'KIPPENBORSTFILET',bedrag:7.8},{naam:'NUTRI-BOOST -10%',bedrag:-0.78},{naam:'KORTING NUTRI-BOOST',bedrag:-0.96},{naam:'SUPERPLUS TEGOED',bedrag:-5}]};
+      const o=M.ttFix(j);return {tot:o.totaal,n:o.artikelen.map(a=>a.naam+':'+a.bedrag)}})()""")
+    check('tickettotaal: korting één keer, tegoed als betaling, betaald bedrag', abs(r['tot']-5.44) < 0.001 and 'KORTING NUTRI-BOOST:-0.96' not in r['n'] and 'Betaald met Superplus tegoed:-5' in r['n'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
