@@ -1585,6 +1585,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     HA = "Jouw bestelling 50012345\nAfschrift\nOrder nummer\n50012345\nDatum\n12 sep. 2026\nKostenoverzicht\n4 items\n€ 900,00\n-50%\n€ 450,00\nBezorging\nGratis\nBedrag\n€ 450,00\nProducten\nTESTMERK T.1\nTESTMERK T.1 V2\nSterkte\nL 1.25\nR 2.25\nCylinder\nL -0.50\nR -1.00\nAs\nL 90.00\nR 95.00\nTestglas Flex 1.6\n\n1\n€ 402,00\nTESTMERK T.2\nTESTMERK T.2 ZW\nSterkte\nL 1.25\nR 2.25\nTestglas Indoor 1.6\n\n1\n€ 0,00\nBGP 2e Multifocale bril MERK\n1\n€ 48,00\nSamenvatting\nSubtotaal\n€ 450,00\nVerzendmethode:\n€ 0,00\nTotaal (incl. 21% btw)\n€ 450,00"
     r = pk.evaluate("""async(T)=>{const M=window.__mf,S=M.S;const a=await M.ptGo(T,'');const m=await M.ptGo(T,'Testoptiek');const t=S.tx.find(x=>x.x&&x.x['Winkel (bonnetje)']==='Testoptiek');return {a,m,d:t&&t.d,a2:t&&t.a,it:t?t.it.map(i=>i.n+':'+i.a):[]}}""", HA)
     check('bestelling als tekst plakken (brillen)', 'winkel' in r['a'].lower() and r['d'] == '2026-09-12' and r['a2'] == -450 and r['it'] == ['TESTMERK T.1 V2 – Testglas Flex 1.6:402','TESTMERK T.2 ZW – Testglas Indoor 1.6:0','BGP 2e Multifocale bril MERK:48'], str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'enA',n:'Testbank',t:'Zichtrekening',s:0,nr:'BE71 0961 2345 6769'},{id:'enB',n:'Testrevo',t:'Zichtrekening',s:0});
+      S.tx.push({id:'en1',d:'2026-01-30',a:-100,n:'To Jan Testpersoon',c:'ov',ac:'enB',x:{'Tegenpartij':'Jan Testpersoon'},cp:'BE71 0961 2345 6769'},{id:'en2',d:'2026-01-31',a:-80,n:'To Jan Testpersoon',c:'ov',ac:'enB',x:{'Tegenpartij':'JAN TESTPERSOON'},cp:'BE71 0961 2345 6769'},
+       {id:'en3',d:'2026-02-03',a:25,n:'Betaling van TESTPERSOON JAN',c:'inc',ac:'enA',x:{'Tegenpartij':'TESTPERSOON JAN'}},{id:'en4',d:'2026-02-04',a:-30,n:'Betaling aan Piet Testpersoon',c:'ov',ac:'enA',x:{'Tegenpartij':'Piet Testpersoon'}});M.mark('tx');M.renderAll();
+      const c=id=>S.tx.find(t=>t.id===id).c;return {names:M.enNames(),c:[c('en1'),c('en2'),c('en3'),c('en4')]}})()""")
+    check('van jezelf naar jezelf is een overboeking', r['c'] == ['tr','tr','tr','ov'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
