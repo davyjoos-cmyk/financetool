@@ -425,3 +425,49 @@ Gepland voor Mijn financiën:
 - [ ] 1+1 en 2+1 verdelen over de stuks; ticketkortingen apart laten
 - [ ] Bij twijfel niet koppelen maar mij het product laten kiezen
 - [ ] Kaartje "Echte korting?": gewone prijs vergelijken met wat ik de voorbije 12 maanden betaalde, per aankoop en per winkel beloofde en echte korting; alleen bij minstens 2 eerdere aankopen, met de vermelding dat het een aanwijzing is
+
+## Besparen, inzicht, papieren en waarde (26 december)
+Volgorde: eerst "Echte korting?" (zie hierboven), dan 7, 10 en 5, daarna de rest. Punt 1 en 2 pas na de koppeling van kortingen aan producten.
+Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt staat erbij hoeveel gegevens nodig zijn. Het kaartje toont zelf "nog te weinig gegevens" tot dat bereikt is.
+
+### Besparen
+- [ ] 1. Beste moment om te kopen: hoe vaak een product in promo komt en wanneer de volgende waarschijnlijk valt.
+  - Al in de app: kaartje "🎁 Korting en promoties per jaar" (alleen totalen per winkel en jaar), "Prijsevolutie".
+  - Gegevens: wacht op de koppeling van kortingen aan producten. Per product minstens 3 promo's over 6 maanden of meer, dus meestal eerst meer tickets nodig.
+- [ ] 2. Voorraad slim aanvullen: hoeveel ik nodig heb tot de volgende promo.
+  - Al in de app: hoe vaak je iets koopt (boodschappenlijst, "bijna op" voor dierenvoeding). Geen voorraad of promoverwachting.
+  - Gegevens: steunt op punt 1 en op minstens 4 aankopen van hetzelfde product. Eerst meer tickets nodig.
+- [ ] 3. Krimpflatie: zelfde prijs maar minder inhoud, alleen als het gewicht op het ticket staat.
+  - Al in de app: inhoud en eenheidsprijs uit de artikelnaam halen (unitOf), alleen gebruikt bij "Waar is het goedkoopst?". Geen vergelijking van inhoud door de tijd.
+  - Gegevens: hetzelfde product minstens 2 keer met een gewicht op het ticket, met minstens 3 maanden ertussen. Delhaize-tickets van de website hebben vaak een gewicht, kastickets van andere winkels zelden. Waarschijnlijk eerst meer tickets nodig.
+- [ ] 4. Huismerk tegenover A-merk: besparing per jaar met het goedkopere alternatief.
+  - Al in de app (deels): kaartje "🏷️ Huismerk tegenover A-merk" met het aandeel en de bedragen. Er staat nog geen alternatief per product of besparing per jaar bij.
+  - Gegevens: per productsoort zowel huismerk als A-merk gekocht, bij voorkeur met eenheidsprijs. Volstaat waarschijnlijk voor wat je vaak koopt; voor de rest zijn meer tickets nodig.
+- [ ] 5. Goedkoopste winkel voor mijn boodschappenlijst, met mijn eigen prijzen per keten.
+  - Al in de app (deels): "🏷️ Waar is het goedkoopst?" per product, en de boodschappenlijst gegroepeerd per goedkoopste winkel. Er is nog geen totaal per keten voor de hele lijst, en ontbrekende prijzen worden niet geschat.
+  - Gegevens: producten gekocht in minstens 2 ketens. Volstaat voor een deel van de lijst; de rest wordt gemeld als "geen prijs in deze keten".
+
+### Inzicht
+- [ ] 6. Bijna op: seintje op basis van hoe snel ik iets normaal opnieuw koop.
+  - Al in de app (deels): alleen voor dierenvoeding (kaartje en melding "Dierenvoeding bijna op"). De boodschappenlijst kent het ritme per product al.
+  - Gegevens: minstens 3 aankopen per product. Volstaat voor wat je vaak koopt.
+- [ ] 7. Kost van een gewoonte per jaar, bijvoorbeeld Monster, koffie of kattenvoer.
+  - Al in de app (deels): "Grootste uitgaven per product" en "Meest gekocht". Gewoonten samennemen, kost per jaar en een zelfgekozen trefwoord ontbreken.
+  - Gegevens: volstaan; artikelen van bonnetjes, plus verrichtingen bij winkels zonder ticket als ruwe schatting.
+- [ ] 8. Impulsaankopen: kleine, eenmalige aankopen per winkel.
+  - Al in de app (deels): kaartje "Impulsaankopen?", alleen voor online aankopen (weekend of 's nachts). Niet op artikelniveau of per winkel.
+  - Gegevens: volstaan voor de winkels waarvan je tickets hebt; op verrichtingen alleen ruw.
+- [ ] 9. Kost per hobby: 3D-printen, e-liquid, vijver en tuin apart.
+  - Al in de app (deels): de categorie Hobby met subcategorieën 3D-printen en E-liquid en vapen; tuin zit bij Huis. Er is geen kaartje per hobby dat verrichtingen en bonartikelen samenbrengt, en vijver is geen subcategorie.
+  - Gegevens: volstaan, als verrichtingen en artikelen de juiste subcategorie hebben. Eventueel eerst een subcategorie Vijver aanmaken.
+
+### Papieren en waarde
+- [ ] 10. Inboedellijst voor de verzekering als pdf, met datum, prijs en bewijs.
+  - Al in de app (deels): "🧾 Garantie en serienummers uit je aankopen", bijlagen per verrichting, de documentenmap. Een inboedellijst of pdf-export ontbreekt.
+  - Gegevens: volstaan voor aankopen met een ticket of factuur. Wat je contant of zonder ticket kocht, vul je zelf aan.
+- [ ] 11. Garantie bij defect: product zoeken en meteen ticket en resterende garantie zien.
+  - Al in de app (deels): de zoekfunctie (ook in gewone taal via Claude), "🛡️ Garantie en retour" en het serienummer en de garantiedatum per verrichting. Zoeken toont de garantie en het ticket nog niet in één scherm.
+  - Gegevens: volstaan.
+- [ ] 12. Verkopen op Vinted: wat ik betaalde naast wat ik ervoor kreeg.
+  - Al in de app (deels): de Vinted-export en -mails, de rekening Vinted-saldo, verkopen als inkomen. Een verkocht artikel wordt niet gekoppeld aan de oorspronkelijke aankoop.
+  - Gegevens: verkopen staan in je export. De aankoopprijs is alleen gekend als het artikel op een ticket, factuur of Vinted-aankoop staat; anders vul je die zelf in.
