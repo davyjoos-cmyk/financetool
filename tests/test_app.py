@@ -1676,6 +1676,8 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     pk.wait_for_timeout(600)
     r = pk.evaluate("""(()=>{const x=document.querySelector('#x44W [data-dtopen="wtx0001"]');return {x:!!x,t:x&&x.textContent}})()""")
     check('winkelkaart: tickets per winkel aanklikbaar', r['x'] and '3 artikelen' in r['t'], str(r))
+    r = pk.evaluate("""(async()=>{const M=window.__mf,S=M.S;S.cfg.stmts=['h:abc123'];S.imp.push({id:'hiI1',f:'x.csv',h:'abc123',ac:''});const before=M.x14Known().has('h:abc123');window.confirm=()=>true;await M.hiReset();return {before,after:M.x14Known().has('h:abc123'),n:(S.cfg.stmts||[]).length}})()""")
+    check('na opnieuw beginnen mag hetzelfde uittreksel weer', r['before'] and not r['after'] and r['n']==0, str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

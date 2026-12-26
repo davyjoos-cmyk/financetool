@@ -14,7 +14,7 @@ async function hiReset(){const j=backup();const name=`financien-voor-herimport-$
   /* een bonnetje dat aan deze betaling hing, blijft als los ticket: bij het opnieuw inlezen koppelt de app het terug */
   if((t.it&&t.it.length)||t.r||(t.att&&t.att.length)){const x={};Object.entries(t.x||{}).forEach(([k,v])=>{if(/bonnetje|^winkel|bestelnummer/i.test(k))x[k]=v});out.push({id:uid(),d:t.d,a:t.a,n:t.x?.['Winkel (bonnetje)']||t.n,c:t.c,...(t.it?{it:t.it}:{}),...(t.r?{r:t.r}:{}),...(t.att?{att:t.att}:{}),...(t.nt?{nt:t.nt}:{}),...(t.gw?{gw:t.gw}:{}),...(t.sn?{sn:t.sn}:{}),x});tk++}gone++});
  const K=Object.keys(mem);if(K.length>20000)K.slice(0,K.length-20000).forEach(k=>delete mem[k]);
- S.tx=out;S.imp=[];S.cfg.reimpMem=mem;S.cfg.impOk={};S.cfg.afQ=[];S.cfg.reimpAt=today();mark('tx','imp','cfg');S.tx.forEach(t=>mark('tx-'+t.d.slice(0,7)));renderAll();return{keep,gone,tk}}
+ S.tx=out;S.imp=[];S.cfg.stmts=[];S.cfg.reimpMem=mem;S.cfg.impOk={};S.cfg.afQ=[];S.cfg.reimpAt=today();mark('tx','imp','cfg');S.tx.forEach(t=>mark('tx-'+t.d.slice(0,7)));renderAll();return{keep,gone,tk}}
 /* na het opnieuw inlezen: je eigen keuzes terugzetten */
 function hiRestore(){const mem=S.cfg.reimpMem;if(!mem)return 0;let n=0;S.tx.forEach(t=>{if(!hiImp(t)||t.hiDone)return;const m=mem[hiKey(t)];t.hiDone=1;if(!m)return;Object.assign(t,m);delete mem[hiKey(t)];mark('tx-'+t.d.slice(0,7));n++});if(n)mark('cfg');return n}
 {const _ra=renderAll;renderAll=function(){try{hiRestore()}catch(e){console.warn(e)}return _ra.apply(this,arguments)}}
@@ -38,3 +38,5 @@ function sbSug(){const R=[];S.acc.forEach(p=>{if(p.sub||p.closed||!['Zichtrekeni
 function sbCard(){const R=sbSug();if(!R.length)return'';return x2Card('🧩 Potjes onder hun hoofdrekening?',R.map((r,i)=>`<p style="margin:0 0 4px">${r.kids.length} spaarpotje${r.kids.length>1?'s':''} bij ${esc(r.p.inst||'')} lijken bij <b>${esc(r.p.n)}</b> te horen: <span class="mut">${esc(r.kids.map(k=>k.n).join(', '))}</span></p><div class="btns"><button class="btn" data-sbsug="${i}">Als subrekening van ${esc(r.p.n)}</button></div>`).join('')+'<p class="mut" style="font-size:13px">Ze blijven elk een eigen saldo hebben; geld ertussen telt als overboeking.</p>')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sbsug]');if(!b)return;const r=sbSug()[+b.dataset.sbsug];if(!r)return;r.kids.forEach(k=>{k.sub=r.p.id});mark('acc');renderAll();toast(`${r.kids.length} potjes staan nu onder ${r.p.n}`)});
 x3W('vermogen',()=>{const el=x2Box('vermogen','sbB');if(el)el.innerHTML=sbCard()});
+/* na een eerdere herstart: uittreksels die niet meer in de app staan, mogen opnieuw ingelezen worden */
+try{if(S.cfg.reimpAt&&(S.cfg.stmts||[]).length){const H=new Set((S.imp||[]).map(i=>i.h&&'h:'+i.h).filter(Boolean));const b=S.cfg.stmts.length;S.cfg.stmts=S.cfg.stmts.filter(k=>H.has(k));if(S.cfg.stmts.length!==b)mark('cfg')}}catch(e){}
