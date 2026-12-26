@@ -402,3 +402,13 @@ Gepland voor Mijn financiën:
 - [x] Ruimere koppeling: kleine verschillen door kosten of koers (tot ± 2%), tot 7 dagen ertussen, en opgesplitste bedragen
 - [x] Alle twijfelgevallen in één keer nakijken: per verrichting overdracht, uitgave of overslaan; niets vanzelf bewaren
 - [x] Bestaande verrichtingen die nu fout staan in één keer opnieuw bekijken
+
+## Ronde 26 december: navigatie
+- [ ] Scrollpositie per scherm onthouden: terugkeren brengt je naar dezelfde plek
+- [ ] Na sluiten of bewaren van een verrichting, factuur of venster blijven staan; aangepast item licht even op
+- [ ] Terugknop van Android: eerst venster of zijpaneel sluiten, dan vorig scherm op dezelfde plek, pas daarna de app sluiten
+- [ ] Opengeklapte kaartjes en lijsten (alle termijnen, maanden …) blijven open bij terugkomen
+- [ ] Meldingen openen het juiste kaartje of de juiste verrichting en springen er meteen naartoe
+- [ ] Spring-naar-menu bovenaan lange schermen met de kaartjes van dat scherm
+- [ ] Minder gebruikte kaartjes standaard ingeklapt; onthouden welke je openklapt
+- [ ] Laden zonder te verspringen: kaartjes krijgen alvast hun ruimte
