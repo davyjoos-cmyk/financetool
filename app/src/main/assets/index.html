@@ -6425,6 +6425,66 @@ const x42Wire=()=>{const g=$('x42Go');if(g)g.onclick=x42Open;const m=$('x42Mg');
 x3W('vermogen',()=>{const el=x2Box('vermogen','x42V');if(el){el.innerHTML=x42TrBtn()+x42Card();x42Wire()}});
 x3W('opschonen',()=>{const el=x2Box('opschonen','x42O');if(el){el.innerHTML=x42TrBtn();x42Wire()}});
 Object.assign(window.__mf,{x42One,x42Target,x42Doubt,x42Learn,x42Splits,x42Merge,x42MergeSug,x42Open});
+/* ---------- gsm en tablet automatisch gelijk houden: zonder vraag laden als hier niets veranderde, samenvoegen bij een conflict ---------- */
+let x45Loading=false;
+{const _mk=mark;mark=function(...k){const r=_mk.apply(this,k);try{if(S.cfg&&S.cfg.sync&&!x45Loading&&!(k.length===1&&k[0]==='cfg'))S.cfg.lDirty=Date.now()}catch(e){}return r}}
+/* sneller wegschrijven (15 s in plaats van 45 s) */
+{const _w=x9SyncWrite;x9SyncWrite=function(){if(!(S.cfg.sync&&window.MF_APK&&window.Android&&window.Android.bakHas&&window.Android.bakHas()))return;clearTimeout(x9SyncT);x9SyncT=setTimeout(()=>{try{S.cfg.wAt=Date.now();S.cfg.wDev=x9Dev();S.cfg.sBase=S.cfg.wAt;delete S.cfg.lDirty;window.Android.bakWrite(backup())}catch(e){}},15000)}}
+const X45ARR=['tx','acc','pl','sub','goal','pay','imp','cats','docs','lb','rules'];
+function x45Merge(o){const out={};X45ARR.forEach(k=>{const R=Array.isArray(o[k])?o[k]:null,L=Array.isArray(S[k])?S[k]:null;if(!R&&!L)return;if(!R||!L){out[k]=R||L;return}
+  const ids=new Set(R.map(x=>x&&x.id).filter(Boolean));out[k]=R.concat(L.filter(x=>x&&x.id&&!ids.has(x.id)))});return out}
+function x45Load(o,how){const cur=JSON.stringify(S);const keep={sync:S.cfg.sync};x45Loading=true;try{const mg=how==='merge'?x45Merge(o):null;Object.keys(S).forEach(k=>{if(!(k in o))delete S[k]});delete o.app;delete o.v;Object.assign(S,o);if(mg)Object.assign(S,mg);S.demo=false;Object.assign(S.cfg,keep);S.cfg.sBase=+(o.cfg&&o.cfg.wAt)||Date.now();
+  if(how!=='merge')delete S.cfg.lDirty;mark('cfg','acc','pl','sub','goal','pay','imp','cats','docs',...txMonths().map(m=>'tx-'+m))}finally{x45Loading=false}if(how==='merge'){S.cfg.lDirty=Date.now();x9SyncWrite()}renderAll();return cur}
+x9SyncGot=function(txt){let o;try{o=JSON.parse(txt)}catch(e){return}if(!o||o.app!=='mijn-financien'||!Array.isArray(o.tx))return;const rAt=+(o.cfg&&o.cfg.wAt)||0,base=+S.cfg.sBase||+S.cfg.wAt||0;
+ if(!rAt||rAt<=base+2000||(o.cfg.wDev===x9Dev()&&base))return;const dirty=+S.cfg.lDirty||0;const dt=new Date(rAt).toLocaleString('nl-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const undo=cur=>()=>{const c=JSON.parse(cur);x45Loading=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,c);mark('cfg','acc','pl','sub','goal','pay','imp','cats','docs',...txMonths().map(m=>'tx-'+m));x45Loading=false;renderAll()};
+ if(!dirty||dirty<base){const cur=x45Load(o,'replace');toast(`Bijgewerkt met je andere toestel (${dt})`,undo(cur));return}
+ /* hier én op het andere toestel gewijzigd: samenvoegen, niets gaat verloren; daarna kiezen kan nog */
+ const cur=x45Load(o,'merge');try{x2Notify('sync'+rAt,'Gsm en tablet samengevoegd',`Op beide toestellen werd iets gewijzigd. Alles is samengevoegd; dubbel nakijken kan bij Opschonen.`)}catch(e){}
+ toast(`Beide toestellen wijzigden iets: samengevoegd (${dt})`,undo(cur),'Ongedaan maken')};
+/* af en toe kijken of het andere toestel iets bewaarde, zolang de app open staat */
+if(window.MF_APK)setInterval(()=>{if(!document.hidden&&S.cfg&&S.cfg.sync)try{x9SyncRead()}catch(e){}},5*60*1000);
+Object.assign(window.__mf,{x45Merge,x9SyncGot:t=>x9SyncGot(t)});
+/* ---------- tablet: brede indeling, draaien, dashboard, slepen naar een verrichting ---------- */
+const x44Wide=()=>innerWidth>=1000;
+const _x44css=document.createElement('style');_x44css.textContent=`
+@media (min-width:1000px){
+ body.x44side main{margin-right:460px;transition:margin .2s}
+ body.x44side #sheet{left:auto;right:0;width:460px;align-items:stretch;justify-content:stretch;background:none;pointer-events:none}
+ body.x44side #sheet .sheet-bg{display:none}
+ body.x44side #sheet>.sheet-b{pointer-events:auto;height:100vh;height:100dvh;max-height:100dvh;border-radius:0;width:100%;box-shadow:-8px 0 30px #0006;overflow:auto}
+ body.x44side .row.x44on,body.x44side [data-id].x44on{outline:2px solid var(--sky);outline-offset:-2px;border-radius:10px}
+ #x44D .x44g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ #x44D .x44t{background:var(--bg3);border-radius:14px;padding:10px 12px}
+ #x44D .x44t small{display:block;color:var(--mut)}#x44D .x44t b{font-size:22px;font-variant-numeric:tabular-nums}
+}
+@media (min-width:1400px){.view:not(#v-verrichtingen):not(#v-instellingen){column-count:3}}
+@media (max-width:999px){#x44D{display:none}}
+.x44drop{outline:3px dashed var(--sky)!important;outline-offset:-3px}`;document.head.appendChild(_x44css);
+/* lijst links, details rechts: het bewerkvenster wordt een zijpaneel en de lijst blijft bruikbaar */
+function x44Side(){const sh=$('sheet');const on=x44Wide()&&sh&&!sh.hidden&&view==='verrichtingen';document.body.classList.toggle('x44side',!!on)}
+new MutationObserver(x44Side).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['hidden']});
+/* draaien of het venster groter/kleiner maken: opnieuw tekenen zodat grafieken en kolommen passen */
+let x44W=innerWidth,x44T=null;addEventListener('resize',()=>{clearTimeout(x44T);x44T=setTimeout(()=>{if(Math.abs(innerWidth-x44W)<40)return;const was=x44W>=1000,nu=innerWidth>=1000;x44W=innerWidth;x44Side();try{R[view]()}catch(e){}if(was!==nu)try{renderAll()}catch(e){}},250)});
+addEventListener('orientationchange',()=>setTimeout(()=>{x44W=0;dispatchEvent(new Event('resize'))},300));
+/* dashboard bovenaan Overzicht op een groot scherm */
+function x44Dash(){const m=curPer();const st=monthStats(m);const bud=sum(S.cats.filter(c=>!c.p&&catG(c.id)!=='spaar'),c=>+budOf(c)||0);const left=bud-st.exp;
+ const cash=sum(S.acc.filter(a=>/zicht|spaar|contant/i.test(a.t||'')),a=>+accVal(a)||0);const due=plOf('inv').filter(i=>i.st!=='paid'&&i.due&&i.due<=xAddD(today(),30));const dueS=sum(due,i=>Math.abs(+i.a||0));
+ const M=[];let p=m;for(let i=0;i<6;i++){M.unshift(p);p=addM(p,-1)}const S6=M.map(x=>monthStats(x));const mx=Math.max(1,...S6.map(s=>Math.max(s.inc,s.exp)));
+ const bars=S6.map((s,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="display:flex;gap:2px;align-items:flex-end;height:70px"><span title="inkomsten" style="width:10px;background:var(--pos);border-radius:3px;height:${Math.round(s.inc/mx*70)}px"></span><span title="uitgaven" style="width:10px;background:var(--neg);border-radius:3px;height:${Math.round(s.exp/mx*70)}px"></span></div><small class="mut">${esc(mLbl(M[i]).slice(0,3))}</small></div>`).join('');
+ return`<div class="card" id="x44D" style="column-span:all"><div class="x44g"><div class="x44t"><small>Op je rekeningen</small><b>${esc(f2(cash))}</b></div><div class="x44t"><small>Budget over deze periode</small><b class="${left<0?'neg':'pos'}">${esc(f2(left))}</b></div><div class="x44t"><small>Te betalen (30 dagen)</small><b>${esc(f2(dueS))}</b><small>${due.length} factu${due.length===1?'ur':'ren'}</small></div><div class="x44t"><small>Nettovermogen</small><b>${esc(f2(netW()))}</b></div></div>
+  <div style="display:flex;gap:6px;margin-top:10px;align-items:flex-end">${bars}</div><small class="mut">Inkomsten (groen) en uitgaven (rood), laatste 6 maanden</small></div>`}
+x3W('overzicht',()=>{if(!x44Wide())return;const v=$('v-overzicht');if(!v)return;$('x44D')?.remove();const h=v.querySelector('h2');const d=document.createElement('div');d.innerHTML=x44Dash();(h?h.nextSibling:v.firstChild)?v.insertBefore(d.firstChild,h?h.nextSibling:v.firstChild):v.appendChild(d.firstChild)});
+/* bonnetjes en pdf's op een verrichting slepen (vanuit een andere app in gesplitst scherm, of een bestand) */
+function x44TxOf(el){const r=el&&el.closest&&el.closest('[data-id],[data-tx],[data-edit]');if(!r)return null;const id=r.dataset.id||r.dataset.tx||r.dataset.edit;return S.tx.find(t=>t.id===id)?id:null}
+async function x44Attach(id,files){const t=S.tx.find(x=>x.id===id);if(!t)return;let n=0;for(const f of files){if(!f)continue;try{const fid=await x12Store(f,'bijlage',{tx:id});if(!fid)continue;t.att=(t.att||[]).concat([{id:fid,n:String(f.name).slice(0,80)}]);n++;
+  /* een foto van een bonnetje: artikelen erbij laten lezen */
+  if(/^image\//.test(f.type||'')&&typeof ocrReceipt==='function'&&!(t.it&&t.it.length)){const j=typeof x31First==='function'&&x31First()?await askJSON(rcPrompt(false),{images:[f]}).catch(()=>null):await ocrReceipt(f).catch(()=>null);if(j&&Array.isArray(j.artikelen)&&j.artikelen.length)t.it=j.artikelen.map(a=>({n:String(a.naam||a.n||'').slice(0,80),a:Math.abs(+num(String(a.bedrag??a.a??''))||0)})).filter(a=>a.n)}}catch(e){console.warn(e)}}
+ mark('tx-'+t.d.slice(0,7));toast(n?`${n} bestand${n===1?'':'en'} gekoppeld aan ${titleOf(t)}`:'Koppelen lukte niet');try{R[view]()}catch(e){}}
+let x44Over=null;document.addEventListener('dragover',e=>{const id=x44TxOf(e.target);if(!id||!e.dataTransfer||![...e.dataTransfer.types||[]].includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';const r=e.target.closest('[data-id],[data-tx],[data-edit]');if(x44Over!==r){x44Over?.classList.remove('x44drop');x44Over=r;r.classList.add('x44drop')}});
+document.addEventListener('dragleave',e=>{if(x44Over&&!x44Over.contains(e.relatedTarget)){x44Over.classList.remove('x44drop');x44Over=null}});
+document.addEventListener('drop',e=>{const id=x44TxOf(e.target);x44Over?.classList.remove('x44drop');x44Over=null;if(!id||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();x44Attach(id,[...e.dataTransfer.files])});
+Object.assign(window.__mf,{x44Dash,x44Attach,x44Side});
 /* ---------- kassatickets: al lezen terwijl de volgende nog binnenkomen ---------- */
 const x41Seen=new Set();let x41Busy=false,x41Final=false;const x41Tot={new:0,link:0,dup:0,fout:0,leeg:0,check:0,her:0};
 const x41Key=r=>{const b=String(r&&r.b||'');return(r&&r.m?(r.m.d||'')+'|'+(r.m.t||''):'')+'|'+b.length+'|'+b.slice(0,48)+b.slice(-48)};
