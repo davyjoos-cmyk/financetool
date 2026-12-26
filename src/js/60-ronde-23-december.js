@@ -282,7 +282,7 @@ document.addEventListener('click',e=>{if(e.target.id==='x3SexGo')x3SexGo()});
  addEventListener('hashchange',()=>{if(location.hash!=='#verrichtingen')off()});
  ['impGo','impCancel'].forEach(id=>$(id).addEventListener('click',()=>setTimeout(off,0)));
  $('impBox').addEventListener('toggle',()=>{if(!$('impBox').open)off()});
- addEventListener('scroll',()=>{if(document.body.classList.contains('shareMode')&&!$('impGo').disabled&&scrollY>200)off()},{passive:true});
+ /* niet meer bij het scrollen: dan sprong de hele app tevoorschijn en verdween de import uit beeld */
  addEventListener('focus',()=>{if(document.body.classList.contains('shareMode')&&!$('impGo').disabled&&!csv)off()})}
 
 /* --- rekeningen bij dezelfde instelling samenvoegen --- */

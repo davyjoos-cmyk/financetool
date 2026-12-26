@@ -1688,6 +1688,8 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       '02-01 12   02-01 Overschrijving in uw voordeel   1.250,00 EUR','BE11 4444 5555 6666   REF124','TEST PERSOON','Nieuw saldo op 02-01-2026 :   1.650,00 EUR','bpost bank','<<pagina>>'];
       const r=M.bpParse(L);return {is:M.bpIs(L),ib:r.ib,tx:r.tx.map(t=>[t.d,t.a,t.n]),adr:JSON.stringify(r.tx).includes('Teststraat'),m:r.meta}})()""")
     check('bpost-uittreksel: verrichtingen, jaar en saldo', r['is'] and r['ib']=='BE00111122223333' and r['tx']==[['2025-12-30',-100,'Dhr. TEST PERSOON · Uw overschrijving'],['2026-01-02',1250,'TEST PERSOON · Overschrijving in uw voordeel']] and not r['adr'] and r['m']['b0']==500 and r['m']['b1']==1650, str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;const d=new Date(Date.now()-3*864e5).toISOString().slice(0,10);S.tx.push({id:'dbx0001',d,a:-12.34,n:'TESTWINKEL DUBBEL',c:''},{id:'dbx0002',d,a:-12.34,n:'TESTWINKEL DUBBEL',c:''});M.mark('tx');const h=M.x3TwiceCard();return {a:h.includes('data-dtopen="dbx0001"'),b:h.includes('data-dtopen="dbx0002"')}})()""")
+    check('twee keer hetzelfde bedrag: details per verrichting', r['a'] and r['b'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

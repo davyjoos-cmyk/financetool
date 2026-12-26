@@ -4019,7 +4019,7 @@ document.addEventListener('click',e=>{if(e.target.id==='x3SexGo')x3SexGo()});
  addEventListener('hashchange',()=>{if(location.hash!=='#verrichtingen')off()});
  ['impGo','impCancel'].forEach(id=>$(id).addEventListener('click',()=>setTimeout(off,0)));
  $('impBox').addEventListener('toggle',()=>{if(!$('impBox').open)off()});
- addEventListener('scroll',()=>{if(document.body.classList.contains('shareMode')&&!$('impGo').disabled&&scrollY>200)off()},{passive:true});
+ /* niet meer bij het scrollen: dan sprong de hele app tevoorschijn en verdween de import uit beeld */
  addEventListener('focus',()=>{if(document.body.classList.contains('shareMode')&&!$('impGo').disabled&&!csv)off()})}
 
 /* --- rekeningen bij dezelfde instelling samenvoegen --- */
@@ -7328,6 +7328,11 @@ function bpParse(L){const tx=[],nrs=[];let ib='',kind='',b0=null,b1=null,b1d='',
   if(L&&bpIs(L)){const r=bpParse(L);if(r.tx.length)return{tx:r.tx,ib:r.ib,nrs:r.nrs,note:'bpost bank'+(r.kind?' · '+r.kind:''),meta:r.meta}}}return _ft.apply(this,arguments)}}
 {const _op=onPdf;onPdf=async function(file){let L=null;try{L=await bpLayout(await file.arrayBuffer())}catch(e){}if(L&&bpIs(L)&&typeof onMulti==='function')return onMulti([file]);return _op.apply(this,arguments)}}
 window.__mf&&Object.assign(window.__mf,{bpIs,bpParse});
+/* ---------- 'Twee keer hetzelfde bedrag': elke verrichting tonen en aanklikbaar maken; melding zelf aantikken werkt ook ---------- */
+{const _c=x3TwiceCard;x3TwiceCard=function(){const h=_c.apply(this,arguments);if(!h)return h;try{const P=x3Twice();let i=0;
+ return h.replace(/<div class="btns" style="margin:0">/g,m=>{const p=P[i++];if(!p)return m;return p.L.map(t=>{const a=S.acc.find(x=>x.id===t.ac);const o=(t.x&&(t.x['Originele tekst']||t.x['Mededeling']||t.x['Omschrijving']))||'';return`<span role="button" tabindex="0" data-dtopen="${esc(t.id)}" style="display:block;padding:6px 0;border-top:1px dashed var(--line);cursor:pointer"><b>${esc(dLbl(t.d))}</b> · ${esc(titleOf(t))} · ${esc(f2(t.a))}<br><small class="mut">${esc(a?a.n:'geen rekening')}${t.src?' · '+esc(t.src):''}${o?' · '+esc(String(o).slice(0,90)):''}</small> <span style="text-decoration:underline dotted">details</span></span>`}).join('')+m})}catch(e){return h}}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#toastT');if(!t||$('toastU').hidden)return;$('toastU').click()});
+window.__mf&&Object.assign(window.__mf,{x3TwiceCard:()=>x3TwiceCard()});
 /* ---------- Vermogen: per rekening (en per instelling) inklappen ---------- */
 {const css=document.createElement('style');css.textContent=`.r-acc.accX>*:not(:nth-child(-n+4)):not(.accT){display:none!important}.accT{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--sky,#8fd3ff);font:inherit;font-size:13px;padding:2px 0;cursor:pointer;min-height:28px}h3.grp{cursor:pointer}h3.grp::before{content:'▾ ';opacity:.6}h3.grp.accGX::before{content:'▸ '}`;document.head.appendChild(css)}
 function axApply(){const box=$('L-acc');if(!box)return;const X=S.cfg.accX||{};box.querySelectorAll('.r-acc').forEach(r=>{const inp=r.querySelector('[data-k="acc"][data-id]');if(!inp)return;const id=inp.dataset.id;r.dataset.axid=id;r.classList.toggle('accX',!!X[id]);let b=r.querySelector(':scope>.accT');if(!b){b=document.createElement('button');b.type='button';b.className='accT';r.appendChild(b)}b.textContent=X[id]?'▸ Details tonen':'▾ Inklappen';b.dataset.axt=id});
