@@ -1600,6 +1600,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.tx.push({id:'oc1x',d:'2026-09-03',a:-9.06,n:'Ad Testwinkel Aalst',c:'bood',ac:'ocA',x:{'Winkel':'Testwinkel'}},{id:'oc2x',d:'2026-09-07',a:9.06,n:'Overschrijving van PIET VREEMD',c:'',ac:'ocB',x:{'Tegenpartij':'PIET VREEMD'}},
        {id:'oc3x',d:'2026-10-01',a:-50,n:'Naar Kind spaar',c:'',ac:'ocA'},{id:'oc4x',d:'2026-10-01',a:50,n:'Overschrijving',c:'',ac:'ocB'});M.mark('tx');const C=M.trC().map(c=>c.t.id+'>'+c.u.id);return C.filter(x=>/oc\\dx/.test(x))})()""")
     check('overboekingen: geen aankoop of betaling aan een ander voorstellen', 'oc3x>oc4x' in r and 'oc1x>oc2x' not in r, str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'vsA',n:'Testbank',t:'Zichtrekening',s:0});
+      S.tx.push({id:'vs1x',d:'2026-09-12',a:-210,n:'TESTOPTIEK AALST',c:'',ac:'vsA'},{id:'vs2x',d:'2026-10-20',a:-250,n:'TESTOPTIEK AALST',c:'',ac:'vsA'},
+       {id:'vs3x',d:'2026-09-12',a:-460,n:'Testoptiek',c:'',x:{'Winkel (bonnetje)':'Testoptiek'},it:[{n:'Bril A',a:412},{n:'Bril B',a:48}]});M.mark('tx');M.renderAll();
+      const a=S.tx.find(t=>t.id==='vs1x'),b=S.tx.find(t=>t.id==='vs2x');return {gone:!S.tx.some(t=>t.id==='vs3x'),a:(a.it||[]).map(i=>i.n+':'+i.a),b:(b.it||[]).map(i=>i.n+':'+i.a)}})()""")
+    check('bestelling met voorschot en rest gekoppeld aan beide betalingen', r['gone'] and r['a'] == ['Voorschot Testoptiek:210'] and r['b'][:2] == ['Bril A:412','Bril B:48'] and r['b'][2].endswith(':-210'), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
