@@ -393,8 +393,8 @@ Gepland voor Mijn financiën:
 - [ ] Gsm en tablet automatisch gelijk houden via Google Drive op de achtergrond, met melding bij een conflict
 
 ## Ronde 26 december: Claude
-- [ ] Zoeken in gewone taal: bv. "uitgaven aan de dieren deze zomer" of "alles van Temu boven 20 euro" wordt een gefilterde lijst
-- [ ] Pensioen inschatten op basis van het loopbaanoverzicht, met het effect van ontbrekende jaren of deeltijds werk
+- [x] Zoeken in gewone taal: bv. "uitgaven aan de dieren deze zomer" of "alles van Temu boven 20 euro" wordt een gefilterde lijst
+- [x] Pensioen inschatten op basis van het loopbaanoverzicht, met het effect van ontbrekende jaren of deeltijds werk
 
 ## Ronde 26 december: overdrachten
 - [x] Eenzijdige overdrachten: betaling naar een eigen IBAN of een bekende exchange (Bitvavo, KuCoin, Revolut X, Kraken, Coinbase …) meteen als overdracht, ook zonder de andere kant

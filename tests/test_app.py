@@ -1192,6 +1192,8 @@ with sync_playwright() as p:
         elif 'Beantwoord de vraag' in txt: out = 'Je gaf **€ 12** uit aan testbakker.'
         elif 'retourtermijn' in txt: out = [{'winkel':'Testshop','retourDagen':30,'garantieJaar':2,'voorwaarden':'ongebruikt'}]
         elif 'persoonlijk archief' in txt: out = {'titel':'Testattest pensioensparen','afzender':'Testbank','datum':'2026-02-01','jaar':'2025','samenvatting':'Attest voor de aangifte.','bedragen':[{'label':'Gestort','bedrag':1050}],'fiscaal':[{'code':'1361','label':'Pensioensparen','bedrag':1050}],'actie':'Bijdrage betalen','vervaldag':'2099-01-31','te_betalen':25,'iban':'','ogm':''}
+        elif 'Zet deze zoekvraag' in txt: out = {'van':'2026-10-01','tot':'2026-10-31','categorieen':[],'woorden':['testbakker'],'min':3,'max':None,'richting':'uit','rekeningen':[],'uitleg':'Uitgaven bij testbakker in oktober vanaf 3 euro'}
+        elif 'werknemerspensioen' in txt: out = {'pensioenjaar':2042,'leeftijd':67,'loopbaanjaren':44,'bruto_maand_alleenstaande':1800,'bruto_maand_gezin':2250,'netto_maand_indicatie':1650,'aannames':['test'],'ontbrekend':'±30 euro per maand per ontbrekend jaar','deeltijds':'4/5 kost ±40 euro per maand','tips':['Kijk mypension.be']}
         elif 'Bepaal wat het is' in txt: out = {'soort':'anders','samenvatting':'Attest pensioensparen'}
         elif 'loonbrie' in txt: out = {'loonbrieven':[{'werkgever':'Testwerkgever','periode_van':'2026-11-01','periode_tot':'2026-11-30','soort':'maandloon','totalen':{'bruto':3000,'netto':2100}}]}
         else: out = {'ok':True}
@@ -1248,6 +1250,19 @@ with sync_playwright() as p:
       const seen=window.__mf.x41Seen.size;full={app:'mf-tickets',site:'delhaize',v:1,R:[img(1),img(2),img(3),img(4)]};await window.__shop();for(let i=0;i<120&&window.__mf.x41Seen.size;i++)await new Promise(z=>setTimeout(z,250));
       return {seen,left:window.__mf.x41Seen.size}}""")
     check('kassatickets worden al gelezen terwijl de volgende binnenkomen, zonder dubbel tellen', lv=={'seen':3,'left':0}, str(lv))
+    # zoeken in gewone taal en pensioen inschatten
+    pq.evaluate("window.__mf.S.tx.push({id:'qz1',d:'2026-10-05',a:-3.2,n:'TESTBAKKER AALST',c:'',ac:''},{id:'qz2',d:'2026-10-06',a:-2.5,n:'TESTBAKKER AALST',c:'',ac:''})")
+    pq.evaluate("document.getElementById('x6Srch')?document.getElementById('x6Srch').click():null"); pq.wait_for_timeout(200)
+    pq.fill('#x6FindQ','wat gaf ik in oktober uit bij de bakker'); pq.wait_for_timeout(400)
+    hasNl = pq.evaluate("!!document.getElementById('x43Go')")
+    if hasNl: pq.click('#x43Go'); pq.wait_for_timeout(800)
+    nl = pq.inner_text('#x6FindR') if hasNl else ''
+    check('zoeken in gewone taal via Claude', hasNl and 'Uitgaven bij testbakker' in nl and ('1 verrichting' in nl or 'verrichtingen' in nl) and '2,50' not in nl, nl[:200])
+    pq.evaluate("document.getElementById('x6Find').hidden=true;window.__mf.S.cfg.career={rows:[{j:'2008',h:'Werknemer',loon:20000,dagen:312,inact:0,tijd:''}],yrs:{},asOf:'2008'};window.__mf.mark('cfg');location.hash='loon'"); pq.wait_for_timeout(400)
+    pq.fill('#x43Gj','1975'); pq.click('#x43Pb'); pq.wait_for_timeout(900)
+    pen = pq.evaluate("(document.getElementById('x32W')||{}).innerText||''")
+    check('pensioen inschatten op basis van het loopbaanoverzicht', '2042' in pen and 'Deeltijds' in pen, pen[:200])
+    pq.evaluate("document.getElementById('x32W')?.remove()")
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
     pq.close()
     pz.close()
