@@ -1,7 +1,7 @@
 /* ---------- geld van jezelf naar jezelf is altijd een overboeking ---------- */
 const enTok=s=>normN(s).split(' ').filter(w=>w.length>=2&&!/^(to|van|naar|from|aan|de|der|den|het|mr|mevr|dhr|mevrouw|meneer)$/.test(w));
 /* je eigen naam: zelf ingevuld, of geleerd van overschrijvingen naar of van je eigen rekeningnummers */
-function enNames(){const set=new Set();(S.cfg.ownN||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(n=>set.add(n));
+function enNames(){const set=new Set();[S.cfg.ownN||'',S.cfg.holder||''].join(',').split(',').map(s=>s.trim()).filter(Boolean).forEach(n=>set.add(n));
  if(!S.cfg.ownNoAuto){const M=y42OwnMap();const C={};S.tx.forEach(t=>{const ib=y42Cp(t);if(!ib||!M.has(ib))return;const n=String(t.x?.['Tegenpartij']||'').trim();if(enTok(n).length>=2)C[n.toUpperCase()]=(C[n.toUpperCase()]||0)+1});Object.entries(C).filter(([,c])=>c>=2).forEach(([n])=>set.add(n))}
  return[...set].filter(n=>enTok(n).length>=2)}
 function enIsOwn(t,N){const T=' '+normN([t.x?.['Tegenpartij']||'',t.n||'',typeof titleOf==='function'?titleOf(t):''].join(' '))+' ';return N.some(n=>enTok(n).every(w=>T.includes(' '+w+' ')))}
