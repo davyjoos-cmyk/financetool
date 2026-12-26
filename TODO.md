@@ -387,3 +387,7 @@ Gepland voor Mijn financiën:
 
 ## Ronde 26 december: tablet
 - [ ] Tabletindeling in dezelfde APK: op een breed scherm (bv. Xiaomi Pad 7) lijst links en details rechts, kaartjes naast elkaar; op de gsm blijft alles zoals het is
+- [ ] Tablet liggend en staand: indeling past zich aan bij draaien
+- [ ] Overzicht als dashboard op een groot scherm: saldo, budget, grafiek en te betalen in één beeld
+- [ ] Bonnetjes en pdf's vanuit een andere app op een verrichting slepen om ze te koppelen
+- [ ] Gsm en tablet automatisch gelijk houden via Google Drive op de achtergrond, met melding bij een conflict
