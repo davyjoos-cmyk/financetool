@@ -1699,6 +1699,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;if(!M.lbGaps)return 'geen';const y=new Date().getFullYear()-1;S.lb.push({id:'ejL1',per:y+'-11',wg:'Testwerkgever NV',soort:'maandloon'},{id:'ejL2',per:y+'-12',wg:'Testwerkgever NV',soort:'maandloon'});
       S.tx.push({id:'ejT1',d:y+'-12-16',a:1500,n:'TESTWERKGEVER NV',c:'inc'},{id:'ejT2',d:y+'-11-28',a:2000,n:'TESTWERKGEVER NV LOON',c:'inc'});M.mark('tx');const G=M.lbGaps();return G.some(g=>g.t&&g.t.id==='ejT1')?'gemeld':'ok'})()""")
     check('half december van de werkgever: eindejaarspremie, geen loonbrief nodig', r in ('ok','geen'), str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;const y=new Date().getFullYear()-1;['01','02','03'].forEach((m,i)=>S.tx.push({id:'vsT'+i,d:y+'-'+m+'-15',a:500,n:'TESTWERKGEVER NV',c:'inc'}));M.mark('tx');
+      return {vs:M.lbIsVs({d:y+'-12-15',a:510,n:'TESTWERKGEVER NV'},['testwerkgever']),ej:M.lbIsVs({d:y+'-12-16',a:1500,n:'TESTWERKGEVER NV'},['testwerkgever'])}})()""")
+    check('voorschot half december blijft loon, premie niet', r['vs'] and not r['ej'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

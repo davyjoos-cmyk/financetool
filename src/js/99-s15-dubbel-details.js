@@ -3,3 +3,4 @@
  return h.replace(/<div class="btns" style="margin:0">/g,m=>{const p=P[i++];if(!p)return m;return p.L.map(t=>{const a=S.acc.find(x=>x.id===t.ac);const o=(t.x&&(t.x['Originele tekst']||t.x['Mededeling']||t.x['Omschrijving']))||'';return`<span role="button" tabindex="0" data-dtopen="${esc(t.id)}" style="display:block;padding:6px 0;border-top:1px dashed var(--line);cursor:pointer"><b>${esc(dLbl(t.d))}</b> · ${esc(titleOf(t))} · ${esc(f2(t.a))}<br><small class="mut">${esc(a?a.n:'geen rekening')}${t.src?' · '+esc(t.src):''}${o?' · '+esc(String(o).slice(0,90)):''}</small> <span style="text-decoration:underline dotted">details</span></span>`}).join('')+m})}catch(e){return h}}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#toastT');if(!t||$('toastU').hidden)return;$('toastU').click()});
 window.__mf&&Object.assign(window.__mf,{x3TwiceCard:()=>x3TwiceCard()});
+window.__mf&&Object.assign(window.__mf,{lbIsVs:(t,w)=>lbIsVs(t,w)});
