@@ -979,7 +979,7 @@ with sync_playwright() as p:
     bvt = pz.evaluate("(()=>{const c=[...document.querySelectorAll('.card')].find(c=>/Bedrijfsvoorheffing per maand/.test(c.textContent));if(!c)return 'geen kaart';const m=c.textContent.match(/([\\d.]+) te laag/);const v=m?+m[1].replace(/\\./g,''):0;return v<6000&&!/-\\d/.test(c.querySelector('table').textContent)||c.textContent.slice(0,300)})()")
     check('bedrijfsvoorheffing: positieve bedragen en realistische schatting', bvt is True, str(bvt))
     pt, _ = fresh(b); pt.evaluate("location.hash='opschonen'"); pt.wait_for_timeout(500)
-    pt.evaluate("(()=>{const S=window.__mf.S;S.tx.push({id:'tl1',d:'2026-11-21',a:-48.53,n:'4871 04XX XXXX 5396 AALST',x:{Uur:'16:36'}});})()")
+    pt.evaluate("(()=>{const S=window.__mf.S;S.tx.push({id:'tl1',d:'2026-11-21',a:-48.53,n:'4871 04XX XXXX 1234 AALST',x:{Uur:'16:36'}});})()")
     pt.set_input_files('#x21F', os.path.join(FX,'Timeline.json')); pt.wait_for_timeout(1500)
     tl = pt.evaluate("(()=>{const m=window.__mf,S=m.S;const t=S.tx.find(x=>x.id==='tl1');const C=m.x21Cands(t);return S.cfg.tlInfo&&S.cfg.tlInfo.n===2&&C.length===1&&C[0].p==='ChIJtest1'&&C[0].q==='tijd'&&m.x21Time(t)===996})()")
     check('Google Maps-tijdlijn inlezen en bezoek bij betaling vinden', tl is True, str(tl))
@@ -1607,7 +1607,7 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('bestelling met voorschot en rest gekoppeld aan beide betalingen', r['gone'] and r['a'] == ['Voorschot Testoptiek:210'] and r['b'][:2] == ['Bril A:412','Bril B:48'] and r['b'][2].endswith(':-210'), str(r))
     r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.lb=S.lb||[];S.lb.push({id:'lbq1',per:'2026-11',dt:'2026-11-24',to:'2026-11-30',mc:{n:20,w:-21.8,g:138.2},L:[{o:'Ecocheques',s:'info',a:250}],wgr:[]});M.mark('lb');M.renderAll();M.renderAll();
       const T=S.tx.filter(t=>t.lbc&&t.lbc.startsWith('lbq1'));return T.map(t=>S.acc.find(a=>a.id===t.ac).t+':'+t.a+':'+t.c)})()""")
-    check('maaltijd- en ecocheques uit de loonbrief', sorted(r) == ['Ecocheques:250:tr','Maaltijdcheques:160:tr'], str(r))
+    check('ecocheques uit de loonbrief (maaltijdcheques telt de app al zelf)', sorted(r) == ['Ecocheques:250:tr'], str(r))
     r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.tx.push({id:'gd01x',d:'2026-11-03',a:-1.2,n:'Testautomaat 750',c:'',ac:'',x:{'Mededeling':'Testmededeling 123'}},{id:'gd02x',d:'2026-11-04',a:-1.3,n:'Testautomaat 750',c:'',ac:''});M.mark('tx');location.hash='opschonen';M.renderAll();await w(600);
       const d=[...document.querySelectorAll('#v-opschonen .gdD')].find(x=>/Testmededeling 123/.test(x.textContent));if(!d)return {err:'geen'};d.open=true;d.querySelector('[data-dtopen]').click();await w(200);const t=(document.getElementById('x32W')||{}).innerText||'';document.getElementById('x32W')?.remove();return {ok:/Testautomaat/.test(t)}})()""")
     check('niet ingedeeld: de verrichtingen van een groep bekijken', r.get('ok'), str(r))
@@ -1619,6 +1619,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.acc.push({id:'kgR',n:'Revolut zichtrekening',inst:'Revolut',t:'Zichtrekening',s:0});location.hash='vermogen';M.renderAll();await w(500);
       const ta=document.getElementById('kaAddT');ta.value='Testbank Mastercard •••• 1111\\nRevolut Visa 2222 07/27';document.getElementById('kaAdd').click();await w(300);const id=M.kaMap()['2222'];const a=S.acc.find(x=>x.id===id);return {n:S.cfg.cardN,m:a?((a.inst||'')+' '+a.n):''}})()""")
     check('eigen betaalkaarten toevoegen, rekening op naam gekozen', r['n'].get('1111',{}).get('n') == 'Testbank Mastercard' and r['n'].get('2222',{}).get('n') == 'Revolut Visa' and 'revolut' in r['m'].lower(), str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;location.hash='vermogen';M.renderAll();await w(700);const row=document.querySelector('#L-acc .r-acc');if(!row)return {err:'geen rij'};const b=row.querySelector('.accT');if(!b)return {err:'geen knop',html:row.outerHTML.slice(0,300)};b.click();await w(100);
+      const x=row.classList.contains('accX'),hid=[...row.children].slice(4).filter(c=>!c.classList.contains('accT')).every(c=>getComputedStyle(c).display==='none');const id=row.dataset.axid;return {x,hid,saved:!!(S.cfg.accX||{})[id]}})()""")
+    check('vermogen: rekening inklappen en onthouden', r.get('x') and r.get('hid') and r.get('saved'), str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;const L='Rente vorige maand '+'.'.repeat(60)+' De deposito s komen in aanmerking voor bescherming door het garantiefonds';S.tx.push({id:'lw01x',d:'2026-05-01',a:1,n:L,c:'ov',ac:'',x:{'Tegenpartij':L}},{id:'lw02x',d:'2026-05-02',a:1,n:'Rente vorige maand',c:'ov',ac:'',x:{'Tegenpartij':'RENTE VORIGE MAAND'}});M.mark('tx');location.hash='verrichtingen';M.renderAll();await w(600);return document.documentElement.scrollWidth<=window.innerWidth+1})()""")
+    check('lange namen bij samenvoegen lopen niet buiten het scherm', r is True, str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
