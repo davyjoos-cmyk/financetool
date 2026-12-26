@@ -1668,6 +1668,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const R=M.rvParse(L),by={};R.tx.forEach(t=>{by[t._p]=Math.round(((by[t._p]||0)+t.a)*100)/100});return {is:M.rvIs(L),n:R.tx.length,by,nm:R.tx.map(t=>t.n),card:R.tx[2]&&R.tx[2].xd.Kaart,ib:R.ibs[0]}})()""")
     check('revolut-overzicht: onderdelen en saldi', r['is'] and r['n']==7 and r['by']=={'main':15,'pockets':2,'kid':3,'kidP':1}, str(r))
     check('revolut-overzicht: pocket-namen en kaart', r['nm'][1]=='Naar pocket' and r['nm'][3]=='Naar pocket' and r['card']=='123456******0000', str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'psK1',n:'Testkind Revolut',t:'Kindrekening',s:0,inst:'Revolut',who:'Testkind'},{id:'psT1',n:'Testkind Revolut pockets',t:'Spaarrekening',s:0,inst:'Revolut',who:'Testkind',sub:'psK1'},{id:'psA1',n:'Potje een',t:'Spaarrekening',s:0,who:'Testkind',sub:'psK1'},{id:'psA2',n:'Potje twee',t:'Spaarrekening',s:5,inst:'Revolut',who:'Testkind'},{id:'psZ1',n:'Ander spaar',t:'Spaarrekening',s:0,who:'Iemand'});
+      S.tx.push({id:'psx001',d:'2026-02-01',a:5,n:'Inleg',c:'',ac:'psA2'});M.mark('acc','tx');M.renderAll();const n0=M.psSug().length;const b=document.querySelector('[data-pssam]');b&&b.click();
+      return {n0,b:!!b,left:S.acc.filter(a=>/^psA/.test(a.id)).length,z:!!S.acc.find(a=>a.id==='psZ1'),tx:S.tx.find(t=>t.id==='psx001')?.ac,s:S.acc.find(a=>a.id==='psT1').s,after:M.psSug().length}})()""")
+    check('pockets samenvoegen', r['n0']==1 and r['left']==0 and r['z'] and r['tx']=='psT1' and r['s']==5 and r['after']==0, str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
