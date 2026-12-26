@@ -1,0 +1,15 @@
+/* Verslag van de mails die Claude las: welke mail, en wat de app ermee deed. Alleen afzender, onderwerp, datum en resultaat; niet de tekst van de mail. */
+function y48Log(m,st,msg){const id=String(m.id||(m.from+'|'+m.subj+'|'+m.date)),k=String(hid(id));const L=S.cfg.mailLog=(S.cfg.mailLog||[]).filter(x=>x.k!==k);
+ L.unshift({k,d:/^\d{4}-\d{2}-\d{2}/.test(m.date||'')?m.date.slice(0,10):'',van:String(m.from||'').slice(0,100),o:String(m.subj||'').slice(0,140),st,msg:String(msg||'').slice(0,260),at:today()});S.cfg.mailLog=L.slice(0,60);
+ /* niet gelezen of mislukt: niet als gezien laten staan, dan komt de mail bij de volgende zoekbeurt opnieuw aan bod */
+ if(st==='wacht'||st==='fout')S.cfg.mseen=(S.cfg.mseen||[]).filter(x=>x!==k);mark('cfg')}
+const Y48ST={ok:'✓',niets:'–',wacht:'⏳',fout:'⚠'};
+function y48Rij(x){const t=x.st==='wacht'?'Nog niet gelezen (maximum per keer bereikt). Komt bij een volgende zoekbeurt aan bod.':x.st==='fout'?'Lezen mislukte'+(x.msg?': '+x.msg:'')+'. De app probeert het later opnieuw.':x.msg||'Gelezen';
+ return`<div data-y48r="${esc(x.k)}" style="padding:8px 0;border-top:1px solid var(--line,#8884)"><b style="overflow-wrap:anywhere">${Y48ST[x.st]||''} ${esc(x.o||'(geen onderwerp)')}</b><div class="mut" style="font-size:13px;overflow-wrap:anywhere">${esc(x.van.replace(/<[^>]*>/g,'').replace(/"/g,'').trim()||x.van)}${x.d?' · '+esc(dLbl(x.d)):''}</div><div style="font-size:14px;overflow-wrap:anywhere">${esc(t)}</div></div>`}
+function y48Html(){const L=S.cfg.mailLog||[];if(L.length)return`<details id="y48" style="margin-top:12px"><summary>Wat Claude in je mails las (${L.length})</summary>${L.map(y48Rij).join('')}<div class="btns" style="margin-top:8px"><button class="btn ghost" id="y48Wis">Lijst wissen</button></div></details>`;
+ /* van vóór dit verslag: toon wat Claude de laatste week toevoegde */
+ const van=xAddD(today(),-7);const R2=[...plOf('inv').filter(i=>i.src==='ai'&&(i.add||'')>=van).map(i=>({at:i.add,n:'Factuur van '+i.lev,s:f2(i.a)+(i.st==='paid'?', betaald':'')+(i.d?' · '+dLbl(i.d):'')})),...(S.cfg.adocs||[]).filter(o=>(o.at||'')>=van).map(o=>({at:o.at,n:'Document: '+o.titel,s:[o.af,o.d&&dLbl(o.d)].filter(Boolean).join(' · ')}))].sort((a,b)=>a.at<b.at?1:-1).slice(0,40);
+ if(!R2.length)return'';return`<details id="y48" style="margin-top:12px"><summary>Deze week door Claude toegevoegd (${R2.length})</summary><p class="mut" style="font-size:13px">Uit je mails en uit documenten die je zelf importeerde. Vanaf de volgende zoekbeurt zie je hier per mail wat ermee gebeurde.</p>${R2.map(r=>`<div style="padding:8px 0;border-top:1px solid var(--line,#8884)"><b style="overflow-wrap:anywhere">${esc(r.n)}</b><div class="mut" style="font-size:13px">${esc(r.s)}</div></div>`).join('')}</details>`}
+{const _c=x3MailCard;x3MailCard=function(){const h=_c.apply(this,arguments);const v=y48Html();if(!v)return h;const i=h.lastIndexOf('</div>');return i<0?h+v:h.slice(0,i)+v+h.slice(i)}}
+document.addEventListener('click',e=>{if(e.target.id==='y48Wis'){S.cfg.mailLog=[];mark('cfg');R.instellingen()}});
+Object.assign(window.__mf,{y48Log,y48Html});

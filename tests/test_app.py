@@ -1287,6 +1287,21 @@ with sync_playwright() as p:
       S.tx.push({id:'syL',d:'2026-12-21',a:-2,n:'Hier',c:'',ac:''});M.mark('tx-2026-12');const o2=JSON.parse(JSON.stringify(o));o2.cfg.wAt=Date.now()+60000;o2.tx.push({id:'syR2',d:'2026-12-22',a:-3,n:'Weer tablet',c:'',ac:''});o2.tx=o2.tx.filter(t=>t.id!=='syL');M.x9SyncGot(JSON.stringify(o2));return [a,S.tx.some(t=>t.id==='syL'),S.tx.some(t=>t.id==='syR2')]})()""")
     check('gsm en tablet: automatisch laden, bij conflict samenvoegen zonder verlies', sy == [True, True, True], str(sy))
     check('geen js-fouten (meer Claude)', not errs_q, '; '.join(errs_q)[:300])
+    # verslag van mails die Claude las
+    def apim(r):
+        body = _jq.loads(r.request.post_data); txt = str(body['messages'][0]['content'])
+        if 'Kapotte mail' in txt: r.fulfill(status=400, content_type='application/json', body=_jq.dumps({'error':{'message':'testfout'}})); return
+        out = {'soort':'factuur','leverancier':'Testgarage','datum':'2026-12-20','bedrag':45,'munt':'EUR','artikelen':[]} if 'Onderhoud' in txt else {'soort':'anders'}
+        r.fulfill(status=200, content_type='application/json', body=_jq.dumps({'content':[{'type':'text','text':_jq.dumps(out)}],'usage':{'input_tokens':10,'output_tokens':5}}))
+    pq.unroute('https://api.anthropic.com/**'); pq.route('https://api.anthropic.com/**', apim)
+    ml = pq.evaluate("""async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));S.cfg.mailLog=[];window.__x32Cap=3;const T='Je order: totaal te weten 45,00 EUR. Geheime mailtekst.';
+     M.x3MailIngest([['g1','Onderhoud wagen'],['g2','Zomaar iets'],['g3','Kapotte mail'],['g4','Vierde mail']].map(([id,subj])=>({id,subj,from:'"Test <b>x" <a@test.be>',date:'2026-12-20',text:T})));
+     for(let i=0;i<60&&(S.cfg.mailLog||[]).length<4;i++)await w(250);const st=Object.fromEntries(S.cfg.mailLog.map(x=>[x.o,x.st]));const n=S.cfg.mseen.length;
+     location.hash='instellingen';await w(400);M.renderAll();await w(200);const d=document.getElementById('y48');if(d)d.open=true;return {st,txt:d?d.innerText:'',geheim:JSON.stringify(S.cfg.mailLog).includes('Geheime'),br:document.documentElement.scrollWidth<=window.innerWidth,log:S.cfg.mailLog}}""")
+    check('mail: verslag per mail die Claude las', ml['st'] == {'Onderhoud wagen':'ok','Zomaar iets':'ok','Kapotte mail':'fout','Vierde mail':'wacht'} and 'Testgarage' in ml['txt'] and 'bij Documenten' in ml['txt'] and not ml['geheim'] and ml['br'], str(ml))
+    pq.locator('#y48').screenshot(path='/tmp/y48.png')
+    ml2 = pq.evaluate("""async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));window.__x32Cap=5;M.x3MailIngest([['g1','Onderhoud wagen'],['g4','Vierde mail']].map(([id,subj])=>({id,subj,from:'a@test.be',date:'2026-12-20',text:'Je order: 45,00 EUR'})));await w(2500);const s=S.cfg.mailLog.filter(x=>x.o==='Vierde mail').map(x=>x.st);document.getElementById('y48Wis').click();await w(200);return [s,S.cfg.mailLog.length,(document.getElementById('y48')||{}).textContent||'']}""")
+    check('mail: niet gelezen mail komt later opnieuw, lijst wissen', ml2[0] == ['ok'] and ml2[1] == 0 and 'Testgarage' in ml2[2], str(ml2))
     pq.close()
     pz.close()
     # kassatickets van delhaize.be: nagebootste site, een ticket openen, de rest vanzelf opvragen
