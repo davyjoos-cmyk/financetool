@@ -1567,6 +1567,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     det = pk.evaluate("document.getElementById('v-overzicht').innerText")
     pk.evaluate("document.querySelector('[data-owno]').click()"); pk.wait_for_timeout(300)
     check('onderweg: details zien en wissen', 'Je bestelling 12345678' in det and pk.evaluate("window.__mf.S.cfg.mord.length") == 0 and pk.evaluate("window.__mf.S.cfg.mordNo.length") == 1, det[-400:])
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));location.hash='instellingen';await w(400);const H=[];const f=()=>H.push(location.hash);addEventListener('hashchange',f);window.__mf.mkGo('overzicht','Kost van een gewoonte');await w(900);removeEventListener('hashchange',f);
+      const c=[...document.querySelectorAll('#v-bonnetjes .card')].find(c=>/Kost van een gewoonte/.test(c.textContent));const top=c?Math.round(c.getBoundingClientRect().top):-1;return {H,top}})()""")
+    check('melding: meteen naar het juiste scherm en kaartje', r['H'] == ['#bonnetjes'] and 0 <= r['top'] < 300, str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
