@@ -1608,6 +1608,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.lb=S.lb||[];S.lb.push({id:'lbq1',per:'2026-11',dt:'2026-11-24',to:'2026-11-30',mc:{n:20,w:-21.8,g:138.2},L:[{o:'Ecocheques',s:'info',a:250}],wgr:[]});M.mark('lb');M.renderAll();M.renderAll();
       const T=S.tx.filter(t=>t.lbc&&t.lbc.startsWith('lbq1'));return T.map(t=>S.acc.find(a=>a.id===t.ac).t+':'+t.a+':'+t.c)})()""")
     check('maaltijd- en ecocheques uit de loonbrief', sorted(r) == ['Ecocheques:250:tr','Maaltijdcheques:160:tr'], str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.tx.push({id:'gd01x',d:'2026-11-03',a:-1.2,n:'Testautomaat 750',c:'',ac:'',x:{'Mededeling':'Testmededeling 123'}},{id:'gd02x',d:'2026-11-04',a:-1.3,n:'Testautomaat 750',c:'',ac:''});M.mark('tx');location.hash='opschonen';M.renderAll();await w(600);
+      const d=[...document.querySelectorAll('#v-opschonen .gdD')].find(x=>/Testmededeling 123/.test(x.textContent));if(!d)return {err:'geen'};d.open=true;d.querySelector('[data-dtopen]').click();await w(200);const t=(document.getElementById('x32W')||{}).innerText||'';document.getElementById('x32W')?.remove();return {ok:/Testautomaat/.test(t)}})()""")
+    check('niet ingedeeld: de verrichtingen van een groep bekijken', r.get('ok'), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
