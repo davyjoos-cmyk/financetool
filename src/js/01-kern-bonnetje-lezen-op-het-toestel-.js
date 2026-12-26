@@ -369,7 +369,7 @@ const TRW=/overschrijving|overboeking|transfer|virement|naar |van |eigen rekenin
 function trCands(){const N=S.cfg.trNo||{},pool=S.acc.filter(a=>!HOLD_T.includes(a.t)),A=id=>pool.find(a=>a.id===id);
  const L=S.tx.filter(t=>t.ac&&A(t.ac)&&!(t.sp&&t.sp.length)&&t.c!=='set'&&+t.a&&!(t.pr&&S.tx.some(u=>u.id===t.pr)));
  const pos={};L.forEach(t=>{if(+t.a>0){const k=Math.abs(+t.a).toFixed(2);(pos[k]=pos[k]||[]).push(t)}});
- const ment=(t,a)=>{const s=(String(t.n||'')+' '+Object.values(t.x||{}).join(' ')).toLowerCase(),dg=s.replace(/\D/g,''),nd=a.nr?ibanN(a.nr).replace(/\D/g,''):'';return!!((a.nr&&(ibansIn(s).includes(ibanN(a.nr))||(nd.length>=6&&dg.includes(nd.slice(-6)))))||(a.n&&a.n.length>=4&&s.includes(a.n.toLowerCase()))||(a.inst&&a.inst.length>=4&&s.includes(a.inst.toLowerCase().split(' ')[0])))};
+ const ment=(t,a)=>{const s=(String(t.n||'')+' '+Object.values(t.x||{}).join(' ')).toLowerCase(),dg=s.replace(/\D/g,''),nd=a.nr?ibanN(a.nr).replace(/\D/g,''):'';return!!(((a.nrs||[]).some(x=>ibansIn(s).includes(ibanN(x))))||(a.nr&&(ibansIn(s).includes(ibanN(a.nr))||(nd.length>=6&&dg.includes(nd.slice(-6)))))||(a.n&&a.n.length>=4&&s.includes(a.n.toLowerCase()))||(a.inst&&a.inst.length>=4&&s.includes(a.inst.toLowerCase().split(' ')[0])))};
  const spec=t=>t.c&&!['tr','inc','ov',''].includes(t.c)&&catG(t.c)!=='spaar';
  const out=[];L.filter(t=>+t.a<0).forEach(t=>{(pos[Math.abs(+t.a).toFixed(2)]||[]).forEach(u=>{if(u.ac===t.ac||N[t.id+'|'+u.id])return;const dd=Math.abs((pd(u.d)-pd(t.d))/864e5);if(dd>3)return;
   const at=A(t.ac),au=A(u.ac);let sc=0;if(t.c==='tr'||u.c==='tr')sc+=3;if(ment(t,au)||ment(u,at))sc+=2;if(TRW.test(t.n)||TRW.test(u.n)||P_OWN.test(t.n)||P_OWN.test(u.n))sc+=1;if(dd===0)sc+=1;if(spec(t))sc-=2;if(spec(u))sc-=2;

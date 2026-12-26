@@ -300,7 +300,7 @@ document.addEventListener('click',e=>{const t=e.target;const g=t.closest('[data-
 /* --- onbekende begunstigden --- */
 const X3PSP=/\b(adyen|stripe|mollie|paypal|worldline|buckaroo|ccv|sumup|klarna|ingenico|multisafepay|pay\.nl|nexi|checkout\.com|riverty|afterpay|payvision|computop|ogone|unzer|viva wallet|revolut pay|bunq)\b/i;
 const x3UKey=t=>{const ib=ibanN(t.x?.['IBAN tegenpartij']||t.cp||'');return ib&&ib.length>=12?'i:'+ib:'n:'+normN(t.x?.['Tegenpartij']||titleOf(t)).slice(0,30)};
-function x3Unknown(){const fr=xAddMo(today(),-12),ok=S.cfg.pkOk||{},G={};const ownI=new Set(S.acc.map(a=>ibanN(a.nr||'')).filter(Boolean));
+function x3Unknown(){const fr=xAddMo(today(),-12),ok=S.cfg.pkOk||{},G={};const ownI=new Set(S.acc.flatMap(a=>[a.nr,...(a.nrs||[])]).map(x=>ibanN(x||'')).filter(Boolean));
  S.tx.forEach(t=>{if(t.d<fr||t.c==='tr'||t.c==='set'||!+t.a)return;const ib=ibanN(t.x?.['IBAN tegenpartij']||t.cp||'');if(ib&&ownI.has(ib))return;const k=x3UKey(t);if(ok[k])return;(G[k]=G[k]||{k,L:[]}).L.push(t)});
  const cryptic=s=>/\d{4,}|\*|^[A-Z0-9 .\-\/]{6,}$/.test(String(s||'').trim())&&!/\s[a-z]/.test(String(s));
  return Object.values(G).map(g=>{const t=g.L.sort((a,b)=>a.d<b.d?1:-1)[0],s=x2Txt(t),nm=t.x?.['Tegenpartij']||titleOf(t),p=payOf(nm,[t.x?.['IBAN tegenpartij']||t.cp].filter(Boolean));const why=[];let sc=0;

@@ -1166,6 +1166,16 @@ with sync_playwright() as p:
     check('jaarlijkse individuele rekening gelezen', ir==['2025','Testfirma NV',28000,3659.6,24340.4,4000,20000,200,20], str(ir))
     o9 = po.evaluate("""(()=>{const M=window.__mf;const L=['Aanslagbiljet personenbelasting en aanvullende belastingen','Inkomstenjaar Aanslagjaar (AJ) Artikel Gemeente','2008 2009 700000002 TESTGEMEENTE','Datum van uitvoerbaar- Datum van','verklaring kohier verzending','12/03/2010 15/03/2010','Dit bedrag dient u ten laatste te betalen voor 14/05/2010','op het rekeningnummer: IBAN: BE00 0000 0000 0000 BIC: TEST € 2.626,94','met de gestructureerde mededeling : 000/0000/00097','T E B E T A L E N 2.626,94'];const o=M.parseTaxBill(L);return [o.aj,o.a,o.due,o.ogm]})()""")
     check('aanslagbiljet 2009-2012 (bedrag naast IBAN, "T E B E T A L E N")', o9==['2009',-2626.94,'2010-05-14','+++000/0000/00097+++'], str(o9))
+    # ---------- overdrachten ----------
+    ov = po.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'oA',n:'Testbank zicht',t:'Zichtrekening',nr:'BE71096123456769',s:0},{id:'oB',n:'Testspaar',t:'Spaarrekening',nr:'BE68539007547034',s:0},{id:'oR1',n:'Revolut',inst:'Revolut',t:'Zichtrekening',nr:'BE10 9670 1234 5604',s:0},{id:'oR2',n:'Revolut LT',inst:'Revolut',t:'Zichtrekening',nr:'LT12 1000 0111 0100 1000',s:0});
+      S.tx.push({id:'ov1',d:'2026-12-01',a:-100,n:'BITVAVO B.V.',c:'',ac:'oA'},{id:'ov2',d:'2026-12-02',a:-50,n:'Overschrijving',c:'ov',ac:'oA',cp:'BE68539007547034'},{id:'ov3',d:'2026-12-03',a:40,n:'KRAKEN payout',c:'inc',ac:'oA'},{id:'ov4',d:'2026-12-03',a:-30,n:'Coinbase',c:S.cats[0].id,ac:'oA'},
+        {id:'ov5',d:'2026-12-05',a:-20,n:'Kaart Delhaize',c:'',ac:'oR1'},{id:'ov6',d:'2026-12-05',a:-20,n:'Kaart Delhaize',c:'',ac:'oR2'},{id:'ov7',d:'2026-12-06',a:-7,n:'Bakker',c:'',ac:'oR2'});M.mark('tx-2026-12','acc');
+      const n=M.x42One();const g=id=>S.tx.find(t=>t.id===id);const D=M.x42Doubt();const sug=M.x42MergeSug().map(p=>p.map(a=>a.id).join('+'));const r=M.x42Merge('oR1','oR2');const R1=S.acc.find(a=>a.id==='oR1');const f=window.__mf.x42Target({ac:'oA',cp:'LT121000011101001000',n:'x'});
+      return {n,c:[g('ov1').c,g('ov2').c,g('ov2').to,g('ov3').c,g('ov4').c],doubtOne:D.some(d=>d.k==='one'&&d.t.id==='ov4'),sug,r,nrs:R1.nrs,gone:!S.acc.some(a=>a.id==='oR2'),ov7:g('ov7').ac,lt:f&&f.a&&f.a.id}})()""")
+    check('overdrachten: eenzijdig naar exchange en eigen rekening herkend, twijfel bij eigen categorie', ov['c']==['tr','tr','oB','tr',ov['c'][4]] and ov['c'][4]!='tr' and ov['doubtOne'], str(ov))
+    check('Revolut met twee nummers samenvoegen: dubbels weg, beide nummers herkend', ov['sug']==['oR1+oR2'] and ov['r']=={'moved':1,'dup':1} and ov['gone'] and ov['ov7']=='oR1' and ov['lt']=='oR1' and len(ov['nrs'])==1, str(ov))
+    fz = po.evaluate("""(()=>{const M=window.__mf,S=M.S;S.tx.push({id:'fz1',d:'2026-12-10',a:-200,n:'Overschrijving naar Testspaar',c:'',ac:'oA',cp:''},{id:'fz2',d:'2026-12-15',a:198.5,n:'Storting',c:'',ac:'oB'});M.mark('tx-2026-12');const C=window.__mf.x42Doubt();return C.some(d=>d.k==='pair'&&d.c.t.id==='fz1'&&d.c.u.id==='fz2')||(S.tx.find(t=>t.id==='fz1').pr==='fz2')})()""")
+    check('overdracht met klein verschil en 5 dagen ertussen wordt voorgesteld of gekoppeld', fz is True, str(fz))
     check('geen js-fouten (online facturen)', not errs_o, '; '.join(errs_o)[:300])
     po.close()
 
