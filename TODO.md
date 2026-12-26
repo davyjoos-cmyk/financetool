@@ -471,3 +471,8 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [x] 12. Verkopen op Vinted: wat ik betaalde naast wat ik ervoor kreeg.
   - Al in de app (deels): de Vinted-export en -mails, de rekening Vinted-saldo, verkopen als inkomen. Een verkocht artikel wordt niet gekoppeld aan de oorspronkelijke aankoop.
   - Gegevens: verkopen staan in je export. De aankoopprijs is alleen gekend als het artikel op een ticket, factuur of Vinted-aankoop staat; anders vul je die zelf in.
+
+## Uitbreidingen (26 december)
+- [ ] Map "Nog te verwerken": alles wat de app en Claude niet kunnen plaatsen, met de reden; opnieuw proberen of zelf zeggen wat het is (factuur, bon, afschrift, attest…), en dat onthouden voor gelijkaardige bestanden
+- [ ] Promo's voor wat ik koop: Claude zoekt wekelijks in de folders van mijn winkels naar promo's op mijn meest gekochte producten, met een seintje als er een is (gebruikt zoeken op het web)
+- [ ] Wat-als-rekenaar: vooraf zien wat een grote aankoop, lening of nieuw abonnement doet met de vooruitblik en de buffer
