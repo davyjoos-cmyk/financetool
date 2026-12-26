@@ -1696,6 +1696,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       'Postchequerekening privé gebruik EUR   000-0000000-00 / 01','Uittreksel   1   Bijlage   01','B E T A L I N G M A E S T R O','Tegenpartij   :   TESTMARKT','Terminal   :   BE TESTDORP','Datum   :   02-01-2017','Referentie   :   REFB2','<<pagina>>'];
       const r=M.bpParse(L);return {is:M.bpIs(L),tx:r.tx.map(t=>[t.d,t.a,t.n])}})()""")
     check('oud bpost-uittreksel: jaar uit kaartbetaling, bijlage maestro', r['is'] and r['tx']==[['2017-01-02',-12.5,'TESTBAKKER TESTSTAD'],['2017-01-03',-7.5,'TESTMARKT']], str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;if(!M.lbGaps)return 'geen';const y=new Date().getFullYear()-1;S.lb.push({id:'ejL1',per:y+'-11',wg:'Testwerkgever NV',soort:'maandloon'},{id:'ejL2',per:y+'-12',wg:'Testwerkgever NV',soort:'maandloon'});
+      S.tx.push({id:'ejT1',d:y+'-12-16',a:1500,n:'TESTWERKGEVER NV',c:'inc'},{id:'ejT2',d:y+'-11-28',a:2000,n:'TESTWERKGEVER NV LOON',c:'inc'});M.mark('tx');const G=M.lbGaps();return G.some(g=>g.t&&g.t.id==='ejT1')?'gemeld':'ok'})()""")
+    check('half december van de werkgever: eindejaarspremie, geen loonbrief nodig', r in ('ok','geen'), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
