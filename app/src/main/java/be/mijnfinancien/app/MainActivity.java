@@ -755,6 +755,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void mailKw(String csv) {
+            getSharedPreferences("mailkw", MODE_PRIVATE).edit().putString("kw", csv == null ? "" : csv).apply();
+        }
+
+        @JavascriptInterface
         public String takeNotif() {
             String s = pendingNotif;
             pendingNotif = null;

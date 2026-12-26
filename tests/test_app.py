@@ -1519,6 +1519,47 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('namen: voorstellen van claude toepassen', r['nm'] == ['Fish fingers glutenvrij'] * 2 + ['Delhaize chicken cheeseburger', 'Melk halfvol', 'Melk halfvol', 'Sp sour tones'] and r['pg'].get('delhaize chicken cheeseburger') == 'vv' and r['pg'].get('fish fingers glutenvrij') == 'dv' and r['c'].count(False) == 1 and r['over'] == ['Sp sour tones'], str(r))
     check('geen js-fouten (delhaize)', not errs_d, '; '.join(errs_d)[:300])
     pq2.close(); pd_.close()
+    # ---------- bestelmails, kortingen, inzichten, aanvullen ----------
+    pk, errs_k = fresh(b)
+    pk.wait_for_timeout(600)
+    MAILT = "Confirmación del Pedido\nOrder Number: 99001 Date Ordered: 20/11/2026\nProducts\nCant. Producto (modelo) Precio\n15 x Testweerstand M1 Testweerstand 0,80 Ohm () 43,50€\n1x Testaroma Crema 30ml () 14,20€\n1 x Testaroma Bar Longfill 24ml Longfill Longfill Flavor Concentrate () 11,00€\nI.V.A 21%: 11,77€\nSub-Total: 68,70€\nSend by CORREOS Certificate (2-5 days): 13,00€\nTotal: 81,70€\nPayment Method"
+    r = pk.evaluate("""async(T)=>{const M=window.__mf,S=M.S;S.tx.push({id:'es1',d:'2026-11-21',a:-81.7,n:'TESTSHOP ES',c:'',ac:'',it:[{n:'Verzending Correos',a:13}]});
+      M.bmIngest([{id:'esm1',from:'Testshop <info@testshop.es>',subj:'ORDER confirmation 99001',date:'2026-11-20',text:T}]);const t=S.tx.find(x=>x.id==='es1');return {it:t.it.map(i=>i.n+':'+i.a+':'+(i.q||1)),q:(S.cfg.afQ||[]).map(q=>q.id+':'+q.src)}}""", MAILT)
+    check('bestelmail: alle artikelen in plaats van alleen de verzending', r['it'] == ['Testweerstand M1 Testweerstand 0,80 Ohm:43.5:15','Testaroma Crema 30ml:14.2:1','Testaroma Bar Longfill 24ml:11:1','Verzending Correos:13:1'], str(r))
+    check('aanvulling van een bestaande verrichting komt in de lijst om na te kijken', 'es1:bestelmail' in r['q'], str(r))
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;const mk=(id,d,it)=>({id,d,a:-sum0(it),n:'TESTMARKT',c:'bood',ac:'',x:{'Winkel (bonnetje)':'Testmarkt'},it});const sum0=L=>Math.round(L.reduce((s,i)=>s+i.a,0)*100)/100;
+      const t1=mk('kd1','2026-12-10',[{n:'COLA ZERO 1,5L',a:4,q:2},{n:'1+1 GRATIS',a:-2},{n:'KAAS JONG',a:3.5},{n:'KORTING KAAS JONG',a:-0.7},{n:'BROOD',a:2.2},{n:'KORTING',a:-0.5},{n:'KASSAKORTING KLANTENKAART',a:-1},{n:'PROMO SOEP',a:-1}]);S.tx.push(t1);
+      ['2026-06-01','2026-08-01','2026-10-01'].forEach((d,i)=>S.tx.push(mk('kdh'+i,d,[{n:'KAAS JONG',a:3.0},{n:'COLA ZERO 1,5L',a:1.6}])));M.renderAll();
+      const it=S.tx.find(x=>x.id==='kd1').it;const st=it.filter(i=>i.a<0).map(i=>i.n+'='+i.lkS+(i.lk!=null?'@'+it[i.lk].n:''));const N=M.kdNet(S.tx.find(x=>x.id==='kd1'));const R=M.kdReal();
+      return {st,cola:N[0].unit,real:R.map(x=>x.n+':'+x.promised+':'+x.real),doubt:M.kdDoubts().map(o=>o.d.n)}})()""")
+    check('kortingen koppelen: op naam, plaats, 1+1 verdeeld, ticketkorting apart, twijfel niet', r['st'] == ['1+1 GRATIS=auto@COLA ZERO 1,5L','KORTING KAAS JONG=auto@KAAS JONG','KORTING=auto@BROOD','KASSAKORTING KLANTENKAART=ticket','PROMO SOEP=doubt'] and r['cola'] == 1, str(r))
+    check('echte korting: beloofd tegenover wat je eerder betaalde', 'KAAS JONG:0.7:0.2' in r['real'] and 'COLA ZERO 1,5L:2:1.2' in r['real'] and r['doubt'] == ['PROMO SOEP'], str(r))
+    pk.evaluate("location.hash='bonnetjes'"); pk.wait_for_timeout(600)
+    bt = pk.evaluate("document.getElementById('v-bonnetjes').innerText")
+    check('kaartjes bij bonnetjes: echte korting, korting koppelen, gewoonte', 'Echte korting?' in bt and 'aanwijzing' in bt and 'Korting koppelen' in bt and 'Kost van een gewoonte' in bt, bt[:300])
+    pk.evaluate("document.getElementById('kdSel').value='t';document.getElementById('kdOk').click()"); pk.wait_for_timeout(300)
+    check('twijfel: zelf kiezen (hele ticket)', pk.evaluate("window.__mf.S.tx.find(x=>x.id==='kd1').it.find(i=>i.n==='PROMO SOEP').lkS") == 'ticket')
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;const add=(id,d,shop,it)=>S.tx.push({id,d,a:-it.reduce((s,i)=>s+i.a,0),n:shop,c:'bood',ac:'',x:{'Winkel (bonnetje)':shop},it});
+      add('h1','2026-09-01','Colruyt',[{n:'MONSTER ENERGY 50CL',a:1.6},{n:'KOFFIEBONEN 1KG',a:12},{n:'MELK HALFVOL',a:1.1}]);add('h2','2026-10-01','Colruyt',[{n:'MONSTER ENERGY 50CL',a:1.6},{n:'MELK HALFVOL',a:1.1}]);add('h3','2026-11-01','Delhaize',[{n:'MELK HALFVOL',a:1.3},{n:'MONSTER ENERGY 50CL',a:1.8}]);
+      add('h4','2026-12-01','Colruyt',[{n:'MELK HALFVOL',a:1.1},{n:'SAMSUNG STOFZUIGER',a:149},{n:'PLA FILAMENT 1KG',a:20}]);S.cfg.shopL={'Melk halfvol':1,'Monster energy 50cl':1};M.mark('tx');
+      const H=M.izHabits();const I=M.izInbo();const pdf=M.izPdf('Test',[['a','b','€ 1','x']]);const head=String.fromCharCode(...pdf.slice(0,8));const D=M.izDefect('stofzuiger');const hb=M.izHobby();
+      return {mon:H[0].cnt,kof:H[1].tot,inb:I.map(x=>x.n),head,def:D.map(x=>x.n+':'+x.ok+':'+x.proof),hob:hb[0].tot}})()""")
+    check('gewoonte per jaar, inboedel, garantie bij defect, hobby', r['mon'] == 3 and r['kof'] == 12 and any('stofzuiger' in x.lower() for x in r['inb']) and not any('telenet' in x.lower() for x in r['inb']), str(r))
+    check('inboedellijst als pdf en garantie', r['head'].startswith('%PDF-1.4') and r['def'] and r['def'][0].endswith(':true:ticket') and r['hob'] == 20, str(r))
+    pk.evaluate("location.hash='bonnetjes';window.__mf.renderAll()"); pk.wait_for_timeout(500)
+    ch = pk.evaluate("document.getElementById('v-bonnetjes').innerText")
+    check('goedkoopste winkel voor je lijst', 'Goedkoopste winkel voor je lijst' in ch and 'Colruyt' in ch, ch[:200])
+    r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.pl.push({id:'iv9',k:'inv',lev:'Testgarage',a:50,d:'2026-12-01',ib:'BE71 0961 2345 6769',bic:'GKCCBEBB',btw:'BE0123456789',st:'open'});M.afPayees();const p=S.pay.find(x=>x.n==='Testgarage');return p?[p.nr,p.bic,p.btw,p.src]:null})()""")
+    check('begunstigden aangevuld uit facturen', r and r[1] == 'GKCCBEBB' and r[2] == 'BE0123456789' and r[3] == 'factuur', str(r))
+    pk.evaluate("location.hash='instellingen'"); pk.wait_for_timeout(500)
+    pk.fill('#afKw', 'testgarage, mijn huisbaas'); pk.click('#afKwS'); pk.wait_for_timeout(200)
+    check('eigen sleutelwoorden voor de mail bewaard', pk.evaluate("window.__mf.S.cfg.mkw") == 'testgarage, mijn huisbaas')
+    pk.evaluate("location.hash='verrichtingen'"); pk.wait_for_timeout(500)
+    av = pk.evaluate("(document.getElementById('afQ')||{}).innerText||''")
+    pk.evaluate("document.querySelector('[data-afun=\"es1\"]').click()"); pk.wait_for_timeout(300)
+    check('aanvulling nakijken en ongedaan maken', 'Aanvullingen nakijken' in av and pk.evaluate("window.__mf.S.tx.find(x=>x.id==='es1').it.length") == 1, av[:200])
+    check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
+    pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

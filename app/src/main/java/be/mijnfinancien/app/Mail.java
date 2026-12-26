@@ -31,6 +31,21 @@ public class Mail extends BroadcastReceiver {
     /** Mails waarvan de pdf-bijlage zelf het overzicht is (zoals het maandoverzicht van BUX). */
     static final Pattern PDFS = Pattern.compile("\\bbux\\b|transactie ?overzicht", Pattern.CASE_INSENSITIVE);
 
+    /** Eigen sleutelwoorden die je in de app instelde. */
+    static Pattern userKw(Context c) {
+        try {
+            String csv = c.getSharedPreferences("mailkw", Context.MODE_PRIVATE).getString("kw", "");
+            StringBuilder b = new StringBuilder();
+            for (String w : csv.split(",")) {
+                w = w.trim();
+                if (w.length() < 2) continue;
+                if (b.length() > 0) b.append('|');
+                b.append(Pattern.quote(w));
+            }
+            return b.length() == 0 ? null : Pattern.compile(b.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        } catch (Exception e) { return null; }
+    }
+
     static void pdfs(Part p, JSONArray out, int depth) throws Exception {
         if (depth > 5 || out.length() >= 3) return;
         if (p.isMimeType("multipart/*")) {
@@ -113,6 +128,7 @@ public class Mail extends BroadcastReceiver {
 
     /** days = 0: alles. Met een Progress worden gevonden mails per 40 doorgegeven; valt de verbinding weg, dan verbindt de app opnieuw en gaat verder waar hij was. */
     static JSONArray fetch(Context c, int days, Progress pr) throws Exception {
+        final Pattern ukw = userKw(c);
         stop = false;
         JSONArray out = new JSONArray();
         JSONArray part = new JSONArray();
@@ -161,7 +177,7 @@ public class Mail extends BroadcastReceiver {
                             InternetAddress a = (InternetAddress) m.getFrom()[0];
                             fr = (a.getPersonal() != null ? a.getPersonal() + " " : "") + "<" + a.getAddress() + ">";
                         }
-                        if (!KEEP.matcher(subj + " " + fr).find()) continue;
+                        if (!KEEP.matcher(subj + " " + fr).find() && (ukw == null || !ukw.matcher(subj + " " + fr).find())) continue;
                         Date d = m.getReceivedDate() != null ? m.getReceivedDate() : m.getSentDate();
                         String[] mid = m.getHeader("Message-ID");
                         String id = mid != null && mid.length > 0 ? mid[0] : fr + "|" + subj + "|" + (d != null ? d.getTime() : 0);

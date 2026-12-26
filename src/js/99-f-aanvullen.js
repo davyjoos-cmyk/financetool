@@ -1,0 +1,35 @@
+/* ---------- eigen sleutelwoorden voor de mail, aanvullingen bevestigen, begunstigden uit facturen ---------- */
+/* sleutelwoorden */
+function afKwSend(){try{if(window.Android&&window.Android.mailKw)window.Android.mailKw(String(S.cfg.mkw||''))}catch(e){}}
+function afKwCard(){return x2Card('🔑 Eigen sleutelwoorden voor je mail',`<p class="mut" style="font-size:13px;margin-top:0">De app zoekt al naar woorden zoals factuur, bestelling en betaling in het onderwerp en de afzender. Voeg hier je eigen woorden toe, gescheiden door komma's, bijvoorbeeld een winkel of een afzender.</p>
+ <textarea id="afKw" rows="2" style="width:100%" aria-label="Eigen sleutelwoorden" placeholder="bv. esmokingspain, mijn garage, huurcontract">${esc(S.cfg.mkw||'')}</textarea><div class="btns"><button class="btn" id="afKwS">Bewaren</button></div>`)}
+document.addEventListener('click',e=>{if(e.target.id!=='afKwS')return;S.cfg.mkw=$('afKw').value.split(/[,\n]/).map(s=>s.trim()).filter(s=>s.length>=2).slice(0,60).join(', ');mark('cfg');afKwSend();toast('Sleutelwoorden bewaard; ze tellen vanaf de volgende zoektocht');renderAll()});
+x3W('instellingen',()=>{const el=x2Box('instellingen','afK');if(!el)return;el.innerHTML=afKwCard();const m=$('x3S');if(m&&m.nextSibling!==el)m.parentNode.insertBefore(el,m.nextSibling)});
+setTimeout(afKwSend,2000);
+/* aanvullingen van een bestaande verrichting bevestigen of wijzigen */
+const AF_F=['n','c','it','x','sp','nt','gw','sn','r','att','lb'];
+const afSnap=t=>{const o={};AF_F.forEach(f=>{if(t[f]!==undefined)o[f]=JSON.parse(JSON.stringify(t[f]))});return o};
+function afDiff(a,b){const ch=[];AF_F.forEach(f=>{const x=JSON.stringify(a[f]),y=JSON.stringify(b[f]);if(x!==y)ch.push(f)});return ch}
+function afQueue(t,before,src){const after=afSnap(t),ch=afDiff(before,after);if(!ch.length)return;S.cfg.afQ=S.cfg.afQ||[];const e=S.cfg.afQ.find(q=>q.id===t.id);if(e){e.ch=[...new Set(e.ch.concat(ch))];e.src=src}else S.cfg.afQ.push({id:t.id,b:before,ch,src,at:today()});S.cfg.afQ=S.cfg.afQ.slice(-100);mark('cfg')}
+function afWatch(near,src,fn,args){const B=near.map(t=>[t,afSnap(t)]);const r=fn.apply(this,args);try{B.forEach(([t,b])=>{if(S.tx.includes(t))afQueue(t,b,src)})}catch(e){console.warn(e)}return r}
+{const _rc=rcSave;rcSave=function(j){const tot=Math.abs(+num(String(j&&j.totaal))||0),d=j&&j.datum;const near=S.tx.filter(t=>tot&&Math.abs(Math.abs(+t.a)-tot)<0.005&&(!d||Math.abs(xDays(t.d,d))<=4));return afWatch.call(this,near,'bonnetje',_rc,arguments)}}
+{const _md=mergeDrop;mergeDrop=function(keep){return afWatch.call(this,keep?[keep]:[],'samenvoegen',_md,arguments)}}
+{const _bs=bmSave;bmSave=function(j){const tot=+(j&&j.totaal)||0;const near=S.tx.filter(t=>tot&&Math.abs(Math.abs(+t.a)-tot)<0.005);return afWatch.call(this,near,'bestelmail',_bs,arguments)}}
+const AF_L={n:'naam',c:'categorie',it:'artikelen',x:'details',sp:'opsplitsing',nt:'notitie',gw:'garantie',sn:'serienummer',r:'bonnetje',att:'bijlagen',lb:'loonbrief'};
+const afVal=(f,v)=>v==null||v===''?'—':f==='c'?catName(v):f==='it'?`${v.length} artikel${v.length===1?'':'en'}`:f==='x'?`${Object.keys(v).length} velden`:f==='sp'?`${v.length} delen`:f==='att'?`${v.length} bestand${v.length===1?'':'en'}`:f==='r'?'ja':String(v).slice(0,60);
+function afCard(){const Q=(S.cfg.afQ||[]).filter(q=>S.tx.some(t=>t.id===q.id));if(!Q.length)return'';
+ return x2Card(`✏️ Aanvullingen nakijken <small class="mut">(${Q.length})</small>`,`<p class="mut" style="font-size:13px;margin-top:0">Deze verrichtingen stonden er al en kregen nieuwe gegevens. Keur goed, wijzig of maak ongedaan.</p>${Q.slice(0,8).map(q=>{const t=S.tx.find(x=>x.id===q.id);
+  return`<div class="hb" style="grid-template-columns:minmax(0,1fr)"><span><b>${esc(titleOf(t))}</b> · ${esc(f2(+t.a))} · ${esc(dLbl(t.d))}<br><small class="mut">via ${esc(q.src)}: ${q.ch.map(f=>`${esc(AF_L[f]||f)} ${esc(afVal(f,q.b[f]))} → <b>${esc(afVal(f,t[f]))}</b>`).join(' · ')}</small>
+  <span class="btns" style="margin-top:4px"><button class="btn" data-afok="${esc(q.id)}">Goed</button><button class="btn ghost" data-afed="${esc(q.id)}">Wijzigen</button><button class="btn ghost" data-afun="${esc(q.id)}">Ongedaan maken</button></span></span></div>`}).join('')}${Q.length>1?`<button class="lnk" id="afAll">Alles goedkeuren</button>`:''}`)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-afok],[data-afed],[data-afun],#afAll');if(!b)return;S.cfg.afQ=S.cfg.afQ||[];
+ if(b.id==='afAll'){S.cfg.afQ=[];mark('cfg');renderAll();return}const id=b.dataset.afok||b.dataset.afed||b.dataset.afun,q=S.cfg.afQ.find(x=>x.id===id),t=S.tx.find(x=>x.id===id);
+ if(b.dataset.afun&&q&&t){q.ch.forEach(f=>{if(q.b[f]===undefined)delete t[f];else t[f]=q.b[f]});mark('tx-'+t.d.slice(0,7));toast('Aanvulling ongedaan gemaakt')}
+ S.cfg.afQ=S.cfg.afQ.filter(x=>x.id!==id);mark('cfg');renderAll();if(b.dataset.afed&&t&&typeof editTx==='function'){editTx(t.id);if($('sheet').hidden&&typeof openSheet==='function')openSheet(true)}});
+x3W('verrichtingen',()=>{const el=x2Box('verrichtingen','afQ');if(!el)return;el.innerHTML=afCard();const sec=$('v-verrichtingen'),j=$('nvgJ');const first=j&&j.parentElement===sec?j.nextSibling:sec.firstChild;if(el!==first)sec.insertBefore(el,first)});
+/* begunstigden aanvullen uit facturen */
+function afPayees(){let n=0;plOf('inv').forEach(i=>{if(!i.lev||i.lev==='Factuur')return;const ib=i.ib&&ibanN(i.ib);let p=ib?S.pay.find(x=>x.nr&&ibanN(x.nr)===ib):null;if(!p)p=S.pay.find(x=>x.n&&normN(x.n)===normN(i.lev));
+  if(!p){if(!ib)return;p={id:uid(),n:i.lev,nr:ibanFmt(i.ib),c:i.c&&i.c!=='tr'?i.c:'',src:'factuur'};S.pay.push(p);n++}
+  const add={nr:ib?ibanFmt(i.ib):'',bic:i.bic,btw:i.btw,adr:i.adr||i.adres,em:i.em||i.email,tel:i.tel,web:i.web};Object.entries(add).forEach(([k,v])=>{if(v&&!p[k]){p[k]=String(v).slice(0,120);n++}})});if(n)mark('pay');return n}
+{const _ra=renderAll;renderAll=function(){try{afPayees()}catch(e){console.warn(e)}return _ra.apply(this,arguments)}}
+{const _rp=rPay;rPay=function(){const r=_rp.apply(this,arguments);try{S.pay.forEach(p=>{const ex=[p.bic&&'BIC '+p.bic,p.btw&&'btw '+p.btw,p.adr,p.em,p.tel,p.web].filter(Boolean);if(!ex.length)return;const s=document.getElementById('nrh-'+p.id);if(s&&!s.querySelector('.afx')){const e=document.createElement('span');e.className='afx';e.textContent=(s.textContent?' · ':'')+ex.join(' · ');s.appendChild(e)}})}catch(e){}return r}}
+window.__mf&&Object.assign(window.__mf,{afPayees,afQueue,afSnap,afRc:(...a)=>rcSave(...a)});
