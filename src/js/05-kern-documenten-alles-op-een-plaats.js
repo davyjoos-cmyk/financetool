@@ -216,7 +216,7 @@ function xMand(){const G={};S.tx.forEach(t=>{const m=t.x?.['Mandaat'];if(!m)retu
 /* garanties */
 const XWAR=/tv\b|televisie|laptop|computer|\bpc\b|tablet|smartphone|gsm|telefoon|printer|monitor|scherm|koptelefoon|hoofdtelefoon|oortjes|speaker|luidspreker|camera|console|playstation|xbox|nintendo|stofzuiger|robot|wasmachine|droogkast|vaatwas|koelkast|diepvries|oven|microgolf|airfryer|koffiemachine|mixer|blender|strijkijzer|horloge|smartwatch|router|nas\b|raspberry|3d.?printer|boormachine|grasmaaier|e-?bike|fiets/i;
 function xWarCands(){const from=xAddD(today(),-730),have=new Set(plOf('war').map(w=>w.t+'|'+w.n)),no=S.cfg.warNo||{};const out=[];
- S.tx.forEach(t=>{if(t.d<from||+t.a>=0)return;(t.it||[]).forEach(i=>{const a=+i.a||0;if(a<25)return;if(!(pgOf(i)==='el'||XWAR.test(i.n||'')))return;const k=t.id+'|'+String(i.n).trim();if(have.has(k)||no[k])return;out.push({k,t,n:String(i.n).trim(),a,d:t.d})});
+ S.tx.forEach(t=>{if(t.d<from||+t.a>=0)return;(t.it||[]).forEach(i=>{const a=+i.a||0;if(a<25)return;if(!(/^(el|tel|avi|keu)$/.test(pgOf(i,titleOf(t)))||XWAR.test(i.n||'')))return;const k=t.id+'|'+String(i.n).trim();if(have.has(k)||no[k])return;out.push({k,t,n:String(i.n).trim(),a,d:t.d})});
   if(!(t.it&&t.it.length)&&Math.abs(+t.a)>=60&&(xIn(t.c,'hob')&&/elektronica|smart home|3d/i.test(cat(t.c)?.n||'')||/huishoudtoestellen/i.test(cat(t.c)?.n||''))){const k=t.id+'|'+titleOf(t);if(!have.has(k)&&!no[k])out.push({k,t,n:titleOf(t),a:Math.abs(+t.a),d:t.d})}});return out.sort((a,b)=>b.d<a.d?-1:1).slice(0,12)}
 
 /* eenheidsprijs uit artikelnaam */
