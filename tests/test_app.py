@@ -1636,6 +1636,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const r=M.afRc({winkel:'Testmarkt',datum:'2026-12-15',totaal:20.5,artikelen:[{naam:'Brood',bedrag:3},{naam:'Kaas',bedrag:17.5},{naam:'Maaltijdcheques',bedrag:-8}]});
       const mc=S.tx.filter(t=>S.acc.find(a=>a.id===t.ac&&a.t==='Maaltijdcheques')&&/Testmarkt/.test(t.n));const b=S.tx.find(t=>t.id==='mcb1');return {r,mc:mc.map(t=>t.a),bank:(b.it||[]).map(i=>i.n+':'+i.a)}})()""")
     check('ticket deels met maaltijdcheques: chequesaldo daalt, bank krijgt de rest', r['mc'] == [-8] and 'Betaald met Maaltijdcheques:-8' in r['bank'], str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.tx.push({id:'zk01x',d:'2025-03-02',a:-4.99,n:'GOOGLE *Play Testapp',c:'',ac:''},{id:'zk02x',d:'2025-03-03',a:-1,n:'Andere winkel',c:'',ac:''});M.mark('tx');location.hash='verrichtingen';M.renderAll();await w(300);
+      const q=document.getElementById('qS');q.value='google play testapp';q.dispatchEvent(new Event('input'));await w(300);const ids=[...document.querySelectorAll('#txList [data-tx]')].map(e=>e.dataset.tx);q.value='';q.dispatchEvent(new Event('input'));await w(200);return {has:ids.includes('zk01x'),other:ids.includes('zk02x')}})()""")
+    check('zoeken: alle woorden, in alle periodes', r['has'] and not r['other'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

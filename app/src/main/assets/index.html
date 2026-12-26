@@ -791,6 +791,10 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
 <script>
 {
 const LKEY='mijn-financien-v2',OLD='mijn-financien-v1';
+/* zoeken: alle woorden moeten ergens voorkomen (naam, originele tekst, details, notitie, tags, artikelen, categorie, rekening), hoofdletters en accenten tellen niet */
+const qNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function qMatch(t,q){const W=qNorm(q).split(/\s+/).filter(Boolean);if(!W.length)return true;const a=(typeof S!=='undefined'&&S&&S.acc||[]).find(x=>x.id===t.ac);
+ const H=qNorm([t.n,t.on,typeof titleOf==='function'?titleOf(t):'',t.nt,(t.tg||[]).map(g=>'#'+g).join(' '),t.x?Object.values(t.x).join(' '):'',(t.it||[]).map(i=>i.n+' '+(i.nt||'')).join(' '),typeof catName==='function'?catName(t.c):'',a?a.n:'',t.cp||''].join(' '));return W.every(w=>H.includes(w))}
 const NAVG=[['overzicht','Overzicht',['overzicht'],'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'],['verrichtingen','Verrichtingen',['verrichtingen'],'M4 6h16M4 12h16M4 18h10'],['budget','Budget',['budget','planner','abonnementen','doelen','schulden','cashflow'],'M4 20V10M10 20V4M16 20v-7M22 20H2'],['vermogen','Vermogen',['vermogen','beleggingen'],'M3 7h18v12H3zM3 11h18M7 15h3'],['meer','Meer',['analyse','inzichten','opschonen','bonnetjes','loon','belasting','gedeeld','archief','instellingen'],'M5 12h.01M12 12h.01M19 12h.01']];
 const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Vooruitblik'],['abonnementen','Abonnementen'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['beleggingen','Beleggingen'],['analyse','Analyse'],['bonnetjes','Bonnetjes'],['loon','Loon'],['belasting','Belasting'],['gedeeld','Gedeeld'],['archief','Documenten'],['planner','Planner'],['inzichten','Inzichten'],['opschonen','Opschonen'],['instellingen','Instellingen']];
 const PAL=['#8fd3ff','#ff5c8a','#4f8fc0','#ffb3c8','#c9e9ff','#2f6aa0','#ffd27a','#7fe0c2','#b49cff','#ff8f6b','#6fb7e8','#e07fb0','#9db8d3'];
@@ -1168,7 +1172,7 @@ function rVerrichtingen(){
  linkTr();linkRf();rTrSug();rRfSug();rDupSug();try{$('impCov').innerHTML=covTxt();rGaps($('impGaps'),20)}catch(e){}fillCatSel();if(!csv)fillMAcc();if(!editId&&!$('fD').value)resetForm();
  const q=$('qS').value.trim().toLowerCase(),qc=$('qC').value;const qa=/^-?€?\s?\d{1,6}(?:[.,]\d{1,2})?$/.test(q.replace(/\s/g,''))&&/[.,]\d|^\d{2,}$/.test(q)?Math.abs(+num(q)):null;
  const unc=t=>t.c!=='tr'&&t.c!=='set'&&!(t.sp&&t.sp.length)&&(!t.c||(!cat(t.c)&&t.c!=='inc'&&t.c!=='div'));
- let tx=(qa!=null?S.tx.filter(t=>Math.abs(Math.abs(+t.a)-qa)<0.005||(t.sp||[]).some(s=>Math.abs(Math.abs(+s.a)-qa)<0.005)||(t.it||[]).some(i=>Math.abs(Math.abs(+i.a)-qa)<0.005)):mtx(cur)).filter(t=>(qc==='*'||(qc==='#none'?unc(t):qc==='#bon'?!!t.r:qc[0]==='@'?t.ac===qc.slice(1):catIn(t.c,qc)||(t.sp||[]).some(s=>catIn(s.c,qc))))&&(!q||qa!=null||String(t.n).toLowerCase().includes(q)||(t.tg||[]).some(g=>('#'+g).toLowerCase().includes(q))||String(t.nt||'').toLowerCase().includes(q)||(t.x&&Object.values(t.x).some(v=>String(v).toLowerCase().includes(q)))||(t.it||[]).some(i=>String(i.n).toLowerCase().includes(q)||String(i.nt||'').toLowerCase().includes(q)))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+ let tx=(qa!=null?S.tx.filter(t=>Math.abs(Math.abs(+t.a)-qa)<0.005||(t.sp||[]).some(s=>Math.abs(Math.abs(+s.a)-qa)<0.005)||(t.it||[]).some(i=>Math.abs(Math.abs(+i.a)-qa)<0.005)):(q?S.tx:mtx(cur))).filter(t=>(qc==='*'||(qc==='#none'?unc(t):qc==='#bon'?!!t.r:qc[0]==='@'?t.ac===qc.slice(1):catIn(t.c,qc)||(t.sp||[]).some(s=>catIn(s.c,qc))))&&(!q||qa!=null||qMatch(t,q))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
  {const ids=new Set(tx.map(t=>t.id));tx=tx.filter(t=>!(t.c==='tr'&&t.pr&&+t.a>0&&ids.has(t.pr)))}
  const nt=tx.filter(t=>t.c!=='tr'),ins=sum(nt.filter(t=>t.a>0),t=>t.a),outs=-sum(nt.filter(t=>t.a<0),t=>t.a),trL=tx.filter(t=>t.c==='tr'),trs=sum(trL,t=>Math.abs(t.a));
  $('txSum').innerHTML=`<span>${tx.length} verrichtingen</span><span>In <b>${f2(ins)}</b></span><span>Uit <b>${f2(outs)}</b></span><span>Saldo <b>${f2(ins-outs)}</b></span>${trs?`<span title="Telt niet mee als inkomen of uitgave">⇄ ${trL.length} eigen overboeking${trL.length===1?'':'en'} <b>${f2(trs)}</b></span>`:''}`;
@@ -7321,6 +7325,12 @@ function ttPass(){let n=0;S.tx.forEach(t=>{if(!(typeof tkOnly==='function'&&tkOn
  if(real.some(i=>+i.a<0)&&Math.abs(Math.abs(+t.a)-pos)<0.011&&Math.abs(all-pos)>0.011&&all>0){t.a=-all;t.it=real;t.ttOk=1;mark('tx-'+t.d.slice(0,7));n++}});return n}
 {let done=false;const _ra=renderAll;renderAll=function(){if(!done){done=true;try{const n=ttPass();if(n)setTimeout(()=>toast(`${n} ticket${n>1?'s':''} stond${n>1?'en':''} met het bedrag vóór korting: rechtgezet`),1500)}catch(e){}}return _ra.apply(this,arguments)}}
 window.__mf&&Object.assign(window.__mf,{ttFix,ttPass});
+/* ---------- zoeken bij Verrichtingen: tijdens het zoeken alleen de resultaten, zonder voorstellen erboven ---------- */
+const ZK_HIDE=['trSugBox','rfSugBox','dupSugBox','afQ','ptB','x4Vr','kdB'];
+function zkApply(){const q=($('qS')&&$('qS').value||'').trim();ZK_HIDE.forEach(id=>{const e=document.getElementById(id);if(e){if(q){if(!e.hidden){e.dataset.zkh='1';e.hidden=true}}else if(e.dataset.zkh){delete e.dataset.zkh;e.hidden=false}}});
+ let n=$('zkNote');if(q){if(!n){n=document.createElement('p');n.id='zkNote';n.className='mut';n.style.cssText='font-size:13px;margin:4px 0';const s=$('txSum');if(s&&s.parentNode)s.parentNode.insertBefore(n,s)}if(n)n.textContent='Zoekresultaten in al je verrichtingen, niet alleen in deze periode.'}else if(n)n.remove()}
+x3W('verrichtingen',()=>{try{zkApply()}catch(e){}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='qS')setTimeout(()=>{try{zkApply()}catch(_){}},0)});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
