@@ -1590,6 +1590,12 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
        {id:'en3',d:'2026-02-03',a:25,n:'Betaling van TESTPERSOON JAN',c:'inc',ac:'enA',x:{'Tegenpartij':'TESTPERSOON JAN'}},{id:'en4',d:'2026-02-04',a:-30,n:'Betaling aan Piet Testpersoon',c:'ov',ac:'enA',x:{'Tegenpartij':'Piet Testpersoon'}});M.mark('tx');M.renderAll();
       const c=id=>S.tx.find(t=>t.id===id).c;return {names:M.enNames(),c:[c('en1'),c('en2'),c('en3'),c('en4')]}})()""")
     check('van jezelf naar jezelf is een overboeking', r['c'] == ['tr','tr','tr','ov'], str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;['dt1','dt2','dt3','dt4'].forEach((id,i)=>S.tx.push({id,d:'2026-0'+(i+3)+'-10',a:-9.99,n:'Testapp abonnement',c:'ov',ac:''}));S.tx.push({id:'dtx5',d:'2026-07-10',a:-99.9,n:'Testapp abonnement',c:'ov',ac:''});
+      S.tx.push({id:'dm1',d:'2026-05-01',a:-5,n:'TESTWINKEL GENT',c:'ov',ac:'',x:{'Tegenpartij':'TESTWINKEL GENT'}},{id:'dm2',d:'2026-05-02',a:-5,n:'Testwinkel Gent',c:'ov',ac:'',x:{'Tegenpartij':'Testwinkel Gent'}});M.mark('tx');location.hash='verrichtingen';M.renderAll();await w(600);
+      const pick=[...document.querySelectorAll('[data-dtpick]')].find(b=>b.dataset.v==='Testwinkel Gent');let pv='';if(pick){pick.click();pv=[...document.querySelectorAll('[data-x4mgn]')].find(i=>i.dataset.x4mgn===pick.dataset.dtpick).value}
+      const b=document.querySelector('[data-x4ol="dtx5"]');let det='';if(b){b.closest('.hb').querySelector('span').click();await w(200);det=(document.getElementById('x32W')||{}).innerText||'';const d=document.getElementById('dtDel');if(d){d.click();d.click();await w(200)}}
+      return {pv,det:det.slice(0,200),gone:!S.tx.some(t=>t.id==='dtx5'),found:!!b}})()""")
+    check('namen aantikken bij samenvoegen; details van een verrichting en wissen', r['pv'] == 'Testwinkel Gent' and r['found'] and 'Testapp abonnement' in r['det'] and r['gone'], str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
