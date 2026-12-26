@@ -37,3 +37,4 @@ html.x6light .card,html.x6light .sheet>.card{box-shadow:0 1px 3px #0001}
 /* kop op gsm: maandlabel mag krimpen, knoppen schuiven niet over elkaar */
 @media(max-width:760px){header.wrap .mon{overflow:hidden}header.wrap #monLbl{min-width:0;flex:1 1 0}header.wrap .mon button{width:34px;flex:0 0 auto}header.wrap .mon button.today{width:auto;padding:0 8px;font-size:0}header.wrap .mon button.today::after{content:"Nu";font-size:13px}header.wrap .upd{padding:0 10px;flex:0 0 auto}header.wrap .x6hb,header.wrap #x3SyncDot{flex:0 0 auto}}
 @media(max-width:760px){header.wrap:not(.compact){position:relative}header.wrap:not(.compact) .upd{position:absolute;right:16px;top:4px;min-height:34px;font-size:14px}header.wrap .mon button{width:30px}header.wrap .mon{gap:0}}
+.scroll>.btn,.scroll>button,.scroll>.chip{flex:0 0 auto}
