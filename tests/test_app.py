@@ -1150,6 +1150,12 @@ with sync_playwright() as p:
     inv = po.evaluate("JSON.stringify(window.__mf.S.pl.filter(i=>i.k==='inv'&&i.cur).map(i=>({lev:i.lev,fa:i.fa,cur:i.cur,st:i.st,t:i.t,a:i.a,nr:i.nr})))")
     check('online factuur in dollar: herkend, omgerekend en aan de kaartbetaling gekoppeld', '"lev":"Testcloud"' in inv and '"t":"oc1"' in inv and '"fa":12.1' in inv and '"a":11.02' in inv and inv.count('TEST1234-0001')==1, inv+' | '+o1)
     check('ontvangstbewijs van dezelfde factuur geeft geen dubbel', 'stond er al' in o2, o2)
+    ob = pdfimp('bux-overzicht-test.pdf')
+    bx = po.evaluate("""(()=>{const S=window.__mf.S,a=S.acc.find(x=>x.inst==='BUX');if(!a)return null;return {n:a.n,h:a.h.map(x=>x.c+':'+x.q).sort(),k:(a.h.find(x=>x.c==='Testchips Inc')||{}).k,p:(S.sp['Testfonds Wereld Dividend Leaders']||{}).p,tr:(a.tr||[]).length,dv:(a.dv||[]).map(x=>x.c+':'+x.a),lt:a.lt}})()""")
+    check('BUX-overzicht: posities, koersen, orders en dividend', bx and bx['h']==['EUR:100','Testbank NV:10','Testchips Inc:2.5','Testfonds Wereld Dividend Leaders:4'] and bx['k']==227.27 and bx['p']==180 and bx['tr']==2 and bx['dv']==['Testbank NV:0.7'] and bx['lt']=='2026-10-31' and 'BUX-overzicht' in ob, str(bx)+' | '+ob)
+    import base64 as _b64
+    bm = po.evaluate("""async(b)=>{const M=window.__mf,S=M.S;M.bxIngest([{id:'bxm1',from:'BUX <noreply@bux.com>',subj:'Je transactie overzicht',date:'2026-11-01',text:'Bijlage',pdf:[{n:'overzicht.pdf',b}]}]);for(let i=0;i<40&&!(S.cfg.bxMail||[]).length;i++)await new Promise(r=>setTimeout(r,150));const a=S.acc.filter(x=>x.inst==='BUX');return {acc:a.length,tr:(a[0].tr||[]).length,seen:S.cfg.bxMail}}""", _b64.b64encode(open(os.path.join(FX,'bux-overzicht-test.pdf'),'rb').read()).decode())
+    check('BUX-overzicht uit de mail: verwerkt zonder dubbels', bm['acc']==1 and bm['tr']==2 and bm['seen']==['bxm1|overzicht.pdf'], str(bm))
     js = po.evaluate("""(()=>{const M=window.__mf;const a=M.x31Save({soort:'factuur',leverancier:'Testfirma',datum:'2026-12-01',vervaldag:'2026-12-31',bedrag:'48,40',munt:'EUR',factuurnummer:'F-77',betaald:false,artikelen:[{naam:'Dienst',bedrag:40}]});
       const b=M.x31Save({soort:'kassabon',leverancier:'Testwinkel',datum:'2026-12-02',bedrag:9.5,munt:'EUR',artikelen:[{naam:'Brood',bedrag:3.5},{naam:'Kaas',bedrag:6}]});
       const c=M.x31Save({soort:'contract',samenvatting:'Huurcontract'});

@@ -28,7 +28,31 @@ import javax.mail.search.ReceivedDateTerm;
 
 /** Mailbox alleen lezen via IMAP met een app-wachtwoord. Geeft per mail afzender, onderwerp, datum en een stuk tekst. */
 public class Mail extends BroadcastReceiver {
-    static final Pattern KEEP = Pattern.compile("bestel|order|factuur|invoice|rekening|ontvangstbewijs|receipt|betaling|verzonden|onderweg|geleverd|bezorgd|levering|pakket|track|douane|invoerrecht|loterij|lotto|euromillions|vinted|doccle|aanrekening|afrekening|voorschot|vervaldag|herinnering|aanmaning|domicili|overschrijving|betaalbevestiging|creditnota|terugbetaling|refund|rembours|facture|paiement|[e\\u00e9]ch[e\\u00e9]ance|rappel|payment|billing|statement|abonnement|subscription|lidmaatschap|verlenging|renewal|proefperiode|trial|prijswijziging|tariefwijziging|indexering|aankoop|purchase|bevestiging|confirmation|besteld|bpost|postnl|dhl|coolblue|amazon|temu|aliexpress|afhaalpunt|pakketautomaat|retour|energie|elektriciteit|meterstand|jaarafrekening|verzekering|polis|premie|schade|belasting|aanslagbiljet|fod financi|myminfin|ziekenfonds|mutualiteit|loonbrief|attest|reservatie|boeking|booking|tankbeurt|laadsessie|parkeren|\\b(?:due|gas|water|gls|dpd|ups|bol|fiche|ticket|4411)\\b", Pattern.CASE_INSENSITIVE);
+    /** Mails waarvan de pdf-bijlage zelf het overzicht is (zoals het maandoverzicht van BUX). */
+    static final Pattern PDFS = Pattern.compile("\\bbux\\b|transactie ?overzicht", Pattern.CASE_INSENSITIVE);
+
+    static void pdfs(Part p, JSONArray out, int depth) throws Exception {
+        if (depth > 5 || out.length() >= 3) return;
+        if (p.isMimeType("multipart/*")) {
+            Multipart mp = (Multipart) p.getContent();
+            for (int i = 0; i < mp.getCount() && out.length() < 3; i++) pdfs(mp.getBodyPart(i), out, depth + 1);
+            return;
+        }
+        String fn = p.getFileName() == null ? "" : p.getFileName();
+        if (!(p.isMimeType("application/pdf") || fn.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf"))) return;
+        java.io.InputStream in = p.getInputStream();
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 3_000_000) { in.close(); return; } }
+        in.close();
+        JSONObject o = new JSONObject();
+        o.put("n", fn.isEmpty() ? "bijlage.pdf" : fn);
+        o.put("b", android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP));
+        out.put(o);
+    }
+
+    static final Pattern KEEP = Pattern.compile("bestel|order|factuur|invoice|rekening|ontvangstbewijs|receipt|betaling|verzonden|onderweg|geleverd|bezorgd|levering|pakket|track|douane|invoerrecht|loterij|lotto|euromillions|vinted|doccle|aanrekening|afrekening|voorschot|vervaldag|herinnering|aanmaning|domicili|overschrijving|betaalbevestiging|creditnota|terugbetaling|refund|rembours|facture|paiement|[e\\u00e9]ch[e\\u00e9]ance|rappel|payment|billing|statement|abonnement|subscription|lidmaatschap|verlenging|renewal|proefperiode|trial|prijswijziging|tariefwijziging|indexering|aankoop|purchase|bevestiging|confirmation|besteld|bpost|postnl|dhl|coolblue|amazon|temu|aliexpress|afhaalpunt|pakketautomaat|retour|energie|elektriciteit|meterstand|jaarafrekening|verzekering|polis|premie|schade|belasting|aanslagbiljet|fod financi|myminfin|ziekenfonds|mutualiteit|loonbrief|attest|reservatie|boeking|booking|tankbeurt|laadsessie|parkeren|\\b(?:due|gas|water|gls|dpd|ups|bol|fiche|ticket|4411|bux)\\b", Pattern.CASE_INSENSITIVE);
 
     static SharedPreferences keys(Context c) { return c.getSharedPreferences("keys", Context.MODE_PRIVATE); }
 
@@ -152,6 +176,9 @@ public class Mail extends BroadcastReceiver {
                         o.put("subj", subj);
                         o.put("date", d != null ? new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(d) : "");
                         o.put("text", body);
+                        if (PDFS.matcher(subj + " " + fr).find()) {
+                            try { JSONArray pa = new JSONArray(); pdfs(m, pa, 0); if (pa.length() > 0) o.put("pdf", pa); } catch (Exception e) { if (isConn(e)) throw e; }
+                        }
                         found++;
                         if (pr == null) out.put(o);
                         else { part.put(o); if (part.length() >= 40) { pr.batch(part); part = new JSONArray(); } }

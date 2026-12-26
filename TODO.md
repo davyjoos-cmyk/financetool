@@ -415,3 +415,7 @@ Gepland voor Mijn financiën:
 
 ## Mail
 - [ ] Veld bij Instellingen › Mail om eigen sleutelwoorden toe te voegen voor het zoeken naar verrichtingen in mails
+
+## Aanvullen en begunstigden
+- [ ] Nieuwe gegevens voor een verrichting die al bestaat (uit factuur, bon, mail, afschrift): scherm om de aanvullingen te bevestigen of te wijzigen
+- [ ] Van ingelezen facturen naam, rekeningnummer, adres en andere gegevens toevoegen aan de lijst van begunstigden
