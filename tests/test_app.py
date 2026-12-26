@@ -1170,19 +1170,19 @@ with sync_playwright() as p:
     ov = po.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'oA',n:'Testbank zicht',t:'Zichtrekening',nr:'BE71096123456769',s:0},{id:'oB',n:'Testspaar',t:'Spaarrekening',nr:'BE68539007547034',s:0},{id:'oR1',n:'Revolut',inst:'Revolut',t:'Zichtrekening',nr:'BE10 9670 1234 5604',s:0},{id:'oR2',n:'Revolut LT',inst:'Revolut',t:'Zichtrekening',nr:'LT12 1000 0111 0100 1000',s:0});
       S.tx.push({id:'ov1',d:'2026-12-01',a:-100,n:'BITVAVO B.V.',c:'',ac:'oA'},{id:'ov2',d:'2026-12-02',a:-50,n:'Overschrijving',c:'ov',ac:'oA',cp:'BE68539007547034'},{id:'ov3',d:'2026-12-03',a:40,n:'KRAKEN payout',c:'inc',ac:'oA'},{id:'ov4',d:'2026-12-03',a:-30,n:'Coinbase',c:S.cats[0].id,ac:'oA'},
         {id:'ov5',d:'2026-12-05',a:-20,n:'Kaart Delhaize',c:'',ac:'oR1'},{id:'ov6',d:'2026-12-05',a:-20,n:'Kaart Delhaize',c:'',ac:'oR2'},{id:'ov7',d:'2026-12-06',a:-7,n:'Bakker',c:'',ac:'oR2'});M.mark('tx-2026-12','acc');
-      const n=M.x42One();const g=id=>S.tx.find(t=>t.id===id);const D=M.x42Doubt();const sug=M.x42MergeSug().map(p=>p.map(a=>a.id).join('+'));const r=M.x42Merge('oR1','oR2');const R1=S.acc.find(a=>a.id==='oR1');const f=window.__mf.x42Target({ac:'oA',cp:'LT121000011101001000',n:'x'});
+      const n=M.y42One();const g=id=>S.tx.find(t=>t.id===id);const D=M.y42Doubt();const sug=M.y42MergeSug().map(p=>p.map(a=>a.id).join('+'));const r=M.y42Merge('oR1','oR2');const R1=S.acc.find(a=>a.id==='oR1');const f=window.__mf.y42Target({ac:'oA',cp:'LT121000011101001000',n:'x'});
       return {n,c:[g('ov1').c,g('ov2').c,g('ov2').to,g('ov3').c,g('ov4').c],doubtOne:D.some(d=>d.k==='one'&&d.t.id==='ov4'),sug,r,nrs:R1.nrs,gone:!S.acc.some(a=>a.id==='oR2'),ov7:g('ov7').ac,lt:f&&f.a&&f.a.id}})()""")
     check('overdrachten: eenzijdig naar exchange en eigen rekening herkend, twijfel bij eigen categorie', ov['c']==['tr','tr','oB','tr',ov['c'][4]] and ov['c'][4]!='tr' and ov['doubtOne'], str(ov))
     check('Revolut met twee nummers samenvoegen: dubbels weg, beide nummers herkend', ov['sug']==['oR1+oR2'] and ov['r']=={'moved':1,'dup':1} and ov['gone'] and ov['ov7']=='oR1' and ov['lt']=='oR1' and len(ov['nrs'])==1, str(ov))
-    fz = po.evaluate("""(()=>{const M=window.__mf,S=M.S;S.tx.push({id:'fz1',d:'2026-12-10',a:-200,n:'Overschrijving naar Testspaar',c:'',ac:'oA',cp:''},{id:'fz2',d:'2026-12-15',a:198.5,n:'Storting',c:'',ac:'oB'});M.mark('tx-2026-12');const C=window.__mf.x42Doubt();return C.some(d=>d.k==='pair'&&d.c.t.id==='fz1'&&d.c.u.id==='fz2')||(S.tx.find(t=>t.id==='fz1').pr==='fz2')})()""")
+    fz = po.evaluate("""(()=>{const M=window.__mf,S=M.S;S.tx.push({id:'fz1',d:'2026-12-10',a:-200,n:'Overschrijving naar Testspaar',c:'',ac:'oA',cp:''},{id:'fz2',d:'2026-12-15',a:198.5,n:'Storting',c:'',ac:'oB'});M.mark('tx-2026-12');const C=window.__mf.y42Doubt();return C.some(d=>d.k==='pair'&&d.c.t.id==='fz1'&&d.c.u.id==='fz2')||(S.tx.find(t=>t.id==='fz1').pr==='fz2')})()""")
     check('overdracht met klein verschil en 5 dagen ertussen wordt voorgesteld of gekoppeld', fz is True, str(fz))
-    ta = po.evaluate("""(()=>{const M=window.__mf;const T=['Je bon','Testfrituur','Bestelnr. AB12C3','2 Chicken fingers € 15,80','1 Kapsalon € 11,90','Andalouse','1 Kapsalon € 11,90','Mayonaise','Korting bij meerdere aankopen € -7,90','Subtotaal € 31,70','Servicekosten € 0,20','Bezorgkosten € 1,00','Totaal betaald € 32,90','Besteld op 15 december 2026'].join('\\n');if(!M.x46Is(T))return 'niet herkend';const j=M.x46Parse(T);return [j.winkel,j.datum,j.totaal,j.artikelen.length,j.artikelen[1].naam,j.artikelen[3].bedrag,j._ok]})()""")
+    ta = po.evaluate("""(()=>{const M=window.__mf;const T=['Je bon','Testfrituur','Bestelnr. AB12C3','2 Chicken fingers € 15,80','1 Kapsalon € 11,90','Andalouse','1 Kapsalon € 11,90','Mayonaise','Korting bij meerdere aankopen € -7,90','Subtotaal € 31,70','Servicekosten € 0,20','Bezorgkosten € 1,00','Totaal betaald € 32,90','Besteld op 15 december 2026'].join('\\n');if(!M.y46Is(T))return 'niet herkend';const j=M.y46Parse(T);return [j.winkel,j.datum,j.totaal,j.artikelen.length,j.artikelen[1].naam,j.artikelen[3].bedrag,j._ok]})()""")
     check('bon uit een bestelapp (schermafdruk) gelezen', ta==['Testfrituur (Takeaway)','2026-12-15',32.9,6,'Kapsalon (Andalouse)',-7.9,True], str(ta))
     pc = po.evaluate("""(()=>{const M=window.__mf,S=M.S;const d=new Date().toISOString().slice(0,10);S.tx.push({id:'pc1',d,a:-2,n:'Delhaize Aalst Arend',it:[{n:'Testkaas jong',a:2},{n:'Nog na te kijken',a:66.86}]},{id:'pc2',d,a:-2.4,n:'Delhaize Zalst Arend',it:[{n:'Testkaas jong',a:2.4},{n:'Nog na te kijken',a:1.96}]},{id:'pc3',d,a:-1.8,n:'Colruyt Aalst',it:[{n:'Testkaas jong',a:1.8}]});M.mark('tx-'+d.slice(0,7));location.hash='bonnetjes';return 1})()""")
     po.wait_for_timeout(500)
     pct = po.evaluate("(()=>{const c=[...document.querySelectorAll('.card')].find(c=>/Zelfde artikel/.test(c.textContent));return c?c.textContent:''})()")
     check('prijsvergelijking: per winkelketen, zonder "nog na te kijken" en tikfouten in de winkelnaam', 'testkaas jong' in pct and 'Colruyt' in pct and 'nog na te kijken' not in pct.lower() and 'Zalst' not in pct, pct[:300])
-    nn = po.evaluate("(()=>{const f=window.__mf.x47Non;return [f('Verzendkosten'),f('Vinted-kosten'),f('Kopersbescherming'),f('Servicekosten'),f('Bezorging'),f('Korting op artikel'),f('Brood 800g'),f('Koffiekoeken'),f('Rund&varkensgehakt')]})()")
+    nn = po.evaluate("(()=>{const f=window.__mf.y47Non;return [f('Verzendkosten'),f('Vinted-kosten'),f('Kopersbescherming'),f('Servicekosten'),f('Bezorging'),f('Korting op artikel'),f('Brood 800g'),f('Koffiekoeken'),f('Rund&varkensgehakt')]})()")
     check('kosten en kortingen tellen niet als artikel', nn==[True,True,True,True,True,True,False,False,False], str(nn))
     check('geen js-fouten (online facturen)', not errs_o, '; '.join(errs_o)[:300])
     po.close()
@@ -1254,34 +1254,34 @@ with sync_playwright() as p:
     # kassatickets: lezen terwijl de volgende binnenkomen
     lv = pq.evaluate("""async()=>{const img=i=>({t:'img',u:'/x',op:'',b:'data:image/png;base64,'+btoa('ticket'+i),m:{d:'2026-12-0'+i,t:i,r:1}});const Q=[[img(1),img(2)],[img(3)]];let full=null;
       Object.assign(window.Android,{shopTakeLive:()=>{const b=Q.shift();return b?JSON.stringify(b):''},shopTake:()=>full?JSON.stringify(full):'',shopDone(){},shopBusy(){}});
-      window.__shopLive();await new Promise(z=>setTimeout(z,200));window.__shopLive();for(let i=0;i<80&&window.__mf.x41Seen.size<3;i++)await new Promise(z=>setTimeout(z,250));
-      const seen=window.__mf.x41Seen.size;full={app:'mf-tickets',site:'delhaize',v:1,R:[img(1),img(2),img(3),img(4)]};await window.__shop();for(let i=0;i<120&&window.__mf.x41Seen.size;i++)await new Promise(z=>setTimeout(z,250));
-      return {seen,left:window.__mf.x41Seen.size}}""")
+      window.__shopLive();await new Promise(z=>setTimeout(z,200));window.__shopLive();for(let i=0;i<80&&window.__mf.y41Seen.size<3;i++)await new Promise(z=>setTimeout(z,250));
+      const seen=window.__mf.y41Seen.size;full={app:'mf-tickets',site:'delhaize',v:1,R:[img(1),img(2),img(3),img(4)]};await window.__shop();for(let i=0;i<120&&window.__mf.y41Seen.size;i++)await new Promise(z=>setTimeout(z,250));
+      return {seen,left:window.__mf.y41Seen.size}}""")
     check('kassatickets worden al gelezen terwijl de volgende binnenkomen, zonder dubbel tellen', lv=={'seen':3,'left':0}, str(lv))
     # zoeken in gewone taal en pensioen inschatten
     pq.evaluate("window.__mf.S.tx.push({id:'qz1',d:'2026-10-05',a:-3.2,n:'TESTBAKKER AALST',c:'',ac:''},{id:'qz2',d:'2026-10-06',a:-2.5,n:'TESTBAKKER AALST',c:'',ac:''})")
     pq.evaluate("document.getElementById('x6Srch')?document.getElementById('x6Srch').click():null"); pq.wait_for_timeout(200)
     pq.fill('#x6FindQ','wat gaf ik in oktober uit bij de bakker'); pq.wait_for_timeout(400)
-    hasNl = pq.evaluate("!!document.getElementById('x43Go')")
-    if hasNl: pq.click('#x43Go'); pq.wait_for_timeout(800)
+    hasNl = pq.evaluate("!!document.getElementById('y43Go')")
+    if hasNl: pq.click('#y43Go'); pq.wait_for_timeout(800)
     nl = pq.inner_text('#x6FindR') if hasNl else ''
     check('zoeken in gewone taal via Claude', hasNl and 'Uitgaven bij testbakker' in nl and ('1 verrichting' in nl or 'verrichtingen' in nl) and '2,50' not in nl, nl[:200])
     pq.evaluate("document.getElementById('x6Find').hidden=true;window.__mf.S.cfg.career={rows:[{j:'2008',h:'Werknemer',loon:20000,dagen:312,inact:0,tijd:''}],yrs:{},asOf:'2008'};window.__mf.mark('cfg');location.hash='loon'"); pq.wait_for_timeout(400)
-    pq.fill('#x43Gj','1975'); pq.click('#x43Pb'); pq.wait_for_timeout(900)
+    pq.fill('#y43Gj','1975'); pq.click('#y43Pb'); pq.wait_for_timeout(900)
     pen = pq.evaluate("(document.getElementById('x32W')||{}).innerText||''")
     check('pensioen inschatten op basis van het loopbaanoverzicht', '2042' in pen and 'Deeltijds' in pen, pen[:200])
     pq.evaluate("document.getElementById('x32W')?.remove()")
     # tablet: brede indeling, dashboard, slepen; automatisch synchroniseren
     pq.set_viewport_size({'width':1280,'height':800}); pq.evaluate("location.hash='overzicht'"); pq.wait_for_timeout(700)
-    tb = pq.evaluate("(()=>{const d=document.getElementById('x44D');return !!d&&getComputedStyle(d).display!=='none'&&/Nettovermogen/.test(d.textContent)})()")
+    tb = pq.evaluate("(()=>{const d=document.getElementById('y44D');return !!d&&getComputedStyle(d).display!=='none'&&/Nettovermogen/.test(d.textContent)})()")
     check('tablet: dashboard bovenaan Overzicht op een breed scherm', tb)
     pq.evaluate("location.hash='verrichtingen'"); pq.wait_for_timeout(400)
-    side = pq.evaluate("""(async()=>{const t=window.__mf.S.tx.find(x=>x.id==='q0');editTx(t.id);openSheet(true);await new Promise(r=>setTimeout(r,300));const on=document.body.classList.contains('x44side');const r=document.querySelector('#sheet .sheet-b').getBoundingClientRect();return on&&r.left>700})()""")
+    side = pq.evaluate("""(async()=>{const t=window.__mf.S.tx.find(x=>x.id==='q0');editTx(t.id);openSheet(true);await new Promise(r=>setTimeout(r,300));const on=document.body.classList.contains('y44side');const r=document.querySelector('#sheet .sheet-b').getBoundingClientRect();return on&&r.left>700})()""")
     check('tablet: verrichting bewerken als zijpaneel naast de lijst', side is True, str(side))
     pq.evaluate("closeSheet&&closeSheet()") if pq.evaluate("typeof closeSheet==='function'") else pq.evaluate("document.getElementById('sheet').hidden=true")
     pq.set_viewport_size({'width':390,'height':844}); pq.wait_for_timeout(500)
-    check('gsm: geen dashboard en geen zijpaneel', pq.evaluate("!document.body.classList.contains('x44side')&&(!document.getElementById('x44D')||getComputedStyle(document.getElementById('x44D')).display==='none')"))
-    att = pq.evaluate("""(async()=>{const f=new File(['%PDF-1.4 test'],'bon.pdf',{type:'application/pdf'});await window.__mf.x44Attach('q1',[f]);const t=window.__mf.S.tx.find(x=>x.id==='q1');return (t.att||[]).length})()""")
+    check('gsm: geen dashboard en geen zijpaneel', pq.evaluate("!document.body.classList.contains('y44side')&&(!document.getElementById('y44D')||getComputedStyle(document.getElementById('y44D')).display==='none')"))
+    att = pq.evaluate("""(async()=>{const f=new File(['%PDF-1.4 test'],'bon.pdf',{type:'application/pdf'});await window.__mf.y44Attach('q1',[f]);const t=window.__mf.S.tx.find(x=>x.id==='q1');return (t.att||[]).length})()""")
     check('bestand op een verrichting slepen koppelt het als bijlage', att == 1, str(att))
     sy = pq.evaluate("""(()=>{const M=window.__mf,S=M.S;S.cfg.sync=true;S.cfg.sBase=1000;delete S.cfg.lDirty;const o=JSON.parse(JSON.stringify(S));o.app='mijn-financien';o.cfg.wAt=Date.now();o.cfg.wDev='ander';o.tx.push({id:'syR',d:'2026-12-20',a:-1,n:'Van tablet',c:'',ac:''});M.x9SyncGot(JSON.stringify(o));const a=S.tx.some(t=>t.id==='syR');
       S.tx.push({id:'syL',d:'2026-12-21',a:-2,n:'Hier',c:'',ac:''});M.mark('tx-2026-12');const o2=JSON.parse(JSON.stringify(o));o2.cfg.wAt=Date.now()+60000;o2.tx.push({id:'syR2',d:'2026-12-22',a:-3,n:'Weer tablet',c:'',ac:''});o2.tx=o2.tx.filter(t=>t.id!=='syL');M.x9SyncGot(JSON.stringify(o2));return [a,S.tx.some(t=>t.id==='syL'),S.tx.some(t=>t.id==='syR2')]})()""")
