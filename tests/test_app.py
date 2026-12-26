@@ -1616,6 +1616,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const G=[...document.querySelectorAll('[data-ramk]')];const btn=G.find(b=>{const i=b.dataset.ramk;return /Testspaarpot/.test(document.getElementById('raN'+i).value)});if(!btn)return {err:'geen knop'};btn.click();await w(300);const a=S.acc.find(x=>x.n==='Testspaarpot');
       return {t:a&&a.t,to:S.tx.find(t=>t.id==='ra01x').to===(a&&a.id)}})()""")
     check('overschrijving zonder tegenboeking: rekening meteen aanmaken', r.get('t') == 'Spaarrekening' and r.get('to'), str(r))
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,S=M.S;S.acc.push({id:'kgR',n:'Revolut zichtrekening',inst:'Revolut',t:'Zichtrekening',s:0});location.hash='vermogen';M.renderAll();await w(500);
+      const ta=document.getElementById('kaAddT');ta.value='Testbank Mastercard •••• 1111\\nRevolut Visa 2222 07/27';document.getElementById('kaAdd').click();await w(300);const id=M.kaMap()['2222'];const a=S.acc.find(x=>x.id===id);return {n:S.cfg.cardN,m:a?((a.inst||'')+' '+a.n):''}})()""")
+    check('eigen betaalkaarten toevoegen, rekening op naam gekozen', r['n'].get('1111',{}).get('n') == 'Testbank Mastercard' and r['n'].get('2222',{}).get('n') == 'Revolut Visa' and 'revolut' in r['m'].lower(), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
