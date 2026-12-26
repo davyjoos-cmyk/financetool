@@ -170,7 +170,12 @@ public class ShopActivity extends Activity {
             android.webkit.CookieManager.getInstance().setAcceptCookie(true);
             android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
             String ua = s.getUserAgentString();
-            if (ua != null) s.setUserAgentString(ua.replace("; wv)", ")").replaceAll(" Version/\\d+(\\.\\d+)*", ""));
+            /* als computer aanmelden: de gsm-versie van Doccle stuurt je anders door naar de Doccle-app */
+            String cv = "120.0.0.0";
+            if (ua != null) { java.util.regex.Matcher mm = java.util.regex.Pattern.compile("Chrome/([\\d.]+)").matcher(ua); if (mm.find()) cv = mm.group(1); }
+            s.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + cv + " Safari/537.36");
+            s.setBuiltInZoomControls(true);
+            s.setDisplayZoomControls(false);
             s.setLoadWithOverviewMode(true);
             s.setUseWideViewPort(true);
             s.setJavaScriptCanOpenWindowsAutomatically(true);
@@ -185,7 +190,7 @@ public class ShopActivity extends Activity {
                     try { if ("intent".equals(req.getUrl().getScheme())) fb = android.content.Intent.parseUri(req.getUrl().toString(), android.content.Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url"); } catch (Exception ignored) { }
                     if (fb != null && fb.startsWith("https://") && !req.hasGesture()) { view.loadUrl(fb); return true; }
                     if (req.hasGesture()) itsme(req.getUrl());
-                    else if (info != null) info.setText("De pagina wilde een andere app openen. Tik op 'Aanmelden' op de pagina, of sluit en probeer opnieuw.");
+                    else if (info != null) info.setText("De pagina wilde een andere app openen (" + req.getUrl().getScheme() + "). Sluit en probeer opnieuw.");
                 }
                 return true;
             }
