@@ -69,9 +69,9 @@ public class Mail extends BroadcastReceiver {
 
     static final Pattern KEEP = Pattern.compile("bestel|order|factuur|invoice|rekening|ontvangstbewijs|receipt|betaling|verzonden|onderweg|geleverd|bezorgd|levering|pakket|track|douane|invoerrecht|loterij|lotto|euromillions|vinted|doccle|aanrekening|afrekening|voorschot|vervaldag|herinnering|aanmaning|domicili|overschrijving|betaalbevestiging|creditnota|terugbetaling|refund|rembours|facture|paiement|[e\\u00e9]ch[e\\u00e9]ance|rappel|payment|billing|statement|abonnement|subscription|lidmaatschap|verlenging|renewal|proefperiode|trial|prijswijziging|tariefwijziging|indexering|aankoop|purchase|bevestiging|confirmation|besteld|bpost|postnl|dhl|coolblue|amazon|temu|aliexpress|afhaalpunt|pakketautomaat|retour|energie|elektriciteit|meterstand|jaarafrekening|verzekering|polis|premie|schade|belasting|aanslagbiljet|fod financi|myminfin|ziekenfonds|mutualiteit|loonbrief|attest|reservatie|boeking|booking|tankbeurt|laadsessie|parkeren|\\b(?:due|gas|water|gls|dpd|ups|bol|fiche|ticket|4411|bux)\\b", Pattern.CASE_INSENSITIVE);
 
-    static SharedPreferences keys(Context c) { return c.getSharedPreferences("keys", Context.MODE_PRIVATE); }
+    static boolean has(Context c) { return Vault.has(c, "mail_user") && Vault.has(c, "mail_pass"); }
 
-    static boolean has(Context c) { return !keys(c).getString("mail_user", "").isEmpty() && !keys(c).getString("mail_pass", "").isEmpty(); }
+    static boolean paused(Context c) { return c.getSharedPreferences("hub", Context.MODE_PRIVATE).getBoolean("mailPause", false); }
 
     static String text(Part p, int depth) throws Exception {
         if (depth > 6) return "";
@@ -111,8 +111,10 @@ public class Mail extends BroadcastReceiver {
     }
 
     static Store open(Context c) throws Exception {
-        SharedPreferences k = keys(c);
-        String user = k.getString("mail_user", ""), pass = k.getString("mail_pass", ""), host = k.getString("mail_host", "imap.gmail.com");
+        String user, pass, host;
+        try { user = Vault.read(c, "mail_user"); pass = Vault.read(c, "mail_pass"); host = Vault.read(c, "mail_host"); }
+        catch (Exception e) { throw new Exception("het mailwachtwoord op dit toestel is niet meer leesbaar, koppel je mail opnieuw"); }
+        if (host.isEmpty()) host = "imap.gmail.com";
         if (user.isEmpty() || pass.isEmpty()) throw new Exception("geen mailaccount gekoppeld");
         Properties p = new Properties();
         p.put("mail.store.protocol", "imaps");
@@ -223,14 +225,14 @@ public class Mail extends BroadcastReceiver {
         PendingIntent pi = PendingIntent.getBroadcast(c, 77001, new Intent(c, Mail.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (am == null) return;
         am.cancel(pi);
-        if (has(c)) am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_HOUR, AlarmManager.INTERVAL_DAY, pi);
+        if (has(c) && !paused(c)) am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_HOUR, AlarmManager.INTERVAL_DAY, pi);
     }
 
     static final Pattern NOTE = Pattern.compile("factuur|invoice|douane|invoerrecht|te betalen|betaalverzoek", Pattern.CASE_INSENSITIVE);
 
     @Override
     public void onReceive(Context c, Intent intent) {
-        if (!has(c)) return;
+        if (!has(c) || paused(c)) return;
         final PendingResult pr = goAsync();
         new Thread(() -> {
             try {

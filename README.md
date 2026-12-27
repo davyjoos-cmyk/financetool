@@ -59,6 +59,8 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
 - **Gedeeld** – kosten delen met partner of huisgenoot en verrekenen.
 - **Archief** – garanties, polissen en contracten met einddatum en bestand.
 - **Prognose** – groei van je inleg en de 4%-vuistregel.
+- **Data Hub** – alle bronnen op één plek: wat verbonden is, laatste en volgende synchronisatie, fouten, historiek en
+  een catalogus die eerlijk zegt wat automatisch kan en wat niet. Per bron pauzeren, tijdstip kiezen of verwijderen.
 - **Instellingen** – back-up (JSON, samenvoegen of vervangen), wekelijkse automatische back-up,
   export naar CSV en Excel, pincode met herstelcode en vingerafdruk, meldingen,
   wisselkoersen, regels voor categorieën (die de app ook zelf voorstelt).
@@ -72,7 +74,7 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
   Google-back-up.
 - Exports komen in `Downloads/Mijn financien`, camerafoto's van bonnetjes ook in
   `Afbeeldingen/Mijn financien`.
-- De API-sleutels (Claude of Gemini) blijven op het toestel en zitten niet in je back-up.
+- API-sleutels en het mailwachtwoord staan versleuteld op het toestel (sleutelopslag van Android) en zitten niet in je back-up.
   Bonnetjes en afschrifttekst gaan dan naar de gekozen dienst: Claude kost een paar eurocent
   per scan, Gemini heeft een gratis tegoed (aistudio.google.com).
 - Rekeningnummers worden herkend uit afschriften (IBAN en oud formaat 000-0000000-00),

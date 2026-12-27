@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        new Thread(() -> Vault.migrate(getApplicationContext())).start();
         self = new java.lang.ref.WeakReference<>(this);
         web = new WebView(this) {
             @Override
@@ -962,7 +963,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void mailSave(String user, String pass, String host) {
-            getSharedPreferences("keys", MODE_PRIVATE).edit().putString("mail_user", user).putString("mail_pass", pass).putString("mail_host", host == null || host.isEmpty() ? "imap.gmail.com" : host).apply();
+            Vault.put(MainActivity.this, "mail_user", user);
+            Vault.put(MainActivity.this, "mail_pass", pass);
+            Vault.put(MainActivity.this, "mail_host", host == null || host.isEmpty() ? "imap.gmail.com" : host);
             Mail.schedule(MainActivity.this);
         }
 
@@ -971,7 +974,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void mailDel() {
-            getSharedPreferences("keys", MODE_PRIVATE).edit().remove("mail_user").remove("mail_pass").remove("mail_host").apply();
+            Vault.del(MainActivity.this, "mail_user", "mail_pass", "mail_host");
             getSharedPreferences("mail", MODE_PRIVATE).edit().clear().apply();
             Mail.schedule(MainActivity.this);
         }
@@ -1029,39 +1032,76 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void aiKeySet(String name, String val) {
             if (name == null || !name.matches("mf-(api|gemini)-key")) return;
-            SharedPreferences.Editor e = getSharedPreferences("keys", MODE_PRIVATE).edit();
-            if (val == null || val.isEmpty()) e.remove("ai:" + name); else e.putString("ai:" + name, val);
-            e.apply();
+            Vault.put(MainActivity.this, "ai:" + name, val);
         }
 
         @JavascriptInterface
         public String aiKeyGet(String name) {
             if (name == null || !name.matches("mf-(api|gemini)-key")) return "";
-            return getSharedPreferences("keys", MODE_PRIVATE).getString("ai:" + name, "");
+            return Vault.get(MainActivity.this, "ai:" + name);
         }
 
         @JavascriptInterface
-        public void exSave(String name, String json) { getSharedPreferences("keys", MODE_PRIVATE).edit().putString(name, json).apply(); }
+        public void exSave(String name, String json) { if (Exchanges.known(name)) Vault.put(MainActivity.this, name, json); }
 
         @JavascriptInterface
-        public boolean exHas(String name) { return !getSharedPreferences("keys", MODE_PRIVATE).getString(name, "").isEmpty(); }
+        public boolean exHas(String name) { return Exchanges.known(name) && Vault.has(MainActivity.this, name); }
 
         @JavascriptInterface
-        public void exDel(String name) { getSharedPreferences("keys", MODE_PRIVATE).edit().remove(name).apply(); }
+        public void exDel(String name) { if (Exchanges.known(name)) Vault.del(MainActivity.this, name); }
 
         @JavascriptInterface
-        public void exFetch(String name) {
+        public void exFetch(String name) { exRun(name, false); }
+
+        /** Alles van het laatste jaar opnieuw, om gemiste trades te vinden. Verandert niets aan de bewaarde startdatum. */
+        @JavascriptInterface
+        public void exFetchFull(String name) { exRun(name, true); }
+
+        /** Pas als de app alles bewaard heeft, schuift de startdatum voor de volgende keer op. */
+        @JavascriptInterface
+        public void exDone(String name, String next) {
+            if (!Exchanges.known(name) || !Vault.has(MainActivity.this, name)) return;
+            try {
+                JSONObject k = new JSONObject(Vault.read(MainActivity.this, name)), n = new JSONObject(next);
+                if (n.optLong("since") > 0) k.put("since", n.optLong("since"));
+                if (n.has("coins")) k.put("coins", n.getJSONArray("coins"));
+                Vault.put(MainActivity.this, name, k.toString());
+            } catch (Exception ignored) { }
+        }
+
+        /** Staan alle sleutels versleuteld? */
+        @JavascriptInterface
+        public boolean keysSafe() { return Vault.safe(MainActivity.this); }
+
+        @JavascriptInterface
+        public void mailPause(boolean on) {
+            getSharedPreferences("hub", MODE_PRIVATE).edit().putBoolean("mailPause", on).apply();
+            Mail.schedule(MainActivity.this);
+        }
+
+        private void exRun(String name, boolean full) {
+            if (!Exchanges.known(name)) return;
             new Thread(() -> {
                 JSONObject res = new JSONObject();
                 try {
                     res.put("n", name);
-                    JSONObject k = new JSONObject(getSharedPreferences("keys", MODE_PRIVATE).getString(name, "{}"));
+                    if (full) res.put("full", true);
+                    if (!Vault.has(MainActivity.this, name)) throw new Exception("niet gekoppeld");
+                    JSONObject k = new JSONObject(Vault.read(MainActivity.this, name));
+                    if (full) k.remove("since");
                     JSONObject bal = Exchanges.fetch(name, k);
-                    if (bal.has("_next")) { k.put("since", bal.optLong("_next")); bal.remove("_next"); getSharedPreferences("keys", MODE_PRIVATE).edit().putString(name, k.toString()).apply(); }
+                    if (bal.has("_next")) { res.put("next", bal.get("_next")); bal.remove("_next"); }
+                    if (bal.has("_trErr")) { res.put("trErr", bal.get("_trErr")); bal.remove("_trErr"); }
+                    if (bal.has("_skip")) { res.put("skip", bal.get("_skip")); bal.remove("_skip"); }
                     res.put("bal", bal);
                     res.put("ok", true);
                 } catch (Exception e) {
-                    try { res.put("ok", false); res.put("err", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                    try {
+                        res.put("ok", false);
+                        if (e instanceof Exchanges.HttpErr) res.put("code", ((Exchanges.HttpErr) e).code);
+                        res.put("err", "SLEUTEL_ONLEESBAAR".equals(e.getMessage()) ? "de sleutel op dit toestel is niet meer leesbaar, koppel opnieuw" : e instanceof java.io.IOException ? "geen verbinding met de beurs" : String.valueOf(e.getMessage()));
+                        if ("SLEUTEL_ONLEESBAAR".equals(e.getMessage())) res.put("code", 401);
+                    } catch (Exception ignored) { }
                 }
                 js("ex", res.toString());
             }).start();
