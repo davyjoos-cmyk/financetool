@@ -88,11 +88,16 @@ final class Exchanges {
         return out;
     }
 
-    static JSONObject bitvavo(String key, String secret) throws Exception {
+    static String BV = "https://api.bitvavo.com";
+
+    static String bvGet(String key, String secret, String path) throws Exception {
         String ts = String.valueOf(System.currentTimeMillis());
-        String path = "/v2/balance";
         String sign = hex(hmac("HmacSHA256", secret.getBytes(StandardCharsets.UTF_8), (ts + "GET" + path).getBytes(StandardCharsets.UTF_8)));
-        JSONArray d = new JSONArray(http("GET", "https://api.bitvavo.com" + path, new String[]{"Bitvavo-Access-Key", key, "Bitvavo-Access-Signature", sign, "Bitvavo-Access-Timestamp", ts, "Bitvavo-Access-Window", "10000"}, null));
+        return http("GET", BV + path, new String[]{"Bitvavo-Access-Key", key, "Bitvavo-Access-Signature", sign, "Bitvavo-Access-Timestamp", ts, "Bitvavo-Access-Window", "10000"}, null);
+    }
+
+    static JSONObject bitvavo(String key, String secret) throws Exception {
+        JSONArray d = new JSONArray(bvGet(key, secret, "/v2/balance"));
         JSONObject out = new JSONObject();
         for (int i = 0; i < d.length(); i++) {
             JSONObject a = d.getJSONObject(i);
@@ -226,11 +231,31 @@ final class Exchanges {
         return true;
     }
 
+    /** Volledige geschiedenis van Bitvavo, voor de kostprijs. Alles of niets. */
+    static JSONArray bitvavoHist(String key, String secret) throws Exception {
+        JSONArray out = new JSONArray();
+        for (int page = 1; page <= 500; page++) {
+            JSONObject r = new JSONObject(bvGet(key, secret, "/v2/account/history?page=" + page + "&maxItems=100"));
+            JSONArray L = r.optJSONArray("items");
+            for (int i = 0; L != null && i < L.length(); i++) {
+                JSONObject x = L.getJSONObject(i), o = new JSONObject();
+                for (String f : new String[]{"transactionId", "executedAt", "type", "priceCurrency", "priceAmount", "sentCurrency", "sentAmount", "receivedCurrency", "receivedAmount", "feesCurrency", "feesAmount"}) o.put(f, x.optString(f));
+                out.put(o);
+            }
+            if (L == null || L.length() == 0 || page >= r.optLong("totalPages", 1)) return out;
+        }
+        throw new Exception("te veel verrichtingen");
+    }
+
     static JSONObject fetch(String name, JSONObject k) throws Exception {
         switch (name) {
             case "revolutx": return revolutx(k.optString("key"), k.optString("secret"), k.optLong("since", 0), k.optJSONArray("coins"));
             case "kucoin": return kucoin(k.optString("key"), k.optString("secret"), k.optString("pass"));
-            case "bitvavo": return bitvavo(k.optString("key"), k.optString("secret"));
+            case "bitvavo": {
+                JSONObject b = bitvavo(k.optString("key"), k.optString("secret"));
+                if (k.has("full")) b.put("_hist", bitvavoHist(k.optString("key"), k.optString("secret")));
+                return b;
+            }
             case "kraken": return kraken(k.optString("key"), k.optString("secret"));
             default: throw new Exception("Onbekende beurs");
         }

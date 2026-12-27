@@ -1829,6 +1829,92 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('geen js-fouten (hub)', not errs_h, '; '.join(errs_h)[:400])
     ph.close()
 
+
+    # ---- wachtlijst, bankkoppeling, UBL, kostprijs, adressen ----
+    pw = b.new_page(viewport={'width': 390, 'height': 844}); errs_w = []
+    pw.on('pageerror', lambda e: errs_w.append(str(e)))
+    pw.route('https://api.coingecko.com/**', lambda r: r.abort())
+    pw.add_init_script("""window.claude={use:async()=>null};window.MF_APK=true;window.L=[];window.K={};window.BANK=[];window.MF_HTTP=async u=>{if(u.includes('mempool'))return JSON.stringify({chain_stats:{funded_txo_sum:150000000,spent_txo_sum:50000000}});throw 0};
+      const D=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};window.DD=D;
+      window.Android={takeNotifs:()=>'[]',folderName:()=>'',scanFolder(){},notifAccess:()=>false,notifApps:()=>'{}',mailHas:()=>false,mailTake:()=>'[]',exHas:k=>!!K[k],exSave(){},exDel:k=>{delete K[k]},exFetch:k=>L.push('f:'+k),exFetchFull:k=>L.push('full:'+k),keysSafe:()=>true,saveBlob:()=>'x',saveFile:()=>true,
+       ebHas:()=>!!K.eb,ebSave:(a,p)=>{if(!/PRIVATE/.test(p))return false;K.eb=1;return true},ebDel(){delete K.eb},ebTake:()=>'',ebOpen:u=>{L.push('open:'+u);return true},
+       ebCall:(id,m,p,b)=>{L.push(m+' '+p);let c=200,j={};if(p==='/application')j={active:true,redirect_urls:['https://davyjoos-cmyk.github.io/financetool/bank.html']};else if(p.startsWith('/aspsps'))j={aspsps:[{name:'Testbank',country:'BE',maximum_consent_validity:7776000,psu_types:['personal']}]};
+        else if(p==='/auth'){window.AUTH=JSON.parse(b);j={url:'https://bank.example/login'}}else if(p==='/sessions')j={session_id:'s1',access:{valid_until:new Date(Date.now()+10*864e5).toISOString()},accounts:[{uid:'u1',identification_hash:'h1',product:'Zichtrekening',account_id:{iban:'BE68539007547034'},currency:'EUR'},{uid:'u2',identification_hash:'h2',product:'Dollar',currency:'USD'}]};
+        else if(p.includes('strategy=longest')&&window.NOLONG){c=422;j={error:'WRONG_REQUEST_PARAMETERS'}}
+        else if(p.includes('/transactions')){if(window.EXP){c=401;j={error:'EXPIRED_SESSION'}}else if(p.includes('continuation_key'))j={transactions:BANK.slice(2)};else j={transactions:BANK.slice(0,2),continuation_key:BANK.length>2?'a+b':null}}
+        else if(p.includes('/balances'))j={balances:[{balance_type:'CLBD',balance_amount:{currency:'EUR',amount:'432.10'},reference_date:D(0)}]};setTimeout(()=>window.__eb(id,JSON.stringify({code:c,body:JSON.stringify(j)})),5)}}""")
+    pw.goto('file://' + page_file); pw.wait_for_timeout(600)
+    pw.evaluate("""(()=>{const S=__mf.S;S.tx=[];S.imp=[];S.pl=[];S.acc=[{id:'z1',n:'Zicht',t:'Zichtrekening',s:100,sd:DD(40),nr:'BE68 5390 0754 7034'},{id:'z2',n:'Spaar',t:'Spaarrekening',s:5,nr:'BE71 0961 2345 6769'},{id:'cw',n:'Kluis',t:'Cold wallet',s:0,h:[{id:'q',c:'ETH',q:2,k:10}]}];
+      S.tx.push({id:'p1',d:DD(5),a:-20,n:'Bakker Jansen',on:'BAKKER JANSEN GENT KAART',src:'imp',ac:'z1',c:''},{id:'p2',d:DD(9),a:-33,n:'Iets anders',on:'IETS ANDERS',src:'imp',ac:'z1',c:''});__mf.mark('acc','imp','pl','tx-'+DD(5).slice(0,7),'tx-'+DD(9).slice(0,7));
+      const t=(r,d,a,n,x)=>({entry_reference:r,booking_date:d,status:'BOOK',transaction_amount:{currency:'EUR',amount:String(Math.abs(a))},credit_debit_indicator:a<0?'DBIT':'CRDT',creditor:a<0?{name:n}:null,debtor:a>0?{name:n}:null,remittance_information:['info '+r],...x});
+      BANK=[t('r1',DD(5),-20,'Bakkerij J.'),t('r2',DD(8),-33,'Garage Peeters'),t('r3',DD(3),-12.5,'Slager Maes'),t('r4',DD(3),-12.5,'Slager Maes'),t('r5',DD(2),-50,'Eigen spaar',{creditor_account:{iban:'BE71096123456769'}}),t('r6',DD(1),200,'Tante An'),{...t('r7',DD(0),-9,'Nog niet geboekt'),status:'PDNG'}]})()""")
+    pw.evaluate("location.hash='datahub'"); pw.wait_for_timeout(300)
+    pw.evaluate("__mf.dhDetail('eb')"); pw.set_input_files('#ebF', {'name': 'x.pem', 'mimeType': 'text/plain', 'buffer': b'onzin'}); pw.fill('#ebA', '12345678-1234-1234-1234-123456789012'); pw.click('[data-dh="ebk|"]'); pw.wait_for_timeout(100)
+    check('bank: fout sleutelbestand geweigerd', 'geen geldig' in pw.inner_text('#ebMsg') and not pw.evaluate("!!K.eb"))
+    pw.set_input_files('#ebF', {'name': 'x.pem', 'mimeType': 'text/plain', 'buffer': b'-----BEGIN PRIVATE KEY-----'}); pw.click('[data-dh="ebk|"]'); pw.wait_for_timeout(200)
+    pw.click('[data-dh="ebl|"]'); pw.wait_for_timeout(200); pw.click('[data-dh="ebg|"]'); pw.wait_for_timeout(200)
+    r = pw.evaluate("({open:L.includes('open:https://bank.example/login'),psu:AUTH.psu_type,b:AUTH.aspsp.name,ok:new Date(AUTH.access.valid_until)<=new Date(Date.now()+7776000e3),st:AUTH.state.length})")
+    check('bank: aanmelden in de browser, toestemming binnen de grens van de bank', r=={'open':True,'psu':'personal','b':'Testbank','ok':True,'st':32}, str(r))
+    r = pw.evaluate("(async()=>{L.length=0;await __mf.ebBack('code=x&state=vals');return {L:L.length,n:__mf.dhS.eb.length}})()")
+    check('bank: antwoord met verkeerde state wordt genegeerd', r=={'L':0,'n':0}, str(r))
+    r = pw.evaluate("""(async()=>{window.NOLONG=1;const S=__mf.S,n0=S.tx.length;await __mf.ebBack('https://x/y?code=abc&state='+AUTH.state);const a=__mf.dqA.h1;const R=__mf.dqRows('h1');return {n:__mf.dhS.eb.length,tx:S.tx.length-n0,left:a.items.length,xs:S.tx.find(t=>t.id==='p1').xs?.e.slice(0,2),usd:!!__mf.dqA.h2,mb:R.filter(x=>x.st==='maybe').length,nw:R.filter(x=>x.st==='new').length,s:S.acc[0].s,pg:L.some(x=>x.includes('continuation_key=a%2Bb')),st:__mf.dhStat('eb'),low:L.some(x=>x.includes('u2'))}})()""")
+    check('bank: niets toegevoegd, bekende betaling herkend, twijfel apart, geen dollarrekening', r=={'n':1,'tx':0,'left':5,'xs':'r1','usd':False,'mb':1,'nw':4,'s':100,'pg':True,'st':'vb','low':False}, str(r))
+    pw.wait_for_timeout(200); txt = pw.inner_text('#dhBody')
+    check('wachtlijst: toont nieuw en misschien dubbel', 'Misschien dubbel' in txt and 'Slager Maes' in txt and 'Toevoegen (4)' in txt and 'geboekt' not in txt, txt[:300])
+    if os.environ.get('HUBSHOT'): pw.screenshot(path=os.environ['HUBSHOT']+'w.png', full_page=True)
+    pw.locator('.dqr input').first.uncheck(); check('wachtlijst: vinkje weg telt mee', 'Toevoegen (3)' in pw.inner_text('#dhBody'))
+    pw.click('[data-dh="dqa|"]'); pw.wait_for_timeout(400)
+    r = pw.evaluate("""(()=>{const S=__mf.S,N=S.tx.filter(t=>t.xs&&t.xs.c);return {n:N.length,left:__mf.dqA.h1.items.length,e:N.map(t=>t.xs.e.slice(0,2)).sort().join(),tr:N.find(t=>t.a===-50)?.c,to:N.find(t=>t.a===-50)?.to,imp:S.imp.length,f:S.imp[0]?.f,s:S.acc[0].s,h:location.hash,cp:N.find(t=>t.a===-50)?.x?.['Mededeling']}})()""")
+    check('wachtlijst: toevoegen via de gewone import, overboeking herkend, saldo nog niet', r=={'n':3,'left':2,'e':'r3,r4,r5','tr':'tr','to':'z2','imp':1,'f':'Testbank Zichtrekening (bankkoppeling)','s':100,'h':'#datahub','cp':'info r5'}, str(r))
+    pw.click('#toastU'); pw.wait_for_timeout(200)
+    r = pw.evaluate("({n:__mf.S.tx.filter(t=>t.xs&&t.xs.c).length,left:__mf.dqA.h1.items.length})")
+    check('wachtlijst: ongedaan maken zet ze terug in de lijst', r=={'n':0,'left':5}, str(r))
+    pw.evaluate("__mf.dqAdd('h1',__mf.dqRows('h1').filter(x=>x.st==='new').map(x=>x.it.k))"); pw.wait_for_timeout(300)
+    pw.evaluate("location.hash='datahub'"); pw.wait_for_timeout(200)
+    pw.click('text=Is dezelfde'); pw.wait_for_timeout(200)
+    r = pw.evaluate("({left:__mf.dqA.h1.items.length,x:!!__mf.S.tx.find(t=>t.id==='p2').xs,n:__mf.S.tx.length})")
+    check('wachtlijst: "is dezelfde" koppelt zonder iets toe te voegen', r=={'left':0,'x':True,'n':6}, str(r))
+    r = pw.evaluate("(async()=>{window.NOLONG=0;L.length=0;await __mf.ebSync(1);return {left:__mf.dqA.h1.items.length,n:__mf.S.tx.length,f:L.some(x=>x.includes('date_from='+DD(10)))}})()")
+    check('bank: opnieuw ophalen geeft niets dubbel en vraagt alleen de laatste dagen', r=={'left':0,'n':6,'f':True}, str(r))
+    r = pw.evaluate("""(async()=>{BANK=[{booking_date:DD(1),transaction_amount:{amount:'7.00',currency:'EUR'},credit_debit_indicator:'DBIT',status:'BOOK',creditor:{name:'Automaat'}},{booking_date:DD(1),transaction_amount:{amount:'7.00',currency:'EUR'},credit_debit_indicator:'DBIT',status:'BOOK',creditor:{name:'Automaat'}}];await __mf.ebSync(1);await __mf.ebSync(1);const n=__mf.dqA.h1.items.length;__mf.dqAdd('h1',__mf.dqA.h1.items.map(i=>i.k));return {n,s:__mf.S.acc[0].s,sd:__mf.S.acc[0].sd===DD(0),t:__mf.S.tx.filter(t=>t.a===-7).length}})()""")
+    check('bank: twee gelijke betalingen zonder nummer blijven er twee; saldo overgenomen als de lijst leeg is', r=={'n':2,'s':432.1,'sd':True,'t':2}, str(r))
+    # daarna hetzelfde via een bestand
+    csv_t = pw.evaluate("'Datum;Bedrag;Omschrijving\\n'+DD(3)+';-12,50;KAART SLAGERIJ 123\\n'+DD(3)+';-12,50;KAART SLAGERIJ 124\\n'+DD(3)+';-12,50;KAART SLAGERIJ 125\\n'")
+    pw.evaluate("location.hash='verrichtingen'"); pw.wait_for_timeout(200); pw.evaluate("document.getElementById('impBox').open=true")
+    pw.set_input_files('#csvFile', {'name': 'na.csv', 'mimeType': 'text/csv', 'buffer': csv_t.encode()}); pw.wait_for_timeout(600)
+    pw.evaluate("(()=>{const m=document.getElementById('mAcc');m.value='z1';m.dispatchEvent(new Event('change',{bubbles:true}))})()"); pw.wait_for_timeout(200)
+    t = pw.inner_text('#impPv')
+    check('dubbels: bestand na de bankkoppeling herkent wat er al is, en telt één op één', '1 nieuw' in t and '2 al aanwezig' in t, t[:200])
+    pw.evaluate("document.getElementById('impCancel').click()")
+    r = pw.evaluate("""(async()=>{window.EXP=1;await __mf.ebSync(1);const a=__mf.dhStat('eb');const m=__mf.dhS.e.eb.m;window.EXP=0;L.length=0;__mf.dhS.e.eb.at=0;__mf.dhTick();await new Promise(r=>setTimeout(r,50));return {a,m:m.includes('vervallen'),auto:L.filter(x=>x.includes('/accounts')).length,w:(__mf.S.cfg.inbox||[]).some(x=>x.t.includes('vervalt binnen'))}})()""")
+    check('bank: vervallen toestemming gemeld, geen zinloze pogingen, tijdig verwittigd', r=={'a':'ok','m':True,'auto':0,'w':True}, str(r))
+    r = pw.evaluate("""(async()=>{const S=__mf.S,n0=S.tx.length;await __mf.ebCut(0,1);const n1=S.tx.length;const x=S.tx.some(t=>t.xs);document.getElementById('toastU').click();return {weg:n0-n1,x,terug:S.tx.length===n0,del:L.includes('DELETE /sessions/s1'),q:Object.keys(__mf.dqA).length,p:S.tx.some(t=>t.id==='p1')}})()""")
+    check('bank: ontkoppelen met gegevens wist alleen wat van de bank kwam, en kan terug', r=={'weg':6,'x':False,'terug':True,'del':True,'q':0,'p':True}, str(r))
+    # UBL
+    ubl = """<?xml version="1.0"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:a="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:b="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"><b:ID>F-2026-77</b:ID><b:IssueDate>2026-12-01</b:IssueDate><b:DueDate>2026-12-31</b:DueDate><b:DocumentCurrencyCode>EUR</b:DocumentCurrencyCode><a:AccountingSupplierParty><a:Party><a:PartyLegalEntity><b:RegistrationName>Testleverancier BV</b:RegistrationName></a:PartyLegalEntity></a:Party></a:AccountingSupplierParty><a:PaymentMeans><b:PaymentMeansCode>30</b:PaymentMeansCode><b:PaymentID>+++090/9337/55493+++</b:PaymentID><a:PayeeFinancialAccount><b:ID>BE68539007547034</b:ID></a:PayeeFinancialAccount></a:PaymentMeans><a:LegalMonetaryTotal><b:TaxInclusiveAmount currencyID="EUR">121.00</b:TaxInclusiveAmount><b:PayableAmount currencyID="EUR">121.00</b:PayableAmount></a:LegalMonetaryTotal><a:InvoiceLine><a:Item><b:Name>Nazicht ketel</b:Name></a:Item></a:InvoiceLine></Invoice>"""
+    pw.evaluate("location.hash='verrichtingen'"); pw.wait_for_timeout(150)
+    pw.set_input_files('#csvFile', {'name': 'f.xml', 'mimeType': 'text/xml', 'buffer': ubl.encode()}); pw.wait_for_timeout(500)
+    r = pw.evaluate("(()=>{const L=__mf.S.pl.filter(x=>x.k==='inv');const i=L[0]||{};return [L.length,i.lev,i.a,i.due,i.ogm,i.nr,i.om]})()")
+    check('ubl: factuur exact gelezen', r==[1,'Testleverancier BV',121,'2026-12-31','+++090/9337/55493+++','F-2026-77','Nazicht ketel'], str(r))
+    pw.set_input_files('#csvFile', {'name': 'f.xml', 'mimeType': 'text/xml', 'buffer': ubl.encode()}); pw.wait_for_timeout(400)
+    r = pw.evaluate("[__mf.S.pl.filter(x=>x.k==='inv').length,__mf.ublParse('<a><b></a>'),__mf.ublParse('<html/>'),__mf.ublParse(`<x/>`)]")
+    check('ubl: niet dubbel, en geen onzin uit andere xml', r==[1,None,None,None], str(r))
+    # Bitvavo
+    r = pw.evaluate("""(()=>{const h=(t,ty,sc,sa,rc,ra)=>({executedAt:t,type:ty,sentCurrency:sc,sentAmount:sa,receivedCurrency:rc,receivedAmount:ra});const C=__mf.bvCost([h('2','sell','BTC','0.5','EUR','90'),h('1','buy','EUR','100','BTC','1'),h('3','staking','','','ETH','1'),h('4','deposit','','','SOL','2')]);return [C.BTC.k,C.BTC.q,C.BTC.vr,C.ETH.k,C.SOL.vr]})()""")
+    check('bitvavo: kostprijs uit de geschiedenis', r==[50,0.5,0,0,1], str(r))
+    r = pw.evaluate("""(async()=>{const S=__mf.S;K.bitvavo=1;S.acc.push({id:'bv',n:'Bitvavo',t:'Crypto',s:0,h:[{id:'b',c:'BTC',q:1,k:70}]});S.cfg.exa=S.cfg.exa||{};S.cfg.exa.bitvavo='bv';await __mf.exResult({n:'bitvavo',ok:true,full:true,bal:{BTC:1},hist:[{executedAt:'1',type:'buy',sentCurrency:'EUR',sentAmount:'100',receivedCurrency:'BTC',receivedAmount:'1'}]});const a=S.acc.find(x=>x.id==='bv');const k0=a.h[0].k;document.querySelector('[data-dh="bvok|"]').click();return [k0,a.h[0].k]})()""")
+    check('bitvavo: kostprijs pas na bevestiging', r==[70,100], str(r))
+    # adressen
+    pw.evaluate("location.hash='datahub';__mf.dhDetail('btc')"); pw.fill('#btL', 'geen adres'); pw.click('[data-dh="bts|"]'); a0 = pw.evaluate("__mf.dhS.btc.length")
+    pw.fill('#btL', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'); pw.select_option('#btA', 'cw'); pw.click('[data-dh="bts|"]'); pw.wait_for_timeout(300)
+    r = pw.evaluate("__mf.S.acc.find(x=>x.id==='cw').h.map(x=>x.c+x.q).join()")
+    check('bitcoin: saldo van een adres, andere munten blijven staan', a0==0 and r=='ETH2,BTC1', r)
+    check('wachtlijst: niets breder dan het scherm', pw.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    if os.environ.get('HUBSHOT'):
+        pw.evaluate("delete K.eb;__mf.dhDetail('eb')"); pw.wait_for_timeout(200); pw.screenshot(path=os.environ['HUBSHOT']+'e.png')
+    check('geen js-fouten (wachtlijst)', not errs_w, '; '.join(errs_w)[:400])
+    pw.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

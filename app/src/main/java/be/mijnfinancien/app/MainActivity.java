@@ -255,11 +255,24 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (takeBank(intent)) { web.evaluateJavascript("window.__bank&&window.__bank()", null); return; }
         if (handleShare(intent)) web.evaluateJavascript("window.__shared&&window.__shared()", null);
         if (takeNotifIntent(intent)) web.evaluateJavascript("window.__notifOpen&&window.__notifOpen()", null);
     }
 
+    private volatile String pendingBank = "";
+
+    /** Terug van de bank: mijnfinancien://bank?code=...&state=... */
+    private boolean takeBank(Intent intent) {
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"mijnfinancien".equals(u.getScheme()) || !"bank".equals(u.getHost())) return false;
+        pendingBank = u.getEncodedQuery() == null ? "" : u.getEncodedQuery();
+        intent.setData(null);
+        return true;
+    }
+
     private boolean handleShare(Intent intent) {
+        if (takeBank(intent)) return false;
         if (intent == null || intent.getAction() == null) return false;
         java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
         String act = intent.getAction();
@@ -428,7 +441,7 @@ public class MainActivity extends Activity {
                     long mod = c.getLong(3);
                     if (name == null) continue;
                     String ln = name.toLowerCase(java.util.Locale.ROOT);
-                    if (!(ln.endsWith(".pdf") || ln.endsWith(".csv") || ln.endsWith(".xlsx") || ln.endsWith(".xls") || ln.endsWith(".json") || ln.endsWith(".jpg") || ln.endsWith(".jpeg") || ln.endsWith(".png") || ln.endsWith(".webp") || ln.endsWith(".zip"))) continue;
+                    if (!(ln.endsWith(".pdf") || ln.endsWith(".csv") || ln.endsWith(".xlsx") || ln.endsWith(".xls") || ln.endsWith(".json") || ln.endsWith(".jpg") || ln.endsWith(".jpeg") || ln.endsWith(".png") || ln.endsWith(".webp") || ln.endsWith(".zip") || ln.endsWith(".xml"))) continue;
                     if (done.optLong(id, -1) == mod) continue;
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
                     try (InputStream in = getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id))) {
@@ -555,7 +568,7 @@ public class MainActivity extends Activity {
         m.put("html", "text/html"); m.put("js", "application/javascript"); m.put("css", "text/css");
         m.put("json", "application/json"); m.put("svg", "image/svg+xml"); m.put("png", "image/png");
         m.put("jpg", "image/jpeg"); m.put("jpeg", "image/jpeg"); m.put("webp", "image/webp");
-        m.put("gif", "image/gif"); m.put("pdf", "application/pdf"); m.put("csv", "text/csv");
+        m.put("gif", "image/gif"); m.put("pdf", "application/pdf"); m.put("csv", "text/csv"); m.put("xml", "text/xml");
         m.put("ics", "text/calendar"); m.put("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         m.put("txt", "text/plain"); m.put("zip", "application/zip");
         int dot = n.lastIndexOf('.');
@@ -679,7 +692,7 @@ public class MainActivity extends Activity {
                 try {
                     URL u = new URL(url);
                     String host = u.getHost();
-                    if (!"https".equals(u.getProtocol()) || !(host.equals("query1.finance.yahoo.com") || host.equals("query2.finance.yahoo.com"))) {
+                    if (!"https".equals(u.getProtocol()) || !(host.equals("query1.finance.yahoo.com") || host.equals("query2.finance.yahoo.com") || host.equals("mempool.space"))) {
                         throw new IOException("host niet toegestaan");
                     }
                     c = (HttpURLConnection) u.openConnection();
@@ -1069,6 +1082,40 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
 
+        @JavascriptInterface
+        public boolean ebSave(String app, String pem) { return app != null && pem != null && Bank.save(MainActivity.this, app.trim(), pem); }
+
+        @JavascriptInterface
+        public boolean ebHas() { return Vault.has(MainActivity.this, "eb"); }
+
+        @JavascriptInterface
+        public void ebDel() { Vault.del(MainActivity.this, "eb"); }
+
+        @JavascriptInterface
+        public void ebCall(String id, String method, String path, String body) {
+            new Thread(() -> {
+                JSONObject r;
+                try { r = Bank.call(MainActivity.this, method, path, body); }
+                catch (Exception e) {
+                    r = new JSONObject();
+                    try { r.put("code", "SLEUTEL_ONLEESBAAR".equals(e.getMessage()) ? 401 : 0).put("body", "").put("err", e instanceof IOException ? "geen verbinding" : String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                final String s = "window.__eb&&window.__eb(" + JSONObject.quote(id) + "," + JSONObject.quote(r.toString()) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(s, null); });
+            }).start();
+        }
+
+        /** De aanmeldpagina van je bank opent in je gewone browser, nooit in de app zelf. */
+        @JavascriptInterface
+        public boolean ebOpen(String url) {
+            if (url == null || !url.startsWith("https://")) return false;
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)); return true; }
+            catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public String ebTake() { String s = pendingBank; pendingBank = ""; return s; }
+
         /** Staan alle sleutels versleuteld? */
         @JavascriptInterface
         public boolean keysSafe() { return Vault.safe(MainActivity.this); }
@@ -1088,11 +1135,12 @@ public class MainActivity extends Activity {
                     if (full) res.put("full", true);
                     if (!Vault.has(MainActivity.this, name)) throw new Exception("niet gekoppeld");
                     JSONObject k = new JSONObject(Vault.read(MainActivity.this, name));
-                    if (full) k.remove("since");
+                    if (full) { k.remove("since"); k.put("full", true); }
                     JSONObject bal = Exchanges.fetch(name, k);
                     if (bal.has("_next")) { res.put("next", bal.get("_next")); bal.remove("_next"); }
                     if (bal.has("_trErr")) { res.put("trErr", bal.get("_trErr")); bal.remove("_trErr"); }
                     if (bal.has("_skip")) { res.put("skip", bal.get("_skip")); bal.remove("_skip"); }
+                    if (bal.has("_hist")) { res.put("hist", bal.get("_hist")); bal.remove("_hist"); }
                     res.put("bal", bal);
                     res.put("ok", true);
                 } catch (Exception e) {

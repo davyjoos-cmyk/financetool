@@ -61,6 +61,8 @@ Handmatig kan ook: download de nieuwe APK bij Releases en open ze.
 - **Prognose** – groei van je inleg en de 4%-vuistregel.
 - **Data Hub** – alle bronnen op één plek: wat verbonden is, laatste en volgende synchronisatie, fouten, historiek en
   een catalogus die eerlijk zegt wat automatisch kan en wat niet. Per bron pauzeren, tijdstip kiezen of verwijderen.
+  Je bank koppelen kan via Enable Banking (alleen lezen, met je eigen sleutel): nieuwe verrichtingen komen eerst in een
+  wachtlijst. `docs/bank.html` is de pagina waarmee je na het aanmelden terugkeert in de app. UBL-facturen (xml) worden gelezen.
 - **Instellingen** – back-up (JSON, samenvoegen of vervangen), wekelijkse automatische back-up,
   export naar CSV en Excel, pincode met herstelcode en vingerafdruk, meldingen,
   wisselkoersen, regels voor categorieën (die de app ook zelf voorstelt).

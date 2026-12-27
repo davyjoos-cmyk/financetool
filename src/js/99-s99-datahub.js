@@ -58,7 +58,7 @@ const dhTry=(fn,d)=>{try{const r=fn();return r==null?d:r}catch(e){return d}};
 const dhApk=()=>!!(window.MF_APK&&window.Android);
 const dhTs=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=new Date(String(v).replace(' ','T')).getTime();return isNaN(t)?0:t};
 const DH_FREQ=[[6,'Om de 6 uur'],[12,'Om de 12 uur'],[24,'Eén keer per dag'],[72,'Om de 3 dagen'],[168,'Eén keer per week']];
-const dhFreq=id=>+dhS.f[id]||6;
+const dhFreq=id=>+dhS.f[id]||(DHA[id]&&DHA[id].def)||6;
 /* na een fout steeds langer wachten: 15 minuten, 1 uur, 6 uur */
 const dhWait=n=>[15,60,360][Math.min(n,3)-1]*60e3;
 const DHX=EX.map(x=>x[0]);
@@ -75,9 +75,9 @@ const DHA={
 const dhHas=id=>{const a=DHA[id];return!!(a&&a.has&&dhTry(a.has,false))};
 const dhB={};
 const dhIsBusy=id=>{const t=dhB[id];if(t&&Date.now()-t<10*60e3)return true;const a=DHA[id];return!!(a&&a.busy&&dhTry(a.busy,false))};
-function dhStat(id){const c=dhC(id);if(dhIsBusy(id))return'sy';if(dhHas(id)){const e=dhS.e[id];return e?(e.auth?'ok':'er'):'vb'}return c.st}
+function dhStat(id){const c=dhC(id);{const v=DHA[id];if(v&&v.via)return dhTry(v.on,false)?dhStat(v.via):c.st}if(dhIsBusy(id))return'sy';if(dhHas(id)){const e=dhS.e[id];return e?(e.auth?'ok':'er'):'vb'}return c.st}
 function dhNext(id){const a=DHA[id];if(!a||!dhHas(id))return'';if(dhS.p[id])return'Op pauze';if(dhIsBusy(id))return'Nu bezig';if(a.live)return'Meteen bij elke melding';if(a.onOpen)return'Als je de app opent';
- const e=dhS.e[id],every=(a.freq?dhFreq(id):a.every)*3600e3,last=dhTry(a.last,0);const at=e&&a.freq?e.at+dhWait(e.n):last?last+every:0;return!at||at<=Date.now()?'Als je de app opent':dhWhen(at)}
+ const e=dhS.e[id],every=(a.freq?dhFreq(id):a.every)*3600e3,last=dhTry(a.last,0);const at=e&&e.auth&&!a.ex?0:e&&a.freq?e.at+dhWait(e.n):last?last+every:0;return!at||at<=Date.now()?'Als je de app opent':dhWhen(at)}
 const dhWhen=t=>{if(!t)return'Nog nooit';const d=new Date(t),k=ymd(d),h=d.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}),td=today();return(k===td?'Vandaag':k===xAddD(td,-1)?'Gisteren':k===xAddD(td,1)?'Morgen':d.toLocaleDateString('nl-BE',{day:'numeric',month:'short',...(k.slice(0,4)===td.slice(0,4)?{}:{year:'numeric'})}))+(h==='00:00'?'':' om '+h)};
 function dhBusy(id){dhB[id]=Date.now();rHubIf()}
 /* einde van een synchronisatie: status, historiek en (bij herhaling) één melding */
@@ -134,19 +134,20 @@ function dhRepOk(){const M=dhRep;dhRep=null;if(!M)return;const a=S.acc.find(x=>x
 
 /* ---- scherm ---- */
 let dhT='v',dhQ='',dhF='',dhErr=0;
-const rHubIf=()=>{if(view==='datahub'&&!(document.activeElement&&document.activeElement.id==='dhQ'))rHub();if(dhOpen&&!$('dhSheet')?.querySelector('input:focus'))dhDetail(dhOpen,1)};
+const rHubIf=()=>{if(view==='datahub'&&!(document.activeElement&&document.activeElement.id==='dhQ'))rHub();if(dhOpen&&!$('dhSheet')?.querySelector('input:focus,textarea:focus,select:focus')&&!$('ebF')&&!$('btL'))dhDetail(dhOpen,1)};
 const dhTag=k=>{const[l,c]=DHST[k];return`<span class="dhs"><i style="background:${c}"></i>${l}</span>`};
 const dhBtn=(c,l,k)=>`<button type="button" class="btn ${k||'ghost'}" data-dh="${c}">${l}</button>`;
 const dhConn=()=>DHC.filter(c=>dhHas(c.id));
 function dhRow(c,live){const id=c.id,a=DHA[id],s=dhStat(id);const e=dhS.e[id],w=dhS.w[id],l=a&&a.last?dhTry(a.last,0):0;
  return`<button type="button" class="dhr" data-dh="d|${id}"><span><b>${esc(c.n)}</b><small class="mut">${live?`Laatst: ${a.live||(a.onOpen&&!l)?'als er iets nieuws is':esc(dhWhen(l))}<br>Volgende: ${esc(dhNext(id))}`:esc(c.data)}</small>${live&&(e||w)?`<small style="color:${e?'var(--pink)':'var(--warn,#f0b429)'}">${esc((e||w).m)}</small>`:''}</span>${dhTag(s)}</button>`}
 function rHub(){const el=$('dhBody');if(!el)return;const L=dhConn(),bad=L.filter(c=>dhS.e[c.id]);
- let h=`<div class="dht" role="tablist">${[['v','Verbonden'],['c','Catalogus'],['h','Historiek']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${dhT===k}" data-dh="t|${k}">${l}</button>`).join('')}</div>`;
+ let h=`<div class="dht" role="tablist">${[['v','Bronnen'],['w','Wachtlijst'+(dqN()?` (${dqN()})`:'')],['c','Catalogus'],['h','Historiek']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${dhT===k}" data-dh="t|${k}">${l}</button>`).join('')}</div>`;
  if(dhT==='v'){const safe=dhApk()&&window.Android.keysSafe?dhTry(()=>window.Android.keysSafe(),null):null,sy=L.filter(c=>DHA[c.id].sync&&!dhS.p[c.id]);
   h+=`<div class="card"><h3>Verbonden bronnen <span class="mut" style="font-weight:400">${L.length}</span></h3>${bad.length?`<p style="margin:0 0 8px;color:var(--pink)">${bad.length} bron${bad.length===1?' heeft':'nen hebben'} aandacht nodig.</p>`:''}${L.length?[...bad,...L.filter(c=>!bad.includes(c))].map(c=>dhRow(c,1)).join(''):`<p class="mut" style="margin:0">Er is nog niets verbonden.${dhApk()?' Kies een bron in de catalogus.':' Koppelen kan alleen in de app op je gsm of tablet.'}</p>`}
    <div class="btns">${sy.length?dhBtn('all','Alles ophalen',' '):''}${dhBtn('t|c','Bron toevoegen')}</div></div>
    <div class="card" style="margin-top:16px"><h3>Laatste bestanden</h3>${dhImps().slice(0,5).map(dhHist).join('')||'<p class="mut" style="margin:0">Nog geen bestanden ingelezen.</p>'}<div class="btns">${dhBtn('go|files','Bestand importeren')}</div></div>
    ${safe==null?'':`<p class="mut" style="font-size:13px">${safe?'🔒 Je sleutels en mailwachtwoord staan versleuteld op dit toestel, buiten je back-ups.':'⚠️ Dit toestel kon je sleutels niet versleutelen. Ze staan wel in de afgeschermde opslag van de app, buiten je back-ups.'}</p>`}`}
+ if(dhT==='w')h+=dqView();
  if(dhT==='c')h+=`<div class="form" style="margin-bottom:12px"><label>Zoeken<input id="dhQ" type="search" placeholder="Naam of soort gegevens" value="${esc(dhQ)}" autocomplete="off"></label><label>Categorie<select id="dhF"><option value="">Alle categorieën</option>${DHCAT.map((c,i)=>`<option value="${i}"${dhF===String(i)?' selected':''}>${c}</option>`).join('')}</select></label></div><div id="dhL">${dhCat()}</div>`;
  if(dhT==='h'){const H=[...dhS.h.map(x=>({...x,n:dhC(x.s)?.n||x.s})),...dhImps()].sort((a,b)=>b.at-a.at).filter(x=>!dhErr||x.ok!==1).slice(0,120);
   h+=`<div class="card"><h3>Historiek</h3><label class="chk" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><input type="checkbox" id="dhE"${dhErr?' checked':''}> Alleen fouten en waarschuwingen</label>${H.map(dhHist).join('')||`<p class="mut" style="margin:0">${dhErr?'Geen fouten of waarschuwingen.':'Nog geen historiek. Ze begint bij de volgende synchronisatie of import.'}</p>`}</div>`}
@@ -165,14 +166,19 @@ function dhSheet(t,b){let el=$('dhSheet');if(!el){el=document.createElement('div
  el.innerHTML=`<div class="sheet-bg" data-dh="x"></div><div class="sheet-b"><div class="sh-top"><h3 style="margin:0">${esc(t)}</h3><button type="button" class="sh-x" data-dh="x" aria-label="Sluiten">×</button></div>${b}</div>`;el.hidden=false;document.body.classList.add('sheet-open')}
 function dhClose(){dhOpen='';const el=$('dhSheet');if(el){el.hidden=true;el.innerHTML=''}document.body.classList.remove('sheet-open')}
 function dhDetail(id,keep){const c=dhC(id),a=DHA[id]||{},has=dhHas(id),s=dhStat(id),y=keep?$('dhSheet')?.querySelector('.sheet-b')?.scrollTop:0;dhOpen=id;const e=dhS.e[id],w=dhS.w[id],l=a.last?dhTry(a.last,0):0;
- const F=[['Categorie',DHCAT[c.cat]],['Gegevens',c.data],['Verbinding',c.type],['API beschikbaar',c.api?'Ja':'Nee'],['Aanmelden',c.auth],['Automatisch',c.auto?'Ja':'Nee'],['Beperkingen',c.cost],['Beschikbaar in België',c.be],['Alternatief',c.alt],...(has?[['Laatst gelukt',a.live?'Bij elke melding':dhWhen(l)],['Volgende',dhNext(id)]]:l?[['Laatste import',dhWhen(l)]]:[])];
+ const F=[['Categorie',DHCAT[c.cat]],['Gegevens',c.data],['Verbinding',c.type],['API beschikbaar',c.api?'Ja':'Nee'],['Aanmelden',c.auth],['Automatisch',c.auto?'Ja':a.via?'Ja, via Enable Banking':'Nee'],['Beperkingen',c.cost],['Beschikbaar in België',c.be],['Alternatief',c.alt],...(has?[['Laatst gelukt',a.live?'Bij elke melding':dhWhen(l)],['Volgende',dhNext(id)]]:l?[['Laatste import',dhWhen(l)]]:[])];
  const accs=S.acc.filter(x=>isCx(x.t)),cur=S.cfg.exa?.[id]||accs.find(x=>((x.inst||'')+' '+x.n).toLowerCase().includes(id))?.id||'';
  let b=`<p style="margin:0 0 8px">${dhTag(s)}${dhS.p[id]&&has?' <span class="mut">· op pauze</span>':''}</p>${has&&(e||w)?`<p style="margin:0 0 8px;color:${e?'var(--pink)':'var(--warn,#f0b429)'}">${esc((e||w).m)}</p>`:''}`;
  if(has){b+=`<div class="btns" style="margin:0 0 12px">${a.sync?dhBtn('s|'+id,s==='sy'?'Bezig…':'Nu ophalen',' '):''}${a.pause?dhBtn('p|'+id,dhS.p[id]?'Hervatten':'Pauzeren'):''}${a.go&&!a.ex?dhBtn('go|'+id,'Instellingen'):''}</div>`;
   if(a.ex)b+=`<div class="form"><label>Naar rekening<select data-exa="${id}"><option value="">+ nieuwe rekening</option>${accs.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label><label>Hoe vaak<select data-dhf="${id}">${DH_FREQ.map(([h,t])=>`<option value="${h}"${h===dhFreq(id)?' selected':''}>${t}</option>`).join('')}</select></label></div><p class="mut" style="font-size:13px;margin:6px 0 12px">Ophalen gebeurt als de app open staat, niet op de achtergrond.</p>`;
+  else if(a.freq)b+=`<div class="form"><label>Hoe vaak<select data-dhf="${id}">${DH_FREQ.map(([h,t])=>`<option value="${h}"${h===dhFreq(id)?' selected':''}>${t}</option>`).join('')}</select></label></div><p class="mut" style="font-size:13px;margin:6px 0 12px">Ophalen gebeurt als de app open staat, niet op de achtergrond.</p>`;
+  if(a.form)b+=a.form();
+  if(id==='bitvavo'&&window.Android.exFetchFull)b+=`<div class="btns" style="margin:0 0 12px">${dhBtn('bvk|','Kostprijs nakijken')}</div>`;
   if(id==='revolutx'&&window.Android.exFetchFull)b+=`<div class="btns" style="margin:0 0 12px">${dhBtn('rep','Zoek gemiste trades')}</div>`}
  else if(a.ex){b+=dhApk()?`<p class="mut" style="font-size:13px;margin:0 0 8px">Maak bij ${esc(c.n)} een sleutel met <b>alleen leesrechten</b>: niet handelen, niet opnemen. Door te koppelen geef je de app toestemming om je ${id==='revolutx'?'saldi en trades':'saldi'} op te halen. De sleutel blijft op dit toestel.</p>
   <div class="form"><label>API-sleutel<input type="password" id="dhK1" autocomplete="off"></label><label>${id==='revolutx'?'Privésleutel (Ed25519, PEM)':'Geheim'}<input type="password" id="dhK2" autocomplete="off"></label>${id==='kucoin'?'<label>Wachtwoordzin<input type="password" id="dhK3" autocomplete="off"></label>':''}</div><div class="btns" style="margin-bottom:12px">${dhBtn('c|'+id,'Koppelen',' ')}</div>`:'<p class="mut">Koppelen kan alleen in de app op je gsm of tablet.</p>'}
+ else if(a.form)b+=a.form();
+ else if(a.via)b+=`<div class="btns" style="margin:0 0 12px">${dhBtn('d|'+a.via,dhStat(id)===c.st?'Rechtstreeks koppelen':'Koppeling beheren',' ')}${dhBtn('go|files','Bestand importeren')}</div>`;
  else if(a.go)b+=`<div class="btns" style="margin:0 0 12px">${dhBtn('go|'+id,c.st==='av'?'Verbinden':'Openen',' ')}</div>`;
  else if(c.st==='hm')b+=`<div class="btns" style="margin:0 0 12px">${dhBtn('go|'+(c.cat===1||c.cat===2?'pos':'files'),'Bestand importeren',' ')}</div>`;
  b+=`<dl class="dhd">${F.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
@@ -204,10 +210,11 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='dhF'){dhF=t.v
 /* nieuwe sleutel via het oude kaartje: oude fout vergeten */
 document.addEventListener('click',e=>{const k=e.target.dataset&&(e.target.dataset.exs||e.target.dataset.exd);if(k&&dhS.e[k]){delete dhS.e[k];dhSave()}},true);
 {const _b=window.__back;window.__back=function(){const el=$('dhSheet');if(el&&!el.hidden){dhRep=null;dhClose();return'ok'}return _b?_b():''}}
-X10V.hub=['datahub','Verbonden bronnen'];X10P.push('hub');
+X10V.hub=['datahub','Verbonden bronnen'];X10V.hubq=['datahub','Wachtlijst'];X10P.unshift('hubq','hub');
+{const _g=x10Go;x10Go=function(v,k){if(v==='datahub'){dhT=k==='Wachtlijst'?'w':'v';if(view==='datahub')rHub()}return _g(v,k)}}
 {const s=document.createElement('style');s.textContent=`
 .dht{display:flex;gap:4px;background:var(--bg2);border-radius:12px;padding:4px;margin-bottom:16px}
-.dht button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--mut);font-weight:600;cursor:pointer;padding:6px 4px}
+.dht button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--mut);font-weight:600;cursor:pointer;padding:6px 2px;font-size:14px;line-height:1.2}
 .dht button[aria-selected=true]{background:var(--bg3);color:var(--ink)}
 .dhr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:inherit;padding:10px 0;min-height:52px;cursor:pointer}
 .dhr small{display:block;font-size:13px;line-height:1.35}
