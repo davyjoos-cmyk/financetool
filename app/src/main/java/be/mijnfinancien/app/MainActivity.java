@@ -1128,32 +1128,18 @@ public class MainActivity extends Activity {
 
         private void exRun(String name, boolean full) {
             if (!Exchanges.known(name)) return;
-            new Thread(() -> {
-                JSONObject res = new JSONObject();
-                try {
-                    res.put("n", name);
-                    if (full) res.put("full", true);
-                    if (!Vault.has(MainActivity.this, name)) throw new Exception("niet gekoppeld");
-                    JSONObject k = new JSONObject(Vault.read(MainActivity.this, name));
-                    if (full) { k.remove("since"); k.put("full", true); }
-                    JSONObject bal = Exchanges.fetch(name, k);
-                    if (bal.has("_next")) { res.put("next", bal.get("_next")); bal.remove("_next"); }
-                    if (bal.has("_trErr")) { res.put("trErr", bal.get("_trErr")); bal.remove("_trErr"); }
-                    if (bal.has("_skip")) { res.put("skip", bal.get("_skip")); bal.remove("_skip"); }
-                    if (bal.has("_hist")) { res.put("hist", bal.get("_hist")); bal.remove("_hist"); }
-                    res.put("bal", bal);
-                    res.put("ok", true);
-                } catch (Exception e) {
-                    try {
-                        res.put("ok", false);
-                        if (e instanceof Exchanges.HttpErr) res.put("code", ((Exchanges.HttpErr) e).code);
-                        res.put("err", "SLEUTEL_ONLEESBAAR".equals(e.getMessage()) ? "de sleutel op dit toestel is niet meer leesbaar, koppel opnieuw" : e instanceof java.io.IOException ? "geen verbinding met de beurs" : String.valueOf(e.getMessage()));
-                        if ("SLEUTEL_ONLEESBAAR".equals(e.getMessage())) res.put("code", 401);
-                    } catch (Exception ignored) { }
-                }
-                js("ex", res.toString());
-            }).start();
+            new Thread(() -> js("ex", Exchanges.result(MainActivity.this, name, full).toString())).start();
         }
+
+        /** Dagelijks ophalen op de achtergrond instellen: {on, ex:[beurzen], eb:[{u,h}], seen:[...]}. */
+        @JavascriptInterface
+        public void bgSet(String json) { SyncJob.set(MainActivity.this, json); Mail.schedule(MainActivity.this); }
+
+        @JavascriptInterface
+        public String bgRead() { return SyncJob.read(MainActivity.this).toString(); }
+
+        @JavascriptInterface
+        public void bgClear() { SyncJob.clear(MainActivity.this); }
 
         /* delhaize.be in een eigen venster, los van de gegevens van de app */
         @JavascriptInterface

@@ -132,7 +132,7 @@ async function yahooPx(ss){if(!window.MF_HTTP)return'';const get=async u=>JSON.p
  for(const c of ss){try{let sym=c;if(/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(c)){const s=await get('https://query2.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(c)+'&quotesCount=1&newsCount=0');sym=s.quotes?.[0]?.symbol;if(!sym)continue}
   const j=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=1d&interval=1d');const m=j.chart.result[0].meta;let p=+m.regularMarketPrice,cur=String(m.currency||'EUR');
   if(cur==='GBp'||cur==='GBX'){p/=100;cur='GBP'}if(cur!=='EUR'){const r=await rate(cur);if(!r)continue;p=p/r}
-  if(p>0){S.sp[c]={...(S.sp[c]||{}),p:Math.round(p*100)/100,d:today(),n:m.longName||m.shortName||S.sp[c]?.n||''};n++}}catch(e){}}
+  if(p>0){S.sp[c]={...(S.sp[c]||{}),p:Math.round(p*100)/100,d:m.regularMarketTime>0?ymd(new Date(m.regularMarketTime*1000)):today(),n:m.longName||m.shortName||S.sp[c]?.n||''};n++}}catch(e){}}
  mark('sp');rVermogen();uBel();return`${n} van ${ss.length} effectenkoersen bijgewerkt via Yahoo Finance.`}
 
 /* ---------- Revolut X ---------- */

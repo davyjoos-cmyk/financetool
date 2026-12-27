@@ -90,7 +90,8 @@ public class Mail extends BroadcastReceiver {
 
     static boolean has(Context c) { return Vault.has(c, "mail_user") && Vault.has(c, "mail_pass"); }
 
-    static boolean paused(Context c) { return c.getSharedPreferences("hub", Context.MODE_PRIVATE).getBoolean("mailPause", false); }
+    /** Op pauze gezet, of alles op de achtergrond uitgeschakeld. */
+    static boolean paused(Context c) { return c.getSharedPreferences("hub", Context.MODE_PRIVATE).getBoolean("mailPause", false) || SyncJob.conf(c).optBoolean("off", false); }
 
     static String text(Part p, int depth) throws Exception {
         if (depth > 6) return "";

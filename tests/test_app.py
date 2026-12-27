@@ -1243,7 +1243,7 @@ with sync_playwright() as p:
     check('overige Claude-functies openen zonder fouten', all(x.endswith(':ok') or x=='name:object' for x in sm), str(sm))
     # mail: verder terug en voortgang
     pq.evaluate("""(()=>{window.__days=null;Object.assign(window.Android,{mailHas:()=>true,mailStop(){window.__stopped=1},mailCheck(d){window.__days=d}})})()""")
-    pq.evaluate("location.hash='instellingen'"); pq.wait_for_timeout(400)
+    pq.evaluate("location.hash='datahub'"); pq.wait_for_timeout(400); pq.evaluate("__mf.dhDetail('mail')"); pq.wait_for_timeout(200)
     opts = pq.evaluate("[...(document.getElementById('x33Sel')||{options:[]}).options].map(o=>o.textContent)")
     pq.select_option('#x33Sel', '730'); pq.click('#x33Go'); pq.wait_for_timeout(200)
     d1 = pq.evaluate("window.__days")
@@ -1252,6 +1252,7 @@ with sync_playwright() as p:
     prog = pq.evaluate("(document.getElementById('x33P')||{}).textContent||''")
     pq.click('#x33Stop'); pq.evaluate("window.__mail(true,'[]',1)"); pq.wait_for_timeout(300)
     check('mail: keuze tot alles, voortgang met aantallen, stoppen', 'Alles' in opts and d1 == 730 and '1.200 van 5.000' in prog and '24%' in prog and pq.evaluate("window.__stopped===1&&!window.__mf.x33&&window.__mf.S.cfg.mailFar===730"), str(opts)+' '+str(d1)+' '+prog[:120])
+    pq.evaluate("document.querySelector('#dhSheet [data-dh=x]')?.click()")
     # loonbrief-detail past op een gsm-scherm, ook met lange tekst
     lbo = pq.evaluate("""(async()=>{const S=window.__mf.S;const b=S.lb[S.lb.length-1];if(!b)return 'geen';b.ct='Onbepaalde duur Fictieve datum in dienst 15/09/2023 Proefperiode niet van toepassing';b.L=[{o:'Eindejaarspremie met een heel lange omschrijving voor de test',a:2500,s:''},{o:'Totaal Brutoloon',a:2500,s:'totaal'}];window.__mf.mark('lb');location.hash='loon';await new Promise(r=>setTimeout(r,400));const row=document.querySelector('[data-lb="'+b.id+'"]');if(!row)return 'geen rij';row.click();await new Promise(r=>setTimeout(r,300));const d=document.getElementById('lbDet');const over=[...d.querySelectorAll('.bl span')].some(e=>e.getBoundingClientRect().right>d.getBoundingClientRect().right+1);const tb=d.querySelector('.scroll');return !over&&(!tb||tb.scrollWidth<=tb.clientWidth+1)||JSON.stringify({over,sw:tb&&tb.scrollWidth,cw:tb&&tb.clientWidth})})()""")
     check('loonbrief-detail loopt niet buiten het scherm', lbo is True, str(lbo))
@@ -1323,7 +1324,7 @@ with sync_playwright() as p:
     ml = pq.evaluate("""async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));S.cfg.mailLog=[];window.__x32Cap=3;const T='Je order: totaal te weten 45,00 EUR. Geheime mailtekst.';
      M.x3MailIngest([['g1','Onderhoud wagen'],['g2','Zomaar iets'],['g3','Kapotte mail'],['g4','Vierde mail']].map(([id,subj])=>({id,subj,from:'"Test <b>x" <a@test.be>',date:'2026-12-20',text:T})));
      for(let i=0;i<60&&(S.cfg.mailLog||[]).length<4;i++)await w(250);const st=Object.fromEntries(S.cfg.mailLog.map(x=>[x.o,x.st]));const n=S.cfg.mseen.length;
-     location.hash='instellingen';await w(400);M.renderAll();await w(200);const d=document.getElementById('y48');if(d)d.open=true;return {st,txt:d?d.innerText:'',geheim:JSON.stringify(S.cfg.mailLog).includes('Geheime'),br:document.documentElement.scrollWidth<=window.innerWidth,log:S.cfg.mailLog}}""")
+     location.hash='datahub';await w(400);M.dhDetail('mail');await w(200);const d=document.getElementById('y48');if(d)d.open=true;return {st,txt:d?d.innerText:'',geheim:JSON.stringify(S.cfg.mailLog).includes('Geheime'),br:document.documentElement.scrollWidth<=window.innerWidth,log:S.cfg.mailLog}}""")
     check('mail: verslag per mail die Claude las', ml['st'] == {'Onderhoud wagen':'ok','Zomaar iets':'ok','Kapotte mail':'fout','Vierde mail':'wacht'} and 'Testgarage' in ml['txt'] and 'bij Documenten' in ml['txt'] and not ml['geheim'] and ml['br'], str(ml))
     pq.locator('#y48').screenshot(path='/tmp/y48.png')
     ml2 = pq.evaluate("""async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));window.__x32Cap=5;M.x3MailIngest([['g1','Onderhoud wagen'],['g4','Vierde mail']].map(([id,subj])=>({id,subj,from:'a@test.be',date:'2026-12-20',text:'Je order: 45,00 EUR'})));await w(2500);const s=S.cfg.mailLog.filter(x=>x.o==='Vierde mail').map(x=>x.st);document.getElementById('y48Wis').click();await w(200);return [s,S.cfg.mailLog.length,(document.getElementById('y48')||{}).textContent||'']}""")
@@ -1955,6 +1956,65 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
         pw.evaluate("delete K.eb;__mf.dhDetail('eb')"); pw.wait_for_timeout(200); pw.screenshot(path=os.environ['HUBSHOT']+'e.png')
     check('geen js-fouten (wachtlijst)', not errs_w, '; '.join(errs_w)[:400])
     pw.close()
+
+
+    # ---- saldocontrole, achtergrond, koersen, uren ----
+    pc = b.new_page(viewport={'width': 390, 'height': 844}, timezone_id='Europe/Brussels'); errs_c = []
+    pc.on('pageerror', lambda e: errs_c.append(str(e)))
+    pc.route('https://api.coingecko.com/**', lambda r: r.abort())
+    pc.add_init_script("""window.claude={use:async()=>null};window.MF_APK=true;window.L=[];window.K={bitvavo:1,mail:1};window.BG={};window.MF_HTTP=async()=>{throw 0};
+      window.Android={takeNotifs:()=>'[]',folderName:()=>'',scanFolder(){},notifAccess:()=>false,notifApps:()=>'{}',mailHas:()=>!!K.mail,mailCheck:d=>L.push('mail'+d),mailTake:()=>'[]',mailDel(){delete K.mail},mailPause(){},exHas:k=>!!K[k],exSave(){},exDel:k=>{delete K[k]},exFetch:k=>L.push('f:'+k),keysSafe:()=>true,saveBlob:()=>'x',saveFile:()=>true,
+       bgSet:j=>L.push('bg:'+j),bgRead:()=>JSON.stringify(BG),bgClear:()=>{BG={};L.push('bgClear')}}""")
+    pc.goto('file://' + page_file); pc.wait_for_timeout(2300)
+    r = pc.evaluate("""(()=>{const M=__mf,S=M.S;S.tx=[];S.imp=[];S.cfg.skM={};S.cfg.skOk={};S.acc=[{id:'k1',n:'Zicht K',t:'Zichtrekening',s:0},{id:'k2',n:'Leeg',t:'Zichtrekening',s:0}];
+      const t=(id,d,a)=>S.tx.push({id,d,a,n:'x'+id,ac:'k1',src:'imp',c:''});t('a1','2026-01-05',-10);t('a2','2026-01-30',-7);t('a3','2026-02-10',-20);t('a4','2026-03-10',-30);t('a5','2026-04-10',-40);
+      const im=(id,f,to,b0,b1)=>S.imp.push({id,bt:id,ac:'k1',from:f,to,n:1,f:id,b0,b1,at:'2026-05-01'});
+      im('i1','2026-01-01','2026-01-31',100,90);im('i2','2026-02-01','2026-02-28',90,63);im('i3','2026-03-01','2026-03-31',63,33);im('i4','2026-04-01','2026-04-30',33,-7);M.mark('acc','imp','cfg','tx-2026-01','tx-2026-02','tx-2026-03','tx-2026-04');
+      const a=S.acc[0],c1=M.skCheck(a);
+      t('dub','2026-03-11',-30);M.mark('tx-2026-03');const c2=M.skCheck(a),w2=c2.bad[0]&&M.skWhy(c2.bad[0]);
+      S.tx=S.tx.filter(x=>x.id!=='dub'&&x.id!=='a3');t('p1','2026-02-14',5);t('p2','2026-02-15',-5);M.mark('tx-2026-03','tx-2026-02');const c3=M.skCheck(a),w3=c3.bad[0]&&M.skWhy(c3.bad[0]);
+      return {g:c1.bad.length,to:c1.to,n2:c2.bad.length,d1:c2.bad[0]?.d1,d2:c2.bad[0]?.d2,df:c2.bad[0]?.diff,w2:w2?.L.map(x=>x.id).sort().join(),n3:c3.bad.length,d3:c3.bad[0]?.diff,w3:w3?.s,e:M.skCheck(S.acc[1]).n}})()""")
+    check('saldo: klopt, ook als een betaling rond maandeinde later geboekt werd', r['g']==0 and r['to']=='2026-04-30' and r['e']==0, str(r))
+    check('saldo: dubbele betaling gevonden, in de juiste periode en maar één keer gemeld', r['n2']==1 and r['d1']=='2026-02-28' and r['d2']=='2026-03-31' and r['df']==-30 and r['w2']=='a4,dub', str(r))
+    check('saldo: ontbrekende uitgave gemeld', r['n3']==1 and r['d3']==20 and 'ontbreekt een uitgave van' in r['w3'], str(r))
+    pc.evaluate("location.hash='datahub'"); pc.wait_for_timeout(400)
+    check('saldo: staat in de Data Hub', 'Klopt je saldo?' in pc.inner_text('#dhBody') and '1 periode klopt niet' in pc.inner_text('#dhBody'))
+    if os.environ.get('HUBSHOT'): pc.screenshot(path=os.environ['HUBSHOT']+'s.png', full_page=True)
+    pc.click('[data-sk]'); pc.wait_for_timeout(150)
+    if os.environ.get('HUBSHOT'): pc.screenshot(path=os.environ['HUBSHOT']+'k.png')
+    pc.click('[data-skl$="|o"]'); pc.wait_for_timeout(200)
+    r = pc.evaluate("(()=>{const n=__mf.skCheck(__mf.S.acc[0]).bad.length;document.getElementById('toastU').click();return [n,__mf.skCheck(__mf.S.acc[0]).bad.length]})()")
+    check('saldo: negeren en terugdraaien', r==[0,1], str(r))
+    # schakelaar
+    r = pc.evaluate("(()=>{const f=()=>L.filter(x=>x.startsWith('bg:')).map(x=>JSON.parse(x.slice(3))).pop();const a=f();document.getElementById('bgSw').click();const b=f();return {a:[a.on,a.ex.join()],b:[b.on,b.off,b.ex.length]}})()"); pc.wait_for_timeout(200)
+    r['c'] = pc.evaluate("(()=>{const t=document.getElementById('dhBody').textContent.includes('alleen opgehaald als je de app opent');document.getElementById('bgSw').click();return t})()"); pc.wait_for_timeout(200)
+    r['d'] = pc.evaluate("JSON.parse(L.filter(x=>x.startsWith('bg:')).pop().slice(3)).on")
+    check('achtergrond: schakelaar werkt in beide richtingen', r=={'a':[True,'bitvavo'],'b':[False,True,0],'c':True,'d':True}, str(r))
+    r = pc.evaluate("""(async()=>{const M=__mf,S=M.S,at=Date.now()-3600e3;S.cfg.exd={bitvavo:1};BG={ex:{bitvavo:{n:'bitvavo',ok:true,bal:{BTC:2},at},kraken:{n:'kraken',ok:true,bal:{BTC:9},at}},eb:{weg:{tx:[],at}}};await M.bgTake();const a=S.acc.find(x=>x.id===S.cfg.exa.bitvavo);const q=a.h[0].q;BG={ex:{bitvavo:{n:'bitvavo',ok:true,bal:{BTC:5},at:at-9e5}}};await M.bgTake();return {q,at:S.cfg.exd.bitvavo===at,oud:a.h[0].q,kr:S.acc.some(x=>/kraken/i.test(x.n)),cl:L.includes('bgClear'),h:M.dhS.h.some(x=>x.m.includes('achtergrond'))}})()""")
+    check('achtergrond: antwoord verwerkt met het juiste uur, ouder of ontkoppeld genegeerd', r=={'q':2,'at':True,'oud':2,'kr':False,'cl':True,'h':True}, str(r))
+    pc.evaluate("location.hash='overzicht'"); pc.wait_for_timeout(200)
+    pc.evaluate("window.Android.takeNotif=()=>JSON.stringify({id:77011,t:'2 nieuwe verrichtingen bij je bank',b:'x'});window.__notifOpen()"); pc.wait_for_timeout(600)
+    check('achtergrond: melding opent de wachtlijst', pc.evaluate("location.hash==='#datahub'&&[...document.querySelectorAll('#v-datahub [data-dh]')].some(b=>/Wachtlijst/.test(b.textContent)&&(b.classList.contains('on')||b.getAttribute('aria-selected')==='true'||b.getAttribute('aria-pressed')==='true'))"))
+    # koersen
+    r = pc.evaluate("""(async()=>{const M=__mf,S=M.S,D=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};S.acc=[{id:'e',n:'Ef',t:'ETF / aandelen',s:0,h:[{id:'1',c:'OUD',q:1,k:1},{id:'2',c:'NIEUW',q:3,k:1}]},{id:'c',n:'Cr',t:'Crypto',s:0,h:[{id:'3',c:'BTC',q:1,k:1}]}];S.sp={OUD:{p:100,d:D(12),n:'Oud fonds'},NIEUW:{p:100,d:D(3)}};S.px={BTC:{p:100,d:D(1)}};M.mark('acc','sp','px');const v=M.vkList();
+      window.MF_HTTP=async()=>{throw 0};await document.getElementById('pxFetch').onclick();const h1=M.dhS.h[0];
+      window.MF_HTTP=async u=>JSON.stringify({chart:{result:[{meta:{regularMarketPrice:101,currency:'EUR',regularMarketTime:(Date.now()-20*864e5)/1000}}]}});await document.getElementById('pxFetch').onclick();return {L:v.L.map(x=>x.c).join(),pc:Math.round(v.v/v.tot*100),h1:[h1.s,h1.ok],d:S.sp.OUD.d===D(20),n:M.vkList().L.length}})()""")
+    check('koersen: alleen echt verouderde gemeld, met hun aandeel', r['L']=='OUD' and r['pc']==20, str(r))
+    check('koersen: mislukte bron komt in de historiek; datum is die van de beurs', r['h1']==['koers',0] and r['d'] and r['n']==2, str(r))
+    pc.evaluate("location.hash='beleggingen'"); pc.wait_for_timeout(300)
+    check('koersen: waarschuwing staat bij Beleggingen', 'Verouderde koersen' in pc.inner_text('#v-beleggingen'))
+    # één plek
+    check('koppelingen: oud beurskaartje verwijst naar de Data Hub', pc.evaluate("(()=>{const c=document.getElementById('exCard');return !!c.querySelector('[data-lt]')&&document.getElementById('exList').closest('[hidden]')!==null})()"))
+    pc.evaluate("location.hash='instellingen'"); pc.wait_for_timeout(300)
+    r = pc.evaluate("[document.querySelectorAll('#x3S [data-lt=mail]').length,document.querySelectorAll('#x3S #x3MailDel').length]")
+    pc.evaluate("document.querySelector('#x3S [data-lt=mail]').click()"); pc.wait_for_timeout(700)
+    check('koppelingen: mail volledig in de Data Hub', r==[1,0] and pc.is_visible('#dhSheet #x33Sel') and pc.is_visible('#dhSheet #x33Go'), str(r))
+    if os.environ.get('HUBSHOT'): pc.screenshot(path=os.environ['HUBSHOT']+'m.png')
+    r = pc.evaluate("[__mf.uL('2026-12-27 09:55'),__mf.uL('2026-07-01 23:30'),__mf.uL('2026-12-27')]")
+    check('uren: getoond in eigen tijd, zomer en winter', r==['2026-12-27 10:55','2026-07-02 01:30','2026-12-27'], str(r))
+    check('controle: niets breder dan het scherm', pc.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check('geen js-fouten (controle)', not errs_c, '; '.join(errs_c)[:400])
+    pc.close()
 
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()

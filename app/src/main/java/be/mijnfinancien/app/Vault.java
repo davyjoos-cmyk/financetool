@@ -60,6 +60,11 @@ final class Vault {
         return new String(c.doFinal(b, 1 + n, b.length - 1 - n), StandardCharsets.UTF_8);
     }
 
+    /** Tekst voor een bestand versleutelen en weer openen; zonder werkende sleutelopslag wordt er niets weggeschreven. */
+    static synchronized String seal(String name, String v) throws Exception { return enc(name, v); }
+
+    static synchronized String open(String name, String raw) throws Exception { return dec(name, raw); }
+
     static synchronized boolean has(Context c, String name) { return !sp(c).getString(name, "").isEmpty(); }
 
     /** De waarde, "" als er niets staat. Gooit een fout als ze niet meer te ontcijferen is. */

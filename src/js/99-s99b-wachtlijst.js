@@ -90,9 +90,10 @@ function ebNorm(L,cur){const seen={};return L.filter(t=>t&&(!t.status||t.status=
   /* geen vast nummer van de bank: dag, bedrag en tekst, met een volgnummer voor gelijke verrichtingen */
   let k=[ref||'~',bd,a.toFixed(2),ref?'':(ib+cp+md).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80)].join('|');const c=seen[k]=(seen[k]||0)+1;if(c>1)k+='#'+c;
   return{k,d:t.transaction_date&&t.transaction_date<=bd?t.transaction_date:bd,a,n,cp,ib,md,ref:String(t.reference_number||t.entry_reference||''),raw:t}}).filter(x=>x&&x.d&&x.a)}
+const ebBal=(B,d)=>{B=B||[];const b=['CLBD','ITBD','CLAV','ITAV','XPCD'].map(t=>B.find(x=>x.balance_type===t)).find(Boolean)||B[0];return b&&b.balance_amount&&(b.balance_amount.currency||'EUR')==='EUR'?{a:+b.balance_amount.amount,d:b.reference_date&&b.reference_date<=d?b.reference_date:d}:null};
 async function ebPull(s,ac,first){let all=[],ck='',i=0,q=first?['strategy=longest']:['date_from='+xAddD(today(),-10)];const get=()=>ebCall('GET',`/accounts/${ac.u}/transactions?${q.concat(ck?['continuation_key='+encodeURIComponent(ck)]:[]).join('&')}`);
  do{let j;try{j=await get()}catch(e){/* niet elke bank kent 'zo lang mogelijk': dan de gewone periode */if(!first||ck||!q.length||!(e.code===400||e.code===422)||e.auth)throw e;q=[];j=await get()}all=all.concat(j.transactions||[]);ck=j.continuation_key||''}while(ck&&++i<200);if(ck)throw{msg:'te veel pagina\u2019s van de bank'};
- let bal=null;try{const B=(await ebCall('GET',`/accounts/${ac.u}/balances`)).balances||[];const b=['CLBD','ITBD','CLAV','ITAV','XPCD'].map(t=>B.find(x=>x.balance_type===t)).find(Boolean)||B[0];if(b&&(b.balance_amount.currency||'EUR')==='EUR')bal={a:+b.balance_amount.amount,d:b.reference_date&&b.reference_date<=today()?b.reference_date:today()}}catch(e){if(e.auth)throw e}
+ let bal=null;try{bal=ebBal((await ebCall('GET',`/accounts/${ac.u}/balances`)).balances,today())}catch(e){if(e.auth)throw e}
  return{L:ebNorm(all,ac.cur),bal}}
 async function ebSync(man){if(!dhS.eb.length||dhIsBusy('eb'))return;dhBusy('eb');let nw=0,dup=0;const err=[];let auth=false;
  for(const s of dhS.eb)for(const ac of s.acc){if(ac.cur&&ac.cur!=='EUR')continue;if(dqA[ac.h]&&dqA[ac.h].off)continue;if(s.until&&new Date(s.until)<new Date()){auth=true;if(!err.includes(s.b+': toestemming vervallen'))err.push(s.b+': toestemming vervallen');continue}

@@ -23,6 +23,8 @@ const EXCH=['Revolut X','Bitvavo','KuCoin','Crypto.com','Bitpanda','Finst','Bito
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const p2=n=>String(n).padStart(2,'0');
+/* tijdstippen worden in UTC bewaard en hier in de eigen tijd getoond */
+function uL(s){const m=String(s||'').match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/);if(!m)return String(s||'');const d=new Date(m[1]+'T'+m[2]+'Z');return isNaN(d)?s:ymd(d)+' '+p2(d.getHours())+':'+p2(d.getMinutes())}
 const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const ym=d=>d.getFullYear()+'-'+p2(d.getMonth()+1);
 const PDC=new Map();const pd=s=>{s=String(s);let v=PDC.get(s);if(v===undefined){const[a,b,c]=s.split('-').map(Number);v=new Date(a,(b||1)-1,c||1).getTime();if(PDC.size>20000)PDC.clear();PDC.set(s,v)}return new Date(v)};

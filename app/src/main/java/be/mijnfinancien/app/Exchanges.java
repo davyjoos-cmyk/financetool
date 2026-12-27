@@ -247,6 +247,31 @@ final class Exchanges {
         throw new Exception("te veel verrichtingen");
     }
 
+    /** Ophalen met de bewaarde sleutel; geeft altijd een antwoord, ook bij een fout. */
+    static JSONObject result(android.content.Context c, String name, boolean full) {
+        JSONObject res = new JSONObject();
+        try {
+            res.put("n", name);
+            if (full) res.put("full", true);
+            if (!known(name) || !Vault.has(c, name)) throw new Exception("niet gekoppeld");
+            JSONObject k = new JSONObject(Vault.read(c, name));
+            if (full) { k.remove("since"); k.put("full", true); }
+            JSONObject bal = fetch(name, k);
+            for (String[] m : new String[][]{{"_next", "next"}, {"_trErr", "trErr"}, {"_skip", "skip"}, {"_hist", "hist"}}) if (bal.has(m[0])) { res.put(m[1], bal.get(m[0])); bal.remove(m[0]); }
+            res.put("bal", bal);
+            res.put("ok", true);
+        } catch (Exception e) {
+            try {
+                boolean bad = "SLEUTEL_ONLEESBAAR".equals(e.getMessage());
+                res.put("ok", false);
+                if (e instanceof HttpErr) res.put("code", ((HttpErr) e).code);
+                if (bad) res.put("code", 401);
+                res.put("err", bad ? "de sleutel op dit toestel is niet meer leesbaar, koppel opnieuw" : e instanceof java.io.IOException ? "geen verbinding met de beurs" : String.valueOf(e.getMessage()));
+            } catch (Exception ignored) { }
+        }
+        return res;
+    }
+
     static JSONObject fetch(String name, JSONObject k) throws Exception {
         switch (name) {
             case "revolutx": return revolutx(k.optString("key"), k.optString("secret"), k.optLong("since", 0), k.optJSONArray("coins"));
