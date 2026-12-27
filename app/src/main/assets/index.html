@@ -1048,7 +1048,8 @@ function findAcc(s,pool){pool=pool||S.acc.filter(a=>!HOLD_T.includes(a.t));const
 const accLbl=a=>{if(!a)return'';const n=String(a.n||TLBL(a.t)).replace(/[\uFFFD\uFFFC]+/g,'').replace(/\s{2,}/g,' ').trim()||TLBL(a.t);const tail=a.nr?(ibanOk(a.nr)?ibanN(a.nr).slice(-4):String(a.nr)):'';return n+(tail&&!n.replace(/\s/g,'').includes(tail.replace(/\s/g,''))?' · '+(ibanOk(a.nr)?'…'+tail:tail):'')};
 const newAccVal=ib=>`+|Zichtrekening|${bankOf(ib)||'Rekening'} ${ibanN(ib).slice(-4)}|${ibanN(ib)}`;
 let txVer=0,_hc=null,_hv=-1;
-const normN=s=>String(s||'').toLowerCase().replace(/\b[a-z]{2}\d{2}(?: ?[a-z0-9]{4}){2,7}\b/g,' ').replace(/\d[\d.,:/\-]*/g,' ').replace(/[^a-zà-ÿ&]+/g,' ').replace(/\b(betaling|aankoop|bancontact|maestro|visa|debetkaart|kaart|via|met|naar|van|aan|op|de|het|een|nr|ref|referentie|mededeling|europese|domiciliering|overschrijving|instantoverschrijving|payment|card|to|from|bij|uw|valutadatum|datum|uur)\b/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>1).slice(0,3).join(' ');
+const NNC=new Map();const normN0=s=>String(s||'').toLowerCase().replace(/\b[a-z]{2}\d{2}(?: ?[a-z0-9]{4}){2,7}\b/g,' ').replace(/\d[\d.,:/\-]*/g,' ').replace(/[^a-zà-ÿ&]+/g,' ').replace(/\b(betaling|aankoop|bancontact|maestro|visa|debetkaart|kaart|via|met|naar|van|aan|op|de|het|een|nr|ref|referentie|mededeling|europese|domiciliering|overschrijving|instantoverschrijving|payment|card|to|from|bij|uw|valutadatum|datum|uur)\b/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>1).slice(0,3).join(' ');
+const normN=s=>{const k=String(s||'');let v=NNC.get(k);if(v===undefined){v=normN0(k);if(NNC.size>50000)NNC.clear();NNC.set(k,v)}return v};
 function histCat(n,a){if(_hv!==txVer||!_hc){_hc={};S.tx.forEach(t=>{if(!t.c||t.c==='tr'||t.c==='set'||t.sp)return;const k=normN(t.n);if(k.length<3)return;const kk=(+t.a>0?'+':'-')+k;const o=_hc[kk]=_hc[kk]||{};o[t.c]=(o[t.c]||0)+1});_hv=txVer}
  const k=normN(n);if(k.length<3)return'';const sg=a==null||a===''?['-','+']:[+a>0?'+':'-'];for(const s of sg){const o=_hc[s+k];if(!o)continue;const E=Object.entries(o).sort((x,y)=>y[1]-x[1]),tot=E.reduce((q,x)=>q+x[1],0);if(E[0][1]>=2&&E[0][1]/tot>=.7)return E[0][0]}return''}
 const CASH_T=['Zichtrekening','Spaarrekening','Kindrekening','Gezamenlijke rekening','Pensioensparen','Ander bezit'];
@@ -1157,8 +1158,9 @@ function rTrSug(){const L=trSug.slice(0,30);$('trSugBox').hidden=!L.length;if(!L
  $('trSugL').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=L[+(b.dataset.trl??b.dataset.trn)];if(!c)return;if(b.dataset.trl!=null){doLink(c.t,c.u);toast('Gekoppeld als eigen overboeking',()=>{unLink(c.t);rVerrichtingen()})}else{S.cfg.trNo=S.cfg.trNo||{};S.cfg.trNo[c.t.id+'|'+c.u.id]=1;mark('cfg')}rVerrichtingen()}}
 const rich=t=>(t.src==='imp'?8:t.src==='notif'?4:0)+(t.r?3:0)+(t.it&&t.it.length?2:0)+(t.nt?1:0)+(t.x?1:0);
 function dupCands(){const N=S.cfg.dupNo||{},G={};S.tx.forEach(t=>{if(t.c==='tr'||t.pr||!+t.a)return;const k=Math.abs(+t.a).toFixed(2);(G[k]=G[k]||[]).push(t)});const out=[];
- Object.values(G).forEach(L=>{if(L.length<2)return;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(Math.sign(+a.a)!==Math.sign(+b.a))continue;if(N[a.id+'|'+b.id]||N[b.id+'|'+a.id])continue;
-  const dd=Math.abs((pd(a.d)-pd(b.d))/864e5);if(dd>1)continue;const man=x=>x.src!=='imp'&&x.src!=='notif';if(!man(a)&&!man(b))continue;
+ const man=x=>x.src!=='imp'&&x.src!=='notif';const DN=x=>Math.round(pd(x.d).getTime()/864e5);
+ Object.values(G).forEach(L0=>{if(L0.length<2||!L0.some(man))return;/* gesorteerd op dag: alleen buren binnen 1 dag vergelijken */const L=L0.map(t=>[DN(t),t]).sort((x,y)=>x[0]-y[0]);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length&&L[j][0]-L[i][0]<=1;j++){const a=L[i][1],b=L[j][1];if(Math.sign(+a.a)!==Math.sign(+b.a))continue;if(N[a.id+'|'+b.id]||N[b.id+'|'+a.id])continue;
+  const dd=Math.abs((pd(a.d)-pd(b.d))/864e5);if(dd>1)continue;if(!man(a)&&!man(b))continue;
   const ia=(a.it||[]).map(x=>x.n).join('|'),ib=(b.it||[]).map(x=>x.n).join('|'),sameIt=ia&&ia===ib,sameName=titleOf(a).toLowerCase()===titleOf(b).toLowerCase();
   if(!sameIt&&!(sameName&&(a.it&&a.it.length||b.it&&b.it.length||a.r||b.r||!man(a)||!man(b))))continue;const keep=rich(a)>=rich(b)?a:b,drop=keep===a?b:a;out.push({keep,drop,sure:sameIt||(sameName&&dd===0)})}});
  return out.sort((x,y)=>y.sure-x.sure).slice(0,30)}
@@ -6413,12 +6415,17 @@ function y42Apply(t,tg){t.pc=t.pc??(t.c||'');t.c='tr';t.tr1=1;const o=tg.a?tg.a.
 function y42One(){const K=S.cfg.trKeep||{},M=y42OwnMap();let n=0;S.tx.forEach(t=>{if(t.c==='tr'||t.pr||t.sp&&t.sp.length||K[t.id]||t.c==='set'||!y42Auto(t)||!t.ac)return;const tg=y42Target(t,M);if(!tg)return;y42Apply(t,tg);n++});return n}
 /* 3. ruimer koppelen: kleine verschillen (kosten, koers) en tot 7 dagen */
 {const _tc=trCands;trCands=function(){const out=_tc.apply(this,arguments);try{const N=S.cfg.trNo||{},pool=S.acc.filter(a=>!HOLD_T.includes(a.t)),A=id=>pool.find(a=>a.id===id),M=y42OwnMap();const have=new Set(out.map(c=>c.t.id+'|'+c.u.id));
- const L=S.tx.filter(t=>t.ac&&A(t.ac)&&!(t.sp&&t.sp.length)&&t.c!=='set'&&+t.a&&!(t.pr&&S.tx.some(u=>u.id===t.pr)));const P=L.filter(t=>+t.a>0);
- L.filter(t=>+t.a<0).forEach(t=>{const ta=Math.abs(+t.a),tt=pd(t.d).getTime();P.forEach(u=>{if(u.ac===t.ac||N[t.id+'|'+u.id]||have.has(t.id+'|'+u.id))return;const ua=+u.a;const diff=ta-ua;if(Math.abs(diff)<0.005||diff<-0.005||diff>Math.max(0.5,ta*0.02))return;const dd=Math.abs((pd(u.d).getTime()-tt)/864e5);if(dd>7)return;
-  const tg=y42Target(t,M),tu=y42Target(u,M);let sc=-1;const nm=(x,a)=>a&&a.n&&a.n.length>=4&&normN(x2Txt(x)).includes(normN(a.n));if(nm(t,A(u.ac))||nm(u,A(t.ac)))sc+=2;if(tg&&tg.a&&tg.a.id===u.ac||tu&&tu.a&&tu.a.id===t.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n)||P_OWN.test(t.n)||P_OWN.test(u.n))sc+=1;if(t.c==='tr'||u.c==='tr')sc+=2;if(dd<=1)sc+=1;
-  out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1})})});
- /* exacte bedragen die 4 tot 7 dagen later aankomen */
- L.filter(t=>+t.a<0).forEach(t=>{const ta=Math.abs(+t.a).toFixed(2);P.forEach(u=>{if(u.ac===t.ac||N[t.id+'|'+u.id]||have.has(t.id+'|'+u.id)||Math.abs(+u.a).toFixed(2)!==ta)return;const dd=Math.abs((pd(u.d)-pd(t.d))/864e5);if(dd<=3||dd>7)return;const tg=y42Target(t,M);let sc=0;if(tg&&tg.a&&tg.a.id===u.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n))sc+=1;out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1})})})}catch(e){console.warn(e)}return out}}
+ const ids=new Set(S.tx.map(x=>x.id)),pids=new Set(pool.map(a=>a.id));const L=S.tx.filter(t=>t.ac&&pids.has(t.ac)&&!(t.sp&&t.sp.length)&&t.c!=='set'&&+t.a&&!(t.pr&&ids.has(t.pr)));
+ /* snel: stortingen per dag ordenen, zodat elke uitgave alleen met stortingen binnen 7 dagen vergeleken wordt */
+ const DN=t=>t._dn??(t._dn=Math.round(pd(t.d).getTime()/864e5));const B=new Map();L.forEach(u=>{if(+u.a>0){const k=DN(u);(B.get(k)||B.set(k,[]).get(k)).push(u)}});
+ const near=t=>{const k=DN(t),r=[];for(let d=-7;d<=7;d++){const b=B.get(k+d);if(b)r.push(...b)}return r};
+ L.forEach(t=>{if(!(+t.a<0))return;const ta=Math.abs(+t.a),tf=ta.toFixed(2),tk=DN(t);near(t).forEach(u=>{if(u.ac===t.ac||N[t.id+'|'+u.id]||have.has(t.id+'|'+u.id))return;const ua=+u.a;const diff=ta-ua;const dd=Math.abs(DN(u)-tk);
+  if(!(Math.abs(diff)<0.005||diff<-0.005||diff>Math.max(0.5,ta*0.02))){
+   const tg=y42Target(t,M),tu=y42Target(u,M);let sc=-1;const nm=(x,a)=>a&&a.n&&a.n.length>=4&&normN(x2Txt(x)).includes(normN(a.n));if(nm(t,A(u.ac))||nm(u,A(t.ac)))sc+=2;if(tg&&tg.a&&tg.a.id===u.ac||tu&&tu.a&&tu.a.id===t.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n)||P_OWN.test(t.n)||P_OWN.test(u.n))sc+=1;if(t.c==='tr'||u.c==='tr')sc+=2;if(dd<=1)sc+=1;
+   out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1});return}
+  /* exacte bedragen die 4 tot 7 dagen later aankomen */
+  if(Math.abs(ua).toFixed(2)!==tf||dd<=3)return;const tg=y42Target(t,M);let sc=0;if(tg&&tg.a&&tg.a.id===u.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n))sc+=1;out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1})})});
+ L.forEach(t=>{delete t._dn})}catch(e){console.warn(e)}return out}}
 /* opgesplitste bedragen: één betaling die als twee stortingen aankomt (of omgekeerd) */
 function y42Splits(){const pool=S.acc.filter(a=>!HOLD_T.includes(a.t)).map(a=>a.id),N=S.cfg.trNo||{};const L=S.tx.filter(t=>t.c!=='tr'&&!t.pr&&pool.includes(t.ac)&&+t.a);const out=[];
  L.filter(t=>+t.a<0&&Math.abs(+t.a)>=20).forEach(t=>{const ta=Math.abs(+t.a);const C=L.filter(u=>+u.a>0&&u.ac!==t.ac&&Math.abs(xDays(t.d,u.d))<=3&&+u.a<ta);for(let i=0;i<C.length&&out.length<30;i++)for(let j=i+1;j<C.length;j++){if(C[i].ac!==C[j].ac)continue;if(Math.abs(+C[i].a+ +C[j].a-ta)<0.011&&!N[t.id+'|'+C[i].id]){out.push({t,us:[C[i],C[j]]});return}}});return out}
@@ -7360,6 +7367,9 @@ window.__mf&&Object.assign(window.__mf,{bpIs,bpParse});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#toastT');if(!t||$('toastU').hidden)return;$('toastU').click()});
 window.__mf&&Object.assign(window.__mf,{x3TwiceCard:()=>x3TwiceCard()});
 window.__mf&&Object.assign(window.__mf,{lbIsVs:(t,w)=>lbIsVs(t,w)});
+/* ---------- snelheid: zware zoekacties maar één keer per herberekening (de cache wordt bij elke renderAll gewist) ---------- */
+{const _t=trCands;trCands=function(){if(arguments.length)return _t.apply(this,arguments);const k='~trCands';if(SC.has(k))return SC.get(k).slice();const r=_t.apply(this,arguments);SC.set(k,r);return r.slice()}}
+{const _d=dupCands;dupCands=function(){const k='~dupCands';if(SC.has(k))return SC.get(k).slice();const r=_d.apply(this,arguments);SC.set(k,r);return r.slice()}}
 /* ---------- Vermogen: per rekening (en per instelling) inklappen ---------- */
 {const css=document.createElement('style');css.textContent=`.r-acc.accX>*:not(:nth-child(-n+4)):not(.accT){display:none!important}.accT{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--sky,#8fd3ff);font:inherit;font-size:13px;padding:2px 0;cursor:pointer;min-height:28px}h3.grp{cursor:pointer}h3.grp::before{content:'▾ ';opacity:.6}h3.grp.accGX::before{content:'▸ '}`;document.head.appendChild(css)}
 function axApply(){const box=$('L-acc');if(!box)return;const X=S.cfg.accX||{};box.querySelectorAll('.r-acc').forEach(r=>{const inp=r.querySelector('[data-k="acc"][data-id]');if(!inp)return;const id=inp.dataset.id;r.dataset.axid=id;r.classList.toggle('accX',!!X[id]);let b=r.querySelector(':scope>.accT');if(!b){b=document.createElement('button');b.type='button';b.className='accT';r.appendChild(b)}b.textContent=X[id]?'▸ Details tonen':'▾ Inklappen';b.dataset.axt=id});

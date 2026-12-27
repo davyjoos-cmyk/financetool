@@ -13,12 +13,17 @@ function y42Apply(t,tg){t.pc=t.pc??(t.c||'');t.c='tr';t.tr1=1;const o=tg.a?tg.a.
 function y42One(){const K=S.cfg.trKeep||{},M=y42OwnMap();let n=0;S.tx.forEach(t=>{if(t.c==='tr'||t.pr||t.sp&&t.sp.length||K[t.id]||t.c==='set'||!y42Auto(t)||!t.ac)return;const tg=y42Target(t,M);if(!tg)return;y42Apply(t,tg);n++});return n}
 /* 3. ruimer koppelen: kleine verschillen (kosten, koers) en tot 7 dagen */
 {const _tc=trCands;trCands=function(){const out=_tc.apply(this,arguments);try{const N=S.cfg.trNo||{},pool=S.acc.filter(a=>!HOLD_T.includes(a.t)),A=id=>pool.find(a=>a.id===id),M=y42OwnMap();const have=new Set(out.map(c=>c.t.id+'|'+c.u.id));
- const L=S.tx.filter(t=>t.ac&&A(t.ac)&&!(t.sp&&t.sp.length)&&t.c!=='set'&&+t.a&&!(t.pr&&S.tx.some(u=>u.id===t.pr)));const P=L.filter(t=>+t.a>0);
- L.filter(t=>+t.a<0).forEach(t=>{const ta=Math.abs(+t.a),tt=pd(t.d).getTime();P.forEach(u=>{if(u.ac===t.ac||N[t.id+'|'+u.id]||have.has(t.id+'|'+u.id))return;const ua=+u.a;const diff=ta-ua;if(Math.abs(diff)<0.005||diff<-0.005||diff>Math.max(0.5,ta*0.02))return;const dd=Math.abs((pd(u.d).getTime()-tt)/864e5);if(dd>7)return;
-  const tg=y42Target(t,M),tu=y42Target(u,M);let sc=-1;const nm=(x,a)=>a&&a.n&&a.n.length>=4&&normN(x2Txt(x)).includes(normN(a.n));if(nm(t,A(u.ac))||nm(u,A(t.ac)))sc+=2;if(tg&&tg.a&&tg.a.id===u.ac||tu&&tu.a&&tu.a.id===t.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n)||P_OWN.test(t.n)||P_OWN.test(u.n))sc+=1;if(t.c==='tr'||u.c==='tr')sc+=2;if(dd<=1)sc+=1;
-  out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1})})});
- /* exacte bedragen die 4 tot 7 dagen later aankomen */
- L.filter(t=>+t.a<0).forEach(t=>{const ta=Math.abs(+t.a).toFixed(2);P.forEach(u=>{if(u.ac===t.ac||N[t.id+'|'+u.id]||have.has(t.id+'|'+u.id)||Math.abs(+u.a).toFixed(2)!==ta)return;const dd=Math.abs((pd(u.d)-pd(t.d))/864e5);if(dd<=3||dd>7)return;const tg=y42Target(t,M);let sc=0;if(tg&&tg.a&&tg.a.id===u.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n))sc+=1;out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1})})})}catch(e){console.warn(e)}return out}}
+ const ids=new Set(S.tx.map(x=>x.id)),pids=new Set(pool.map(a=>a.id));const L=S.tx.filter(t=>t.ac&&pids.has(t.ac)&&!(t.sp&&t.sp.length)&&t.c!=='set'&&+t.a&&!(t.pr&&ids.has(t.pr)));
+ /* snel: stortingen per dag ordenen, zodat elke uitgave alleen met stortingen binnen 7 dagen vergeleken wordt */
+ const DN=t=>t._dn??(t._dn=Math.round(pd(t.d).getTime()/864e5));const B=new Map();L.forEach(u=>{if(+u.a>0){const k=DN(u);(B.get(k)||B.set(k,[]).get(k)).push(u)}});
+ const near=t=>{const k=DN(t),r=[];for(let d=-7;d<=7;d++){const b=B.get(k+d);if(b)r.push(...b)}return r};
+ L.forEach(t=>{if(!(+t.a<0))return;const ta=Math.abs(+t.a),tf=ta.toFixed(2),tk=DN(t);near(t).forEach(u=>{if(u.ac===t.ac||N[t.id+'|'+u.id]||have.has(t.id+'|'+u.id))return;const ua=+u.a;const diff=ta-ua;const dd=Math.abs(DN(u)-tk);
+  if(!(Math.abs(diff)<0.005||diff<-0.005||diff>Math.max(0.5,ta*0.02))){
+   const tg=y42Target(t,M),tu=y42Target(u,M);let sc=-1;const nm=(x,a)=>a&&a.n&&a.n.length>=4&&normN(x2Txt(x)).includes(normN(a.n));if(nm(t,A(u.ac))||nm(u,A(t.ac)))sc+=2;if(tg&&tg.a&&tg.a.id===u.ac||tu&&tu.a&&tu.a.id===t.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n)||P_OWN.test(t.n)||P_OWN.test(u.n))sc+=1;if(t.c==='tr'||u.c==='tr')sc+=2;if(dd<=1)sc+=1;
+   out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1});return}
+  /* exacte bedragen die 4 tot 7 dagen later aankomen */
+  if(Math.abs(ua).toFixed(2)!==tf||dd<=3)return;const tg=y42Target(t,M);let sc=0;if(tg&&tg.a&&tg.a.id===u.ac)sc+=3;if(TRW.test(t.n)||TRW.test(u.n))sc+=1;out.push({t,u,sc,dd,ap:!own(A(t.ac))||!own(A(u.ac)),fz:1})})});
+ L.forEach(t=>{delete t._dn})}catch(e){console.warn(e)}return out}}
 /* opgesplitste bedragen: één betaling die als twee stortingen aankomt (of omgekeerd) */
 function y42Splits(){const pool=S.acc.filter(a=>!HOLD_T.includes(a.t)).map(a=>a.id),N=S.cfg.trNo||{};const L=S.tx.filter(t=>t.c!=='tr'&&!t.pr&&pool.includes(t.ac)&&+t.a);const out=[];
  L.filter(t=>+t.a<0&&Math.abs(+t.a)>=20).forEach(t=>{const ta=Math.abs(+t.a);const C=L.filter(u=>+u.a>0&&u.ac!==t.ac&&Math.abs(xDays(t.d,u.d))<=3&&+u.a<ta);for(let i=0;i<C.length&&out.length<30;i++)for(let j=i+1;j<C.length;j++){if(C[i].ac!==C[j].ac)continue;if(Math.abs(+C[i].a+ +C[j].a-ta)<0.011&&!N[t.id+'|'+C[i].id]){out.push({t,us:[C[i],C[j]]});return}}});return out}
