@@ -1828,6 +1828,12 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('loon: voorschot telt niet dubbel in bruto en netto', bool(r) and '2.029,50' in r[1] and 'voorschot' in r[0], str(r))
     r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S,y=String(new Date().getFullYear());const Y=S.lb.filter(l=>String(l.per).startsWith(y));const vs=Y.filter(l=>M.lbKindT(l.id)==='voorschot');const old=vs.map(l=>l.bruto);const exp=M.x5Est(y).bel;vs.forEach(l=>l.bruto=500);const e=M.x5Est(y);vs.forEach((l,i)=>l.bruto=old[i]);return {n:vs.length,bel:e.bel,exp}})()""")
     check('belastingraming: voorschot-loonbrief telt niet mee', r['n'] >= 1 and abs(r['bel'] - r['exp']) < 0.02, str(r))
+    r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S,y=new Date().getFullYear(),d1=y+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-01';
+      const dep={id:'vsd1',d:d1,a:-300,n:'TESTOPTIEK AALST',ac:S.acc[0]?.id,c:'ov'},rest={id:'vsm1',d:d1,a:-300,n:'TESTOPTIEK AALST',ac:S.acc[0]?.id,c:'ov'};S.tx.push(dep,rest);
+      M.vsApply([dep,rest],[{n:'Montuur',a:250},{n:'Glazen',a:350}],'Testoptiek','B77','');
+      const I=M.bonItems('2000-01-01','2100-01-01').filter(i=>i.shop==='Testoptiek');const tot=I.reduce((a,i)=>a+i.a,0),pos=I.filter(i=>i.a>0).reduce((a,i)=>a+i.a,0);
+      const rows=M.wtRows('Testoptiek');S.tx=S.tx.filter(t=>!['vsd1','vsm1'].includes(t.id));return {n:I.length,tot,pos,rows:rows.replace(/<[^>]+>/g,' ')}})()""")
+    check('winkel: voorschot telt niet dubbel bij bestelling in delen betaald', r['n'] == 2 and abs(r['tot'] - 600) < 0.01 and abs(r['pos'] - 600) < 0.01 and 'voorschot' in r['rows'], str(r))
     r = nv.evaluate("""(()=>{const M=window.__mf;const d=M.x9LbDiff();const row=document.querySelector('#lbMon tr[data-lb="lbv01"]');return {cmp:d?[d.a.id,d.b.id]:null,row:row?row.textContent:''}})()""")
     check('loon: voorschot niet vergeleken met afrekening en zonder nullen in de tabel', (r['cmp'] is None or 'lbv01' not in r['cmp']) and '—' in r['row'] and '(€' in r['row'], str(r))
     check('geen js-fouten (navigatie 2)', not errs_nv, str(errs_nv))
