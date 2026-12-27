@@ -3,7 +3,7 @@ const x4M=d=>d.slice(0,7);
 const x4Mons=n=>{const o=[];for(let i=n;i>=1;i--)o.push(addM(curPer(),-i));return o};
 const x4Exp=t=>+t.a<0&&t.c!=='tr'&&t.c!=='set'&&catG(t.c)!=='spaar';
 const x4Own=()=>new Set(S.acc.flatMap(a=>[a.nr,...(a.nrs||[])]).map(x=>ibanN(x||'')).filter(Boolean));
-const x4Liq=()=>S.acc.filter(a=>own(a)&&['Zichtrekening','Gezamenlijke rekening'].includes(a.t));
+const x4Liq=()=>kcNowAcc();
 const x4Sal=()=>S.tx.filter(t=>t.c==='inc'&&+t.a>0&&(/loon|salaris|wedde|bezoldiging/i.test(x2Txt(t))||t.x?.['Soort inkomen']==='Loon')).sort((a,b)=>a.d<b.d?-1:1);
 function x4NextSal(){const L=x4Sal();if(!L.length)return null;const days=L.slice(-6).map(t=>+t.d.slice(8,10)).sort((a,b)=>a-b);const dd=days[Math.floor(days.length/2)];const td=today();let m=td.slice(0,7);let d=`${m}-${String(Math.min(dd,28)).padStart(2,'0')}`;if(d<=td||L.some(t=>t.d.slice(0,7)===m&&t.d<=td&&+t.d.slice(8,10)>=dd-5)){m=addM(m,1);d=`${m}-${String(Math.min(dd,28)).padStart(2,'0')}`}const a=sum(L.slice(-3),t=>+t.a)/Math.min(3,L.length);return{d,a}}
 function x4SubDates(fr,to){const out=[];S.sub.forEach(s=>{if(!s.nx||!+s.a)return;let d=s.nx;const st={m:1,k:3,j:12,w:0}[s.f]??1;let n=0;while(d<fr&&n++<400)d=st?xAddMo(d,st):xAddD(d,7);n=0;while(d<=to&&n++<60){out.push({d,a:-Math.abs(+s.a),n:s.n,k:'sub'});d=st?xAddMo(d,st):xAddD(d,7)}});return out}

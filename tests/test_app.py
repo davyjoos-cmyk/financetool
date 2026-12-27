@@ -1729,6 +1729,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('kerncijfers: nettovermogen = bezittingen - schulden (kind en apart niet mee)', abs(r['assets']-(1000+2500.5+200+30+1200))<0.001 and r['debt']==4000 and abs(r['net']-(4930.5-4000))<0.001, str(r))
     check('kerncijfers: uitsplitsing klopt met nettovermogen', abs(r['bnet']-r['net'])<0.001 and r['zicht']==1000 and abs(r['spaar']-2700.5)<0.001 and r['belegd']==30 and r['kind']==500 and r['apart']==300, str(r))
     check('kerncijfers: dubbeltellingen gevonden met reden', r['dup0']==0 and 'nm' in r['dup'] and 'neg' in r['dup'], str(r))
+    r = kc.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.length=0;S.debt.length=0;S.acc.push({id:'b1',n:'Zicht b',t:'Zichtrekening',s:800},{id:'b2',n:'Cash b',t:'Contant',s:50},{id:'b3',n:'Spaar b',t:'Spaarrekening',s:3000},{id:'b4',n:'Auto b',t:'Ander bezit',s:9000},{id:'b5',n:'Pensioen b',t:'Pensioensparen',s:4000},{id:'b6',n:'Kind b',t:'Kindrekening',s:100},{id:'b7',n:'Crypto b',t:'Crypto',s:0,h:[{id:'hb',c:'TESTC',q:2,k:1}]});M.mark('acc');
+      const ids=L=>L.map(a=>a.id).sort().join(',');const R=M.x9Runway();return {now:ids(M.kcNowAcc()),safe:ids(M.xSafeAcc()),fc:ids(M.x4Liq()),buf:M.kcBufVal(),cash:R.cash,all:R.all}})()""")
+    check('beschikbaar geld: één definitie voor veilig tot loon en vooruitblik', r['now']=='b1,b2' and r['safe']==r['now'] and r['fc']==r['now'], str(r))
+    check('beschikbaar geld: buffer zonder auto, pensioen en kind; beleggingen apart', r['buf']==3850 and r['cash']==3850 and r['all']==3870, str(r))
     check('geen js-fouten (kerncijfers)', not errs_kc, str(errs_kc))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()

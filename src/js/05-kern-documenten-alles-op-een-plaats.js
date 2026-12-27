@@ -144,7 +144,7 @@ const xCb=(id,on,lbl)=>`<label class="chk" style="display:flex;gap:8px;align-ite
 function xSp(from,to){const o=[];S.tx.forEach(t=>{if(t.d<from||t.d>to)return;parts(t).forEach(x=>{if(x.c==='inc'||x.c==='div'||catG(x.c)==='spaar')return;o.push({t,c:x.c,p:xPof(x.c),a:-x.a,d:t.d})})});return o}
 function xIncome(from,to){let s=0;S.tx.forEach(t=>{if(t.d<from||t.d>to)return;parts(t).forEach(x=>{if(x.c==='inc'||x.c==='div')s+=x.a})});return s}
 function xSaved(from,to){let s=0;S.tx.forEach(t=>{if(t.d<from||t.d>to)return;parts(t).forEach(x=>{if(catG(x.c)==='spaar')s+=-x.a})});return s}
-const xCur=()=>S.acc.filter(a=>own(a)&&(a.t==='Zichtrekening'||!a.t));
+const xCur=()=>kcNowAcc();
 function xBal(a){let b=+a.s||0;if(a.sd)S.tx.forEach(t=>{if(t.ac===a.id&&t.d>a.sd&&t.c!=='set')b+=+t.a||0});return b}
 const xTg=s=>[...new Set(String(s||'').split(/[,;]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))].slice(0,8);
 const xTags=()=>{const m={};S.tx.forEach(t=>(t.tg||[]).forEach(g=>m[g]=(m[g]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
