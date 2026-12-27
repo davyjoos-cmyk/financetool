@@ -1846,6 +1846,8 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.tx.push({id:'kt1',d:'2026-12-10',a:-20,n:'Naar idk',ac:'ktk',c:'ov'},{id:'kt2',d:'2026-12-10',a:20,n:'Van idk',ac:'ktp',c:''},{id:'kt3',d:'2026-12-11',a:-5,n:'Idkwinkel',ac:'ktk',c:'ov'},{id:'kt4',d:'2026-12-11',a:-7,n:'Naar idk',ac:S.acc[0].id,c:'ov'});
       const ch=M.ktFix().map(x=>x[0].id);const r={ch};S.tx=S.tx.filter(t=>!/^kt\d/.test(t.id));S.acc=S.acc.filter(a=>!['ktk','ktp'].includes(a.id));return r})()""")
     check('kinderrekening: idk is een interne overboeking, elders niet', r['ch'] == ['kt1','kt2'], str(r))
+    r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;S.tx.push({id:'sw1',d:'2026-12-16',a:-3,n:'De Lijn',x:{'Revolut-onderdeel':'Rekening','Soort winkel':'Tankstation'}},{id:'sw2',d:'2026-12-16',a:-40,n:'Q8 Aalst',x:{'Revolut-onderdeel':'Rekening'}},{id:'sw3',d:'2026-12-16',a:-9,n:'Intermarché Gent',x:{}});S.cfg.ketV=0;M.x4KetFill();const g=id=>S.tx.find(t=>t.id===id).x['Soort winkel']||'';const r=[g('sw1'),g('sw2'),g('sw3')];S.tx=S.tx.filter(t=>!/^sw\d/.test(t.id));return r})()""")
+    check('soort winkel: De Lijn is geen tankstation meer, Q8 wel', r == ['', 'Tankstation', 'Supermarkt'], str(r))
     r = nv.evaluate("""(()=>{const M=window.__mf;const d=M.x9LbDiff();const row=document.querySelector('#lbMon tr[data-lb="lbv01"]');return {cmp:d?[d.a.id,d.b.id]:null,row:row?row.textContent:''}})()""")
     check('loon: voorschot niet vergeleken met afrekening en zonder nullen in de tabel', (r['cmp'] is None or 'lbv01' not in r['cmp']) and '—' in r['row'] and '(€' in r['row'], str(r))
     check('geen js-fouten (navigatie 2)', not errs_nv, str(errs_nv))
