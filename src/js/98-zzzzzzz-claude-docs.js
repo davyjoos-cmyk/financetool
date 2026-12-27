@@ -6,6 +6,7 @@ const x31Txt=L=>(typeof x17Txt==='function'?x17Txt(L):(L||[]).map(String).join('
 async function x31Ask(T,name){const P=`Je krijgt de tekst van een document dat iemand in zijn budgetapp wil importeren${name?` (bestand: ${name})`:''}. Bepaal wat het is en haal de gegevens eruit.
 Antwoord met alleen JSON in deze vorm:
 {"soort":"factuur|ontvangstbewijs|creditnota|kassabon|uittreksel|loonbrief|aanslagbiljet|contract|anders","samenvatting":"één korte zin","leverancier":"naam van de firma of winkel","datum":"JJJJ-MM-DD","vervaldag":"JJJJ-MM-DD of leeg","bedrag":0.00,"munt":"EUR","factuurnummer":"","ogm":"+++123/4567/89012+++ of leeg","iban":"","betaald":true,"artikelen":[{"naam":"","bedrag":0.00}],"categorie":"id uit de categorielijst of leeg","aanslagjaar":"","inkomstenjaar":"","terug":false}
+Is het reclame, een nieuwsbrief, een aanbod, een melding van een bank of beurs (zoals een overschrijving die je zelf deed of een rentewijziging), of staat er geen echt te betalen of betaald bedrag voor een aankoop op? Antwoord dan soort "anders" en bedrag 0.
 Bij een aanslagbiljet: soort "aanslagbiljet", bedrag = te betalen of terug te krijgen saldo, terug = true als je geld terugkrijgt.
 Bedrag = het totaal dat betaald werd of betaald moet worden, inclusief btw, als positief getal. "betaald" is true als het document zegt dat het al betaald is (ontvangstbewijs, kassabon, 'paid', 'betaald'). Laat velden leeg als ze er niet in staan; verzin niets. Persoonsgegevens (naam, adres, rijksregisternummer) neem je niet over.
 ---
