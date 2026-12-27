@@ -16,4 +16,4 @@ function vsApply(L,items,shop,nr,cat){const main=L[L.length-1],dep=L.slice(0,-1)
 function vsPass(){if(typeof tkOnly!=='function')return 0;let n=0;S.tx.slice().forEach(t=>{if(!tkOnly(t)||!t.it||!t.it.length||Math.abs(+t.a)<100)return;const shop=t.x?.['Winkel (bonnetje)']||t.n;const tot=Math.abs(+t.a);
  if(S.tx.some(u=>u!==t&&Math.abs(Math.abs(+u.a)-tot)<0.005&&Math.abs(xDays(u.d,t.d))<=4))return;const L=vsFind(shop,tot,t.d,t);if(!L)return;vsApply(L,t.it.slice(),nice(shop),t.x?.['Bestelnummer']||'',t.c||'');S.tx.splice(S.tx.indexOf(t),1);mark('tx-'+t.d.slice(0,7));n++});return n}
 {let busy=false;const _ra=renderAll;renderAll=function(){if(!busy){busy=true;try{const n=vsPass();if(n)setTimeout(()=>toast(`${n} bestelling${n>1?'en':''} aan het voorschot en de rest van de betaling gekoppeld`),1200)}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
-window.__mf&&Object.assign(window.__mf,{vsFind,vsPass});
+window.__mf&&Object.assign(window.__mf,{vsFind,vsPass,vsApply});
