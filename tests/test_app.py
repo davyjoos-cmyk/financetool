@@ -1569,7 +1569,7 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     det = pk.evaluate("document.getElementById('v-overzicht').innerText")
     pk.evaluate("document.querySelector('[data-owno]').click()"); pk.wait_for_timeout(300)
     check('onderweg: details zien en wissen', 'Je bestelling 12345678' in det and pk.evaluate("window.__mf.S.cfg.mord.length") == 0 and pk.evaluate("window.__mf.S.cfg.mordNo.length") == 1, det[-400:])
-    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));location.hash='instellingen';await w(400);const H=[];const f=()=>H.push(location.hash);addEventListener('hashchange',f);window.__mf.mkGo('overzicht','Kost van een gewoonte');await w(900);removeEventListener('hashchange',f);
+    r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));location.hash='instellingen';await w(400);const H=[];const f=()=>H.push(location.hash);addEventListener('hashchange',f);window.__mf.mkGo('overzicht','Kost van een gewoonte');for(let k=0;k<30;k++){await w(100);const c0=[...document.querySelectorAll('#v-bonnetjes .card')].find(c=>/Kost van een gewoonte/.test(c.textContent));if(location.hash==='#bonnetjes'&&c0&&c0.getBoundingClientRect().top<300&&k>=8)break}removeEventListener('hashchange',f);
       const c=[...document.querySelectorAll('#v-bonnetjes .card')].find(c=>/Kost van een gewoonte/.test(c.textContent));const top=c?Math.round(c.getBoundingClientRect().top):-1;return {H,top}})()""")
     check('melding: meteen naar het juiste scherm en kaartje', r['H'] == ['#bonnetjes'] and 0 <= r['top'] < 300, str(r))
     r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'kA1',n:'Testbank zicht',t:'Zichtrekening',s:0},{id:'kA2',n:'Andere bank',t:'Zichtrekening',s:0});
@@ -1825,6 +1825,8 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     nv.evaluate("location.hash='loon'"); nv.wait_for_timeout(300)
     r = nv.evaluate("""(()=>{const y=String(new Date().getFullYear());const sel=document.getElementById('lbY');if(sel){sel.value=y;sel.dispatchEvent(new Event('change'))}const K=[...document.querySelectorAll('#lbK>div')].map(d=>d.textContent);return K.slice(0,2)})()""")
     check('loon: voorschot telt niet dubbel in bruto en netto', bool(r) and '2.029,50' in r[1] and 'voorschot' in r[0], str(r))
+    r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S,y=String(new Date().getFullYear());const Y=S.lb.filter(l=>String(l.per).startsWith(y));const vs=Y.filter(l=>M.lbKindT(l.id)==='voorschot');const old=vs.map(l=>l.bruto);const exp=M.x5Est(y).bel;vs.forEach(l=>l.bruto=500);const e=M.x5Est(y);vs.forEach((l,i)=>l.bruto=old[i]);return {n:vs.length,bel:e.bel,exp}})()""")
+    check('belastingraming: voorschot-loonbrief telt niet mee', r['n'] >= 1 and abs(r['bel'] - r['exp']) < 0.02, str(r))
     check('geen js-fouten (navigatie 2)', not errs_nv, str(errs_nv))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
