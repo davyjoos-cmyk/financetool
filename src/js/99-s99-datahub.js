@@ -58,6 +58,8 @@ const dhTry=(fn,d)=>{try{const r=fn();return r==null?d:r}catch(e){return d}};
 const dhApk=()=>!!(window.MF_APK&&window.Android);
 const dhTs=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=new Date(String(v).replace(' ','T')).getTime();return isNaN(t)?0:t};
 const DH_FREQ=[[6,'Om de 6 uur'],[12,'Om de 12 uur'],[24,'Eén keer per dag'],[72,'Om de 3 dagen'],[168,'Eén keer per week']];
+/* wat er bij 'Hoe vaak' staat; op de achtergrond gebeurt hoogstens één keer per dag */
+const dhBgT=id=>!dhApk()||!window.Android.bgSet||dhS.bgOff?'Ophalen gebeurt als je de app opent.':dhFreq(id)>24?'Ophalen gebeurt als je de app opent. Op de achtergrond kan alleen bij hoogstens één dag ertussen.':'Ophalen gebeurt als je de app opent, en één keer per dag op de achtergrond.';
 const dhFreq=id=>+dhS.f[id]||(DHA[id]&&DHA[id].def)||6;
 /* na een fout steeds langer wachten: 15 minuten, 1 uur, 6 uur */
 const dhWait=n=>[15,60,360][Math.min(n,3)-1]*60e3;
@@ -170,8 +172,8 @@ function dhDetail(id,keep){const c=dhC(id),a=DHA[id]||{},has=dhHas(id),s=dhStat(
  const accs=S.acc.filter(x=>isCx(x.t)),cur=S.cfg.exa?.[id]||accs.find(x=>((x.inst||'')+' '+x.n).toLowerCase().includes(id))?.id||'';
  let b=`<p style="margin:0 0 8px">${dhTag(s)}${dhS.p[id]&&has?' <span class="mut">· op pauze</span>':''}</p>${has&&(e||w)?`<p style="margin:0 0 8px;color:${e?'var(--pink)':'var(--warn,#f0b429)'}">${esc((e||w).m)}</p>`:''}`;
  if(has){b+=`<div class="btns" style="margin:0 0 12px">${a.sync?dhBtn('s|'+id,s==='sy'?'Bezig…':'Nu ophalen',' '):''}${a.pause?dhBtn('p|'+id,dhS.p[id]?'Hervatten':'Pauzeren'):''}${a.go&&!a.ex?dhBtn('go|'+id,'Instellingen'):''}</div>`;
-  if(a.ex)b+=`<div class="form"><label>Naar rekening<select data-exa="${id}"><option value="">+ nieuwe rekening</option>${accs.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label><label>Hoe vaak<select data-dhf="${id}">${DH_FREQ.map(([h,t])=>`<option value="${h}"${h===dhFreq(id)?' selected':''}>${t}</option>`).join('')}</select></label></div><p class="mut" style="font-size:13px;margin:6px 0 12px">Ophalen gebeurt als de app open staat, niet op de achtergrond.</p>`;
-  else if(a.freq)b+=`<div class="form"><label>Hoe vaak<select data-dhf="${id}">${DH_FREQ.map(([h,t])=>`<option value="${h}"${h===dhFreq(id)?' selected':''}>${t}</option>`).join('')}</select></label></div><p class="mut" style="font-size:13px;margin:6px 0 12px">Ophalen gebeurt als de app open staat, niet op de achtergrond.</p>`;
+  if(a.ex)b+=`<div class="form"><label>Naar rekening<select data-exa="${id}"><option value="">+ nieuwe rekening</option>${accs.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label><label>Hoe vaak<select data-dhf="${id}">${DH_FREQ.map(([h,t])=>`<option value="${h}"${h===dhFreq(id)?' selected':''}>${t}</option>`).join('')}</select></label></div><p class="mut" style="font-size:13px;margin:6px 0 12px">${dhBgT(id)}</p>`;
+  else if(a.freq)b+=`<div class="form"><label>Hoe vaak<select data-dhf="${id}">${DH_FREQ.map(([h,t])=>`<option value="${h}"${h===dhFreq(id)?' selected':''}>${t}</option>`).join('')}</select></label></div><p class="mut" style="font-size:13px;margin:6px 0 12px">${dhBgT(id)}</p>`;
   if(a.form)b+=a.form();
   if(id==='bitvavo'&&window.Android.exFetchFull)b+=`<div class="btns" style="margin:0 0 12px">${dhBtn('bvk|','Kostprijs nakijken')}</div>`;
   if(id==='revolutx'&&window.Android.exFetchFull)b+=`<div class="btns" style="margin:0 0 12px">${dhBtn('rep','Zoek gemiste trades')}</div>`}
