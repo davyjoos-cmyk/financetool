@@ -1761,6 +1761,65 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('geen js-fouten (kerncijfers)', not errs_kc, str(errs_kc))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
+
+    # ---- Data Hub ----
+    ph = b.new_page(viewport={'width': 390, 'height': 844}); errs_h = []
+    ph.on('pageerror', lambda e: errs_h.append(str(e)))
+    ph.route('https://api.coingecko.com/**', lambda r: r.abort())
+    ph.add_init_script("""window.claude={use:async()=>null};window.MF_APK=true;window.L=[];window.K={revolutx:1};
+      window.Android={takeNotifs:()=>'[]',folderName:()=>'',scanFolder(){},notifAccess:()=>false,notifApps:()=>'{}',mailHas:()=>!!K.mail,mailCheck:d=>L.push('mail'+d),mailTake:()=>'[]',mailDel(){delete K.mail},mailPause:x=>L.push('mp'+x),
+       exHas:k=>!!K[k],exSave:(k,j)=>{K[k]=j;L.push('save:'+k)},exDel:k=>{delete K[k];L.push('del:'+k)},exFetch:k=>L.push('f:'+k),exFetchFull:k=>L.push('full:'+k),exDone:(k,j)=>L.push('done:'+k+':'+j),keysSafe:()=>true,saveBlob:()=>'x',saveFile:()=>true}""")
+    ph.goto('file://' + page_file); ph.wait_for_timeout(500)
+    ph.evaluate("""(()=>{const M=__mf,S=M.S;S.acc=S.acc.filter(a=>a.t!=='Crypto');S.cfg.exa={};S.cfg.exd={};delete S.cfg.rxSeen;delete S.cfg.rxTr;M.mark('acc','cfg');K.revolutx=1})()""")
+    r = ph.evaluate("""(()=>{const M=__mf;const ids=M.DHC.map(c=>c.id);const fake=M.DHC.filter(c=>c.auto&&!M.DHA[c.id]).map(c=>c.id);const st=M.DHC.filter(c=>!M.DHST[c.st]).length;return {n:ids.length,u:new Set(ids).size,fake,st,av:M.DHC.filter(c=>c.st==='av'&&!M.DHA[c.id]).length,gap:M.DHC.filter(c=>[c.n,c.data,c.type,c.auth,c.cost,c.be,c.alt].some(v=>!v)).length}})()""")
+    check('hub: register met minstens 30 unieke, volledige bronnen', r['n']>=30 and r['n']==r['u'] and r['st']==0 and r['gap']==0, str(r))
+    check('hub: "automatisch" of "beschikbaar" alleen met een echte adapter', r['fake']==[] and r['av']==0, str(r))
+    ph.evaluate("location.hash='datahub'"); ph.wait_for_timeout(300)
+    check('hub: scherm in het menu, Revolut X verbonden', ph.is_visible('#v-datahub') and 'Data Hub' in ph.inner_text('#subTabs') and 'Revolut X' in ph.inner_text('#dhBody'))
+    ph.evaluate("L.length=0"); ph.click('[data-dh="d|revolutx"]'); ph.wait_for_timeout(100); ph.click('#dhSheet [data-dh="s|revolutx"]'); ph.wait_for_timeout(100)
+    r = ph.evaluate("(()=>{const M=__mf;const a=M.dhStat('revolutx');M.exFetch('revolutx',{man:1});return {a,L:[...L]}})()")
+    check('hub: ophalen toont bezig en vraagt niet dubbel', r['a']=='sy' and r['L']==['f:revolutx'], str(r))
+    # geslaagd, daarna pas de startdatum opschuiven
+    r = ph.evaluate("""(async()=>{const M=__mf,S=M.S;await M.exResult({n:'revolutx',ok:true,bal:{BTC:0.5,_tr:[{id:'t1',c:'BTC',q:'0.5',p:'100',s:'buy',t:1}]},next:{since:5,coins:['BTC']}});const early=L.some(x=>x.startsWith('done'));await new Promise(r=>setTimeout(r,3300));const a=S.acc.find(x=>x.id===S.cfg.exa.revolutx);return {st:M.dhStat('revolutx'),early,done:L.filter(x=>x.startsWith('done')),k:a.h[0].k,h:M.dhS.h[0]}})()""")
+    check('hub: startdatum schuift pas op na het bewaren', r['st']=='vb' and not r['early'] and r['done']==['done:revolutx:{"since":5,"coins":["BTC"]}'] and r['k']==50 and r['h']['ok']==1, str(r))
+    r = ph.evaluate("""(async()=>{const M=__mf;L.length=0;await M.exResult({n:'revolutx',ok:true,bal:{BTC:0.6},trErr:'HTTP 500'});await new Promise(r=>setTimeout(r,3300));return {L:[...L],h:M.dhS.h[0],w:!!M.dhS.w.revolutx,st:M.dhStat('revolutx')}})()""")
+    check('hub: trades mislukt = waarschuwing, startdatum blijft staan', r['L']==[] and r['h']['ok']==2 and r['w'] and r['st']=='vb', str(r))
+    r = ph.evaluate("""(async()=>{const M=__mf,S=M.S;const f=o=>M.exResult({n:'revolutx',ok:false,...o});S.cfg.exd.revolutx=1;const n0=(S.cfg.inbox||[]).length;L.length=0;await f({err:'geen verbinding'});const d1=M.dhDue('revolutx');M.exFetch('revolutx');const skipped=L.length===0;M.dhS.e.revolutx.at-=16*60e3;const d2=M.dhDue('revolutx');await f({err:'geen verbinding'});M.dhS.e.revolutx.at-=16*60e3;const d3=M.dhDue('revolutx');await f({err:'geen verbinding'});await f({err:'geen verbinding'});const er=M.dhStat('revolutx');const nt=S.cfg.inbox.length-n0;await f({err:'HTTP 401: x',code:401});return {d1,skipped,d2,d3,er,nt,ok:M.dhStat('revolutx')}})()""")
+    check('hub: na een fout steeds langer wachten', not r['d1'] and r['skipped'] and r['d2'] and not r['d3'], str(r))
+    check('hub: één melding bij herhaalde fout, geweigerde sleutel = toestemming vereist', r['er']=='er' and r['nt']==1 and r['ok']=='ok', str(r))
+    r = ph.evaluate("""(async()=>{const M=__mf,S=M.S;await M.exResult({n:'revolutx',ok:true,bal:{BTC:0.6}});S.cfg.exd.revolutx=1;M.dhS.p.revolutx=1;L.length=0;M.exFetch('revolutx');const p=L.length;delete M.dhS.p.revolutx;M.dhS.f.revolutx=24;S.cfg.exd.revolutx=Date.now()-7*3600e3;M.exFetch('revolutx');const q=L.length;S.cfg.exd.revolutx=Date.now()-25*3600e3;M.exFetch('revolutx');return {p,q,n:L.length,cl:!M.dhS.e.revolutx}})()""")
+    check('hub: pauze en gekozen frequentie worden gevolgd', r=={'p':0,'q':0,'n':1,'cl':True}, str(r))
+    # gemiste trades: eerst tonen, niets wijzigen
+    r = ph.evaluate("""(async()=>{const M=__mf,S=M.S;const a=S.acc.find(x=>x.id===S.cfg.exa.revolutx);a.h[0].q=1;a.h[0].k=50;const T=[{id:'t1',c:'BTC',q:'0.5',p:'100',s:'buy',t:1},{id:'t2',c:'BTC',q:'0.1',p:'200',s:'buy',t:2}];await M.exResult({n:'revolutx',ok:true,full:true,bal:{BTC:9,_tr:T}});const k0=a.h[0].k,q0=a.h[0].q,vis=!document.getElementById('dhSheet').hidden;document.querySelector('[data-dh=repok]').click();const k1=a.h[0].k;const n=S.cfg.rxTr.filter(t=>t.id==='t2').length;document.getElementById('toastU').click();const k2=a.h[0].k,seen=S.cfg.rxSeen.includes('t2');return {k0,q0,vis,k1,n,k2,seen}})()""")
+    check('hub: gemiste trade pas toegepast na bevestiging, en terug te draaien', r=={'k0':50,'q0':1,'vis':True,'k1':70,'n':1,'k2':50,'seen':False}, str(r))
+    r = ph.evaluate("""(async()=>{const M=__mf;await M.exResult({n:'revolutx',ok:true,full:true,bal:{BTC:9,_tr:[{id:'t1',c:'BTC',q:'0.5',p:'100',s:'buy',t:1}]}});const s=document.getElementById('dhSheet');return s.hidden||!s.textContent.includes('Gemiste')})()""")
+    check('hub: geen gemiste trades = geen vraag', r)
+    # ontkoppelen
+    r = ph.evaluate("""(async()=>{const M=__mf,S=M.S;const a=S.acc.find(x=>x.id===S.cfg.exa.revolutx);const n0=S.acc.length;M.dhCut('revolutx',1);const e=a.h.length;await M.exResult({n:'revolutx',ok:true,bal:{BTC:1}});const late=a.h.length;document.getElementById('toastU').click();return {e,late,back:a.h.length,del:L.includes('del:revolutx'),same:S.acc.length===n0,st:M.dhStat('revolutx')}})()""")
+    check('hub: verbinding en munten verwijderen, laat antwoord genegeerd, munten terug te zetten', r=={'e':0,'late':0,'back':1,'del':True,'same':True,'st':'av'}, str(r))
+    ph.click('[data-dh="t|c"]'); ph.fill('#dhQ', 'bitvavo'); ph.wait_for_timeout(100)
+    check('hub: zoeken in de catalogus', ph.locator('#dhL .dhr').count()==1)
+    ph.click('#dhL .dhr'); ph.fill('#dhK1', 'a'); ph.click('[data-dh="c|bitvavo"]')
+    check('hub: koppelen vraagt alle velden', ph.evaluate("!K.bitvavo"))
+    ph.fill('#dhK2', 'b'); ph.evaluate("L.length=0"); ph.click('[data-dh="c|bitvavo"]'); ph.wait_for_timeout(100)
+    check('hub: koppelen bewaart de sleutel en haalt meteen op', ph.evaluate("L.join()")=='save:bitvavo,f:bitvavo' and 'Synchronisatie bezig' in ph.inner_text('#dhSheet'))
+    check('hub: sleutel staat niet in back-up of hubstatus', ph.evaluate("!JSON.stringify(__mf.dhS).includes('secret')&&!JSON.stringify(__mf.S).includes('secret')"))
+    check('hub: terugknop sluit het venster', ph.evaluate("window.__back()")=='ok' and ph.is_hidden('#dhSheet'))
+    ph.select_option('#dhF', '3'); ph.fill('#dhQ', ''); ph.wait_for_timeout(100)
+    check('hub: filter op categorie', 'MyMinfin' in ph.inner_text('#dhL') and 'Kraken' not in ph.inner_text('#dhL'))
+    r = ph.evaluate("""(async()=>{const M=__mf,S=M.S;K.mail=1;window.__mail(true,'[]');const a=M.dhStat('mail');window.__mail(false,'aanmelden geweigerd: controleer het adres');const b=M.dhStat('mail');window.__mail(true,'[]');return {a,b,c:M.dhStat('mail')}})()""")
+    check('hub: mailstatus volgt de bestaande mailkoppeling', r=={'a':'vb','b':'ok','c':'vb'}, str(r))
+    check('hub: uur van de laatste mail klopt', ph.evaluate("Math.abs(__mf.DHA.mail.last()-Date.now())<120e3"))
+    ph.click('[data-dh="t|h"]'); ph.wait_for_timeout(100); n1 = ph.locator('#dhBody .dhh').count(); ph.check('#dhE'); ph.wait_for_timeout(100); n2 = ph.locator('#dhBody .dhh').count()
+    check('hub: historiek met filter op fouten', n1>n2>0, f'{n1}/{n2}')
+    check('hub: niets breder dan het scherm', ph.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    if os.environ.get('HUBSHOT'):
+        for t in 'vch':
+            ph.evaluate("t=>{document.querySelector('[data-dh=\"t|'+t+'\"]').click()}", t); ph.wait_for_timeout(200); ph.screenshot(path=os.environ['HUBSHOT']+t+'.png')
+        ph.evaluate("K.revolutx=1;__mf.dhDetail('revolutx')"); ph.wait_for_timeout(200); ph.screenshot(path=os.environ['HUBSHOT']+'d.png')
+    check('geen js-fouten (hub)', not errs_h, '; '.join(errs_h)[:400])
+    ph.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

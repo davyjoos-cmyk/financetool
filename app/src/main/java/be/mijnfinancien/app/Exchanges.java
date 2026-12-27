@@ -21,6 +21,14 @@ import javax.crypto.spec.SecretKeySpec;
 final class Exchanges {
     private Exchanges() { }
 
+    /** Fout met de HTTP-code erbij: een geweigerde sleutel is iets anders dan een tijdelijke storing. */
+    static final class HttpErr extends Exception {
+        final int code;
+        HttpErr(int code, String m) { super(m); this.code = code; }
+    }
+
+    static boolean known(String n) { return "kucoin".equals(n) || "bitvavo".equals(n) || "kraken".equals(n) || "revolutx".equals(n); }
+
     static byte[] hmac(String alg, byte[] key, byte[] data) throws Exception {
         Mac m = Mac.getInstance(alg);
         m.init(new SecretKeySpec(key, alg));
@@ -55,7 +63,7 @@ final class Exchanges {
         }
         c.disconnect();
         String s = bo.toString("UTF-8");
-        if (code >= 400) throw new Exception("HTTP " + code + ": " + (s.length() > 160 ? s.substring(0, 160) : s));
+        if (code >= 400) throw new HttpErr(code, "HTTP " + code + ": " + (s.length() > 160 ? s.substring(0, 160) : s));
         return s;
     }
 
@@ -125,6 +133,8 @@ final class Exchanges {
     }
 
     /* Revolut X: Ed25519-ondertekende verzoeken (alleen lezen: saldo en eigen trades). */
+    static String RX = "https://revx.revolut.com";
+
     static byte[] rxSeed(String pem) {
         String b = pem.replaceAll("-----[A-Z ]+-----", "").replaceAll("\\s", "");
         byte[] der = Base64.decode(b, Base64.DEFAULT);
@@ -141,50 +151,84 @@ final class Exchanges {
         sg.init(true, new org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters(rxSeed(pem), 0));
         sg.update(msg, 0, msg.length);
         String sig = Base64.encodeToString(sg.generateSignature(), Base64.NO_WRAP);
-        return http("GET", "https://revx.revolut.com" + path + (query.isEmpty() ? "" : "?" + query), new String[]{"X-Revx-API-Key", key, "X-Revx-Timestamp", ts, "X-Revx-Signature", sig, "Accept", "application/json"}, null);
+        return http("GET", RX + path + (query.isEmpty() ? "" : "?" + query), new String[]{"X-Revx-API-Key", key, "X-Revx-Timestamp", ts, "X-Revx-Signature", sig, "Accept", "application/json"}, null);
     }
 
-    static JSONObject revolutx(String key, String pem, long since) throws Exception {
-        String raw = rxGet(key, pem, "/api/1.0/balances", "");
+    /** Zoals rxGet, maar probeert een tijdelijke storing nog twee keer. */
+    static String rxTry(String key, String pem, String path, String query) throws Exception {
+        for (int i = 0; ; i++) {
+            try { return rxGet(key, pem, path, query); }
+            catch (HttpErr e) { if (i >= 2 || !(e.code == 408 || e.code == 429 || e.code >= 500)) throw e; }
+            catch (java.io.IOException e) { if (i >= 2) throw e; }
+            Thread.sleep(i == 0 ? 1000 : 4000);
+        }
+    }
+
+    /**
+     * Saldi en eigen trades. De trades zijn alles of niets: valt er één pagina weg, dan geeft dit geen trades terug maar _trErr,
+     * en blijft de startdatum staan (_next ontbreekt). De volgende keer wordt dezelfde periode opnieuw gelezen.
+     */
+    static JSONObject revolutx(String key, String pem, long since, JSONArray coins) throws Exception {
+        String raw = rxTry(key, pem, "/api/1.0/balances", "");
         JSONArray d = raw.trim().startsWith("[") ? new JSONArray(raw) : new JSONObject(raw).optJSONArray("data");
         JSONObject out = new JSONObject();
-        JSONArray tr = new JSONArray();
         long now = System.currentTimeMillis();
         if (since <= 0) since = now - 365L * 86400000L;
+        /* ook munten die je vroeger had en intussen volledig verkocht */
+        java.util.TreeSet<String> all = new java.util.TreeSet<>();
+        for (int i = 0; coins != null && i < coins.length(); i++) all.add(coins.optString(i));
         for (int i = 0; d != null && i < d.length(); i++) {
             JSONObject a = d.getJSONObject(i);
             String cur = a.optString("currency").toUpperCase();
             double tot = a.has("total") ? a.optDouble("total", 0) : a.optDouble("available", 0) + a.optDouble("reserved", 0);
             add(out, cur, tot);
-            if (cur.equals("EUR") || tot <= 0) continue;
-            for (long s = since; s < now; s += 30L * 86400000L) {
-                long e = Math.min(now, s + 30L * 86400000L - 1);
-                String cursor = "";
-                for (int page = 0; page < 20; page++) {
-                    String q = "start_date=" + s + "&end_date=" + e + "&limit=100" + (cursor.isEmpty() ? "" : "&cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8"));
-                    JSONObject r;
-                    try { r = new JSONObject(rxGet(key, pem, "/api/1.0/trades/private/" + cur + "-EUR", q)); } catch (Exception ex) { break; }
-                    JSONArray t = r.optJSONArray("data");
-                    for (int j = 0; t != null && j < t.length(); j++) {
-                        JSONObject x = t.getJSONObject(j);
-                        JSONObject o = new JSONObject();
-                        o.put("c", cur); o.put("id", x.optString("tid")); o.put("t", x.optLong("tdt")); o.put("p", x.optString("p")); o.put("q", x.optString("q")); o.put("s", x.optString("s"));
-                        tr.put(o);
-                    }
-                    JSONObject md = r.optJSONObject("metadata");
-                    cursor = md != null ? md.optString("next_cursor", "") : "";
-                    if (cursor.isEmpty() || cursor.equals("null") || t == null || t.length() == 0) break;
+            if (tot > 0) all.add(cur);
+        }
+        all.remove("EUR");
+        all.remove("");
+        try {
+            JSONArray tr = new JSONArray(), skip = new JSONArray();
+            for (String cur : all) if (!rxTrades(key, pem, cur, since, now, tr) && !"USD GBP CHF USDC USDT".contains(cur)) skip.put(cur);
+            out.put("_tr", tr);
+            if (skip.length() > 0) out.put("_skip", skip);
+            out.put("_next", new JSONObject().put("since", now - 2L * 86400000L).put("coins", new JSONArray(all)));
+        } catch (Exception e) {
+            out.put("_trErr", e instanceof java.io.IOException ? "de verbinding viel weg" : String.valueOf(e.getMessage()));
+        }
+        return out;
+    }
+
+    /** false als de beurs dit muntpaar tegen euro niet kent. */
+    static boolean rxTrades(String key, String pem, String cur, long since, long now, JSONArray tr) throws Exception {
+        for (long s = since; s < now; s += 30L * 86400000L) {
+            long e = Math.min(now, s + 30L * 86400000L - 1);
+            String cursor = "";
+            for (int page = 0; ; page++) {
+                if (page >= 200) throw new Exception("te veel trades in één maand voor " + cur);
+                String q = "start_date=" + s + "&end_date=" + e + "&limit=100" + (cursor.isEmpty() ? "" : "&cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8"));
+                JSONObject r;
+                try { r = new JSONObject(rxTry(key, pem, "/api/1.0/trades/private/" + cur + "-EUR", q)); }
+                catch (HttpErr x) {
+                    /* dit muntpaar bestaat niet tegen euro: er zijn dus geen trades om te missen */
+                    if (page == 0 && s == since && (x.code == 400 || x.code == 404 || x.code == 422)) return false;
+                    throw x;
                 }
+                JSONArray t = r.optJSONArray("data");
+                for (int j = 0; t != null && j < t.length(); j++) {
+                    JSONObject x = t.getJSONObject(j);
+                    tr.put(new JSONObject().put("c", cur).put("id", x.optString("tid")).put("t", x.optLong("tdt")).put("p", x.optString("p")).put("q", x.optString("q")).put("s", x.optString("s")));
+                }
+                JSONObject md = r.optJSONObject("metadata");
+                cursor = md != null ? md.optString("next_cursor", "") : "";
+                if (cursor.isEmpty() || cursor.equals("null") || t == null || t.length() == 0) break;
             }
         }
-        out.put("_tr", tr);
-        out.put("_next", now - 2L * 86400000L);
-        return out;
+        return true;
     }
 
     static JSONObject fetch(String name, JSONObject k) throws Exception {
         switch (name) {
-            case "revolutx": return revolutx(k.optString("key"), k.optString("secret"), k.optLong("since", 0));
+            case "revolutx": return revolutx(k.optString("key"), k.optString("secret"), k.optLong("since", 0), k.optJSONArray("coins"));
             case "kucoin": return kucoin(k.optString("key"), k.optString("secret"), k.optString("pass"));
             case "bitvavo": return bitvavo(k.optString("key"), k.optString("secret"));
             case "kraken": return kraken(k.optString("key"), k.optString("secret"));

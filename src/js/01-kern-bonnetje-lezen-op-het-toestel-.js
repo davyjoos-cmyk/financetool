@@ -354,7 +354,7 @@ $('bXlsx').onclick=async()=>{toast('Excel-bestand maken…');try{const X=await l
  const out=X.write(wb,{type:'array',bookType:'xlsx'});await dl(`financien-${today()}.xlsx`,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Excel kan hier niet gedownload worden; gebruik de CSV- of back-upknop.')}catch(e){toast('Excel maken lukte niet')}};
 
 /* ---------- render ---------- */
-const R={belasting:rBelasting,beleggingen:rBel,overzicht:rOverzicht,verrichtingen:rVerrichtingen,budget:rBudget,cashflow:()=>{rCash();try{rPrognose()}catch(e){console.warn(e)}},analyse:rAnalyse,bonnetjes:rBon,loon:rLoon,gedeeld:rShared,archief:rDocs,abonnementen:rAbon,doelen:rDoelen,schulden:rSchulden,vermogen:rVermogen,instellingen:rInst,planner:rPlanner,inzichten:rInz,opschonen:rClean};
+const R={belasting:rBelasting,beleggingen:rBel,overzicht:rOverzicht,verrichtingen:rVerrichtingen,budget:rBudget,cashflow:()=>{rCash();try{rPrognose()}catch(e){console.warn(e)}},analyse:rAnalyse,bonnetjes:rBon,loon:rLoon,gedeeld:rShared,archief:rDocs,abonnementen:rAbon,doelen:rDoelen,schulden:rSchulden,vermogen:rVermogen,instellingen:rInst,planner:rPlanner,inzichten:rInz,opschonen:rClean,datahub:()=>{try{rHub()}catch(e){console.warn(e)}}};
 {const w=(k,fn)=>{const o=R[k];R[k]=()=>{o();try{fn()}catch(e){console.warn(e)}}};w('bonnetjes',rBonX);w('loon',rLoonX);w('beleggingen',rBelX);w('belasting',rTaxX);w('instellingen',rCatStyle);w('archief',rDocsAll)}
 const U={belasting:uBelasting,beleggingen:()=>{uBel();uDca()},cashflow:()=>{uCash();try{uPrognose()}catch(e){}},archief:()=>{},gedeeld:rShared,budget:uBudget,abonnementen:uAbon,doelen:uDoelen,schulden:uSchulden,vermogen:uVermogen,prognose:uPrognose,overzicht:rOverzicht};
 let view='overzicht';
