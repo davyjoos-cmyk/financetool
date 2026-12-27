@@ -1834,6 +1834,14 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const I=M.bonItems('2000-01-01','2100-01-01').filter(i=>i.shop==='Testoptiek');const tot=I.reduce((a,i)=>a+i.a,0),pos=I.filter(i=>i.a>0).reduce((a,i)=>a+i.a,0);
       const rows=M.wtRows('Testoptiek');S.tx=S.tx.filter(t=>!['vsd1','vsm1'].includes(t.id));return {n:I.length,tot,pos,rows:rows.replace(/<[^>]+>/g,' ')}})()""")
     check('winkel: voorschot telt niet dubbel bij bestelling in delen betaald', r['n'] == 2 and abs(r['tot'] - 600) < 0.01 and abs(r['pos'] - 600) < 0.01 and 'voorschot' in r['rows'], str(r))
+    r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;const n0=M.plOf?0:0;const inv=()=>(S.pl||[]).filter(i=>i.k==='inv').length;const o0=(S.cfg.mord||[]).length,i0=inv();
+      M.x3MailIngest([
+       {id:'mt1',from:'"Testbank" <no-reply@revolut.com>',subj:'Open een spaarrekening',date:'2026-12-20',text:'Uw rekening: verdien € 80 voor elke vriend. Factuur nooit meer nodig.'},
+       {id:'mt2',from:'"Pizza Test" <noreply@news.pizzatest.be>',subj:'Zondag is voor de zetel',date:'2026-12-20',text:'Uw rekening is welkom. Pizza vanaf € 9,99. Wij leveren. Factuur op aanvraag.'},
+       {id:'mt3',from:'"Nieuws" <info@nieuwsblad.test>',subj:'Weekoverzicht: beurs en dividend',date:'2026-12-20',text:'De factuur van de energie stijgt met 12,50 euro. Dit wordt bevestigd door experten. Uitschrijven'},
+       {id:'mt4',from:'"Testenergie" <facturatie@testenergie.be>',subj:'Uw factuur van december',date:'2026-12-20',text:'Factuurnummer: F2026-12345\\nTe betalen: € 84,20\\nVervaldag: 15/01/2027\\nGestructureerde mededeling +++123/4567/89002+++'}]);
+      return {inv:inv()-i0,ord:(S.cfg.mord||[]).length-o0,last:(S.pl||[]).filter(i=>i.k==='inv').slice(-1)[0]?.a}})()""")
+    check('mail: reclame, nieuwsbrief en bankmelding geven geen factuur, echte factuur wel', r['inv'] == 1 and r['ord'] == 0 and abs((r['last'] or 0) - 84.2) < 0.01, str(r))
     r = nv.evaluate("""(()=>{const M=window.__mf;const d=M.x9LbDiff();const row=document.querySelector('#lbMon tr[data-lb="lbv01"]');return {cmp:d?[d.a.id,d.b.id]:null,row:row?row.textContent:''}})()""")
     check('loon: voorschot niet vergeleken met afrekening en zonder nullen in de tabel', (r['cmp'] is None or 'lbv01' not in r['cmp']) and '—' in r['row'] and '(€' in r['row'], str(r))
     check('geen js-fouten (navigatie 2)', not errs_nv, str(errs_nv))
