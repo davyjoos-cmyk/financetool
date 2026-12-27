@@ -1229,8 +1229,10 @@ with sync_playwright() as p:
     check('polis door Claude naar vaste kosten met opzegtermijn', pol['ok'] and pq.evaluate("window.__mf.S.sub.some(s=>s.n.startsWith('Testverzekeraar')&&s.a===312.5&&s.f==='y'&&s.pol.opz)"), str(pol))
     nlb = pq.evaluate("window.__mf.S.lb.length"); pq.evaluate("window.__mf.x32Lb([{lines:['Loonbrief november 2026 bruto 3000 netto 2100'],name:'lb.pdf'}])"); pq.wait_for_timeout(800)
     check('loonbrief die de app niet leest, door Claude', pq.evaluate("window.__mf.S.lb.length") == nlb + 1)
-    pq.evaluate("location.hash='inzichten'"); pq.wait_for_timeout(300); pq.fill('#x32Qi','Hoeveel aan de bakker?'); pq.click('#x32Qb'); pq.wait_for_timeout(600)
-    check('vraag in gewone taal beantwoord', 'testbakker' in pq.inner_text('#x32QA'), pq.inner_text('#x32QA')[:100])
+    pq.evaluate("location.hash='inzichten'"); pq.wait_for_timeout(300); pq.fill('#aqI','Hoeveel aan de bakker?'); pq.click('#aqB'); pq.wait_for_timeout(300)
+    check('vraag die de app niet zelf berekent: eerst zien wat er naar Claude gaat', pq.evaluate("!!document.getElementById('aqSend')&&/Persoon|tegenpartijen/.test(document.getElementById('aqA').textContent)"), pq.inner_text('#aqA')[:120])
+    pq.click('#aqSend'); pq.wait_for_timeout(800)
+    check('vraag in gewone taal beantwoord', 'testbakker' in pq.inner_text('#aqA'), pq.inner_text('#aqA')[:100])
     for v in ['overzicht','opschonen','budget','abonnementen','belasting','beleggingen','bonnetjes']:
         pq.evaluate(f"location.hash='{v}'"); pq.wait_for_timeout(250)
     pq.wait_for_timeout(1500)
@@ -1758,6 +1760,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       M.sgForget('nrgsge009');M.sgEnergy();out.gone=!S.cfg.inbox.some(x=>x.k==='nrgsge009');return out})()""")
     check('signalen: abonnement duurder, energiefactuur hoger, inkomen ontbreekt', r['sub'] and r['nrg'] and r['inc'], str(r))
     check('signalen: uitleg met verrichtingen; afgewezen melding komt niet terug', r['why'] and r['gone'], str(r))
+    r = kc.evaluate("""(()=>{const M=window.__mf,S=M.S;const dAdd=(n)=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};S.tx.push({id:'aqp001',d:dAdd(-10),a:-40,n:'JAN TESTPERSOON',c:'',ac:'p1',x:{'IBAN tegenpartij':'BE73735012345660'}});M.mark('tx');
+      const v=M.aqLocal('Wat zijn mijn duurste vaste kosten?'),w=M.aqLocal('Wat gebeurt er als mijn uitgaven met 10% stijgen?'),e=M.aqLocal('Hoeveel kost energie per jaar?'),n=M.aqLocal('Waarom is de lucht blauw?');const ctx=M.aqContext();
+      return {vast:!!v&&/per maand/.test(v.h),wat:!!w&&/per maand meer/.test(w.h),nrg:!!e&&/Energie|energie/.test(e.h),none:n===null,priv:!/TESTPERSOON/i.test(ctx)&&/Persoon A/.test(ctx),iban:!/BE\d{2}\s?\d{4}/.test(ctx)}})()""")
+    check('assistent: vaste kosten, wat-als en kosten per onderwerp lokaal berekend; onbekende vraag niet', r['vast'] and r['wat'] and r['nrg'] and r['none'], str(r))
+    check('assistent: samenvatting voor Claude zonder privénamen en rekeningnummers', r['priv'] and r['iban'], str(r))
     check('geen js-fouten (kerncijfers)', not errs_kc, str(errs_kc))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
