@@ -1008,8 +1008,8 @@ with sync_playwright() as p:
     pre = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;S.cfg.apl=S.cfg.apl||{};S.cfg.apl.aplP={d:'2026-11-17',tot:1919.58,n:8,sch:'Personenbelasting'};S.pl.push({id:'ajP',k:'inv',lev:'FOD Financiën',nr:'Personenbelasting',d:'2026-10-15',a:2414.01,st:'paid',viaPlan:'aplP'},{id:'tP1',k:'inv',apl:'aplP',lev:'FOD Financiën',a:240,due:'2026-12-10',st:'open'});S.tx.push({id:'fp1',d:'2026-11-09',a:-250,n:'FOD Financien'},{id:'fp2',d:'2026-11-16',a:-250,n:'FOD Financien'});m.mark('pl','cfg');location.hash='schulden';return 1})()""")
     pz.wait_for_timeout(600)
     pre2 = pz.evaluate("(document.querySelector('#x20D')||{}).textContent||''")
-    pre3 = pz.evaluate("(()=>{const S=window.__mf.S;const t=S.pl.find(i=>i.id==='tP1');return (t.st==='paid'&&t.t==='fp1')||JSON.stringify([t,S.cfg.apl.aplP,window.__mf.x20Plans().map(x=>x.id)])})()")
-    check('betalingen vóór het afbetalingsplan als eerste termijnen', pre3 is True and 'termijn' in pre2, str(pre3)[:400])
+    pre3 = pz.evaluate("(()=>{const S=window.__mf.S;const t=S.pl.find(i=>i.id==='tP1');return (t.st!=='paid')||JSON.stringify([t,S.cfg.apl.aplP,window.__mf.x20Plans().map(x=>x.id)])})()")
+    check('betalingen vóór het afbetalingsplan: al verrekend in het plan, dus geen termijnen', pre3 is True and 'termijn' in pre2, str(pre3)[:400])
     post = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;['2027-01-10','2027-02-10','2027-03-10','2027-04-10'].forEach((d,k)=>S.pl.push({id:'tQ'+k,k:'inv',apl:'aplP',lev:'FOD Financiën',a:240,due:d,st:'open'}));S.cfg.apl.aplP.ogm='+++900/9195/10097+++';S.tx.push({id:'fq1',d:'2026-12-08',a:-240,n:'FOD Financien',x:{Mededeling:'+++900/9195/10097+++'}},{id:'fq2',d:'2026-12-20',a:-480,n:'SPF Finances',x:{Mededeling:'900919510097'}});m.mark('pl','tx-2026-12');m.x20ApplyPost();const T=S.pl.filter(i=>i.apl==='aplP').sort((a,b)=>a.due<b.due?-1:1);return T.map(i=>i.st==='paid'?(i.t||'x'):'open').join(',')})()""")
     check('betalingen aan de FOD na de start van het plan tellen als volgende termijnen', post == 'fp1,fp2,fq1,fq2,fq2' or post.startswith('fp1,fq1,fq2,fq2') or post.count('fq2')==2 and 'fq1' in post, post)
 
@@ -1866,6 +1866,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = nv.evaluate("""(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));S.acc.push({id:'exc1',n:'Testexchange',t:'Crypto',s:0,inst:'Testexchange',h:[]});M.mark('acc');location.hash='vermogen';M.renderAll();await w(500);
       const i=document.querySelector('input[data-k="acc"][data-id="exc1"][data-f="nr"]');const r={has:!!i,ph:i?.placeholder||''};S.acc=S.acc.filter(a=>a.id!=='exc1');M.mark('acc');return r})()""")
     check('exchange: stortings-IBAN invullen kan', r['has'] and 'stortings' in r['ph'], str(r))
+    r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;const ac=S.acc[0].id;S.cfg.apl=S.cfg.apl||{};S.cfg.apl.aplT={d:'2026-11-05',tot:1916.64,n:8,ogm:'+++111/2222/33394+++'};
+      for(let k=0;k<8;k++)S.pl.push({id:'aplt'+k,k:'inv',lev:'FOD Financiën',d:'2026-11-05',due:'2026-'+String(12+k>12?((12+k-1)%12)+1:12).padStart(2,'0')+'-12',a:239.58,st:'open',apl:'aplT',src:'apl',ogm:'+++111/2222/33394+++'});
+      S.tx.push({id:'aplx1',d:'2026-11-20',a:-1000,n:'FOD Financien',ac,c:'ov'},{id:'aplx2',d:'2026-12-10',a:-239.58,n:'FOD Financien',ac,c:'ov'});
+      const n=M.x20ApplyPost();const paid=S.pl.filter(i=>i.apl==='aplT'&&i.st==='paid').map(i=>i.t);S.pl=S.pl.filter(i=>i.apl!=='aplT');delete S.cfg.apl.aplT;S.tx=S.tx.filter(t=>!/^aplx/.test(t.id));return {n,paid}})()""")
+    check('afbetalingsplan: alleen betalingen die bij een termijn passen tellen', r['n'] == 1 and r['paid'] == ['aplx2'], str(r))
     r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;const ac=S.acc.find(a=>a.t==='Zichtrekening')||S.acc[0];const keep=S.cfg.ownN;S.cfg.ownN='Piet Testman';
       S.tx.push({id:'en1',d:'2026-12-01',a:-50,n:'Overschrijving',ac:ac.id,c:'tr',tr1:1,pc:'ov',fr:ac.id,to:'',x:{'Tegenpartij':'ANNA TESTMAN'}},{id:'en2',d:'2026-12-02',a:-60,n:'Overschrijving',ac:ac.id,c:'tr',tr1:1,pc:'',fr:ac.id,to:'',x:{'Tegenpartij':'DHR. PIET TESTMAN'}});
       const N=M.enNames(),D=M.enDoubt().map(t=>t.id);M.enRestore(M.enDoubt().filter(t=>t.id==='en1'));const c1=S.tx.find(t=>t.id==='en1').c;S.tx=S.tx.filter(t=>!/^en\d$/.test(t.id));S.cfg.ownN=keep;return {anna:N.some(n=>/ANNA/i.test(n)),D,c1}})()""")
