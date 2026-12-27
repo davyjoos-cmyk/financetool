@@ -482,3 +482,13 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [x] Vage kaartbetalingen (SUMUP *ABC, CCV*1234…) die de app niet thuisbrengt: Claude zoekt de zaak en plaats op het web
 - [x] Zekerheid per categorie: score per indeling, alleen twijfelgevallen aan Claude of mij voorleggen
 - [x] Regels opschonen: tegenstrijdige, overlappende of nooit gebruikte regels samenvoegen of voorstellen om te wissen
+
+## Data Hub (28 december)
+- [ ] Subrekeningen zonder rekeningnummer (Revolut) beter herkennen: saldo en laatste verrichtingen tonen naast elke subrekening bij het kiezen van de rekening
+- [ ] Geld tussen hoofdrekening en subrekening als interne overboeking voorstellen, zodat het niet als uitgave of inkomst telt; ik bevestig zelf
+- [ ] Kaart "Ontbrekende uittreksels": opeenvolgende maanden als één periode tonen in plaats van elke maand apart
+- [ ] Losse heel oude verrichting (november 2018) nakijken: waar komt ze vandaan en klopt de datum
+- [ ] Keytrade koppelen via Enable Banking lukt nog niet: foutmelding nakijken
+
+### Zelf te doen
+- [ ] Bitvavo koppelen in de Data Hub (API-sleutel met alleen leesrechten)
