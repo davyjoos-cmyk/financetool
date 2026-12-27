@@ -1750,6 +1750,14 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const tiles=[...box.querySelectorAll('#ckp b')].slice(0,2).map(b=>b.textContent);return {exp:[Math.round(st.exp*100),Math.round(ck.exp*100)],inc:[Math.round(st.inc*100),Math.round(ck.inc*100)],has:!!box.querySelector('#ckp'),net:tiles[0],netF:M.fT(M.netW())}})()""")
     check('cockpit: maandcijfers gelijk aan de bestaande maandberekening', r['has'] and r['exp'][0]==r['exp'][1] and r['inc'][0]==r['inc'][1], str(r))
     check('cockpit: nettovermogen-tegel = kerncijfer', r['net']==r['netF'], str(r))
+    r = kc.evaluate("""(()=>{const M=window.__mf,S=M.S;S.demo=0;S.cfg.inbox=[];S.cfg.nOff={};const dAdd=(n)=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+      S.sub.push({id:'sgs1',n:'Teststreamdienst',a:-10,f:'m',nx:dAdd(20)});S.tx.push({id:'sgt001',d:dAdd(-3),a:-12,n:'TESTSTREAMDIENST',c:'',ac:'p1'});
+      ['-200','-160','-120'].forEach((o,i)=>S.tx.push({id:'sge00'+i,d:dAdd(+o),a:-100,n:'TESTENERGIE NV',c:'nrg',ac:'p1'}));S.tx.push({id:'sge009',d:dAdd(-5),a:-160,n:'TESTENERGIE NV',c:'nrg',ac:'p1'});M.mark('tx','sub');
+      M.sgSubUp();M.sgEnergy();M.sgIncMissing();const K=S.cfg.inbox.map(x=>x.k);const out={sub:K.includes('subupsgs1sgt001'),nrg:K.includes('nrgsge009'),inc:new Date().getDate()<=20||K.some(k=>/^inc.*15/.test(k))};
+      const x=S.cfg.inbox.find(x=>x.k==='nrgsge009');const X=x?M.sgExplain(x):{why:'',ev:[]};out.why=/mediaan/.test(X.why)&&X.ev.length>=2;
+      M.sgForget('nrgsge009');M.sgEnergy();out.gone=!S.cfg.inbox.some(x=>x.k==='nrgsge009');return out})()""")
+    check('signalen: abonnement duurder, energiefactuur hoger, inkomen ontbreekt', r['sub'] and r['nrg'] and r['inc'], str(r))
+    check('signalen: uitleg met verrichtingen; afgewezen melding komt niet terug', r['why'] and r['gone'], str(r))
     check('geen js-fouten (kerncijfers)', not errs_kc, str(errs_kc))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
