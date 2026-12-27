@@ -1,5 +1,16 @@
 /* Koppelt de functies die de pagina in Claude gebruikt aan de Android-app. */
 window.MF_APK = true;
+/* API-sleutels niet in het geheugen van de webweergave (dat gaat mee in de Google-back-up) maar in de afgeschermde opslag van de app */
+(function () {
+  var A = window.Android, K = { 'mf-api-key': 1, 'mf-gemini-key': 1 };
+  if (!A || !A.aiKeyGet) return;
+  var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem;
+  P.getItem = function (k) { if (this === window.localStorage && K[k]) { var v = ''; try { v = A.aiKeyGet(k) || ''; } catch (e) {} return v || null; } return g.apply(this, arguments); };
+  P.setItem = function (k, v) { if (this === window.localStorage && K[k]) { try { A.aiKeySet(k, String(v)); } catch (e) {} return; } return st.apply(this, arguments); };
+  P.removeItem = function (k) { if (this === window.localStorage && K[k]) { try { A.aiKeySet(k, ''); } catch (e) {} } return rm.apply(this, arguments); };
+  /* eenmalig overzetten wat er nog in de webweergave stond */
+  for (var k in K) { try { var old = g.call(window.localStorage, k); if (old) { if (!A.aiKeyGet(k)) A.aiKeySet(k, old); rm.call(window.localStorage, k); } } catch (e) {} }
+})();
 (function () {
   var A = window.Android;
   var MIME = { csv: 'text/csv', json: 'application/json', ics: 'text/calendar', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain' };

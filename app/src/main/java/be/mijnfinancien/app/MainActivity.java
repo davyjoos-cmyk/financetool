@@ -1025,6 +1025,21 @@ public class MainActivity extends Activity {
             return s;
         }
 
+        /* API-sleutels voor Claude en Gemini: in de afgeschermde voorkeuren (keys.xml), die niet mee in de Google-back-up gaan */
+        @JavascriptInterface
+        public void aiKeySet(String name, String val) {
+            if (name == null || !name.matches("mf-(api|gemini)-key")) return;
+            SharedPreferences.Editor e = getSharedPreferences("keys", MODE_PRIVATE).edit();
+            if (val == null || val.isEmpty()) e.remove("ai:" + name); else e.putString("ai:" + name, val);
+            e.apply();
+        }
+
+        @JavascriptInterface
+        public String aiKeyGet(String name) {
+            if (name == null || !name.matches("mf-(api|gemini)-key")) return "";
+            return getSharedPreferences("keys", MODE_PRIVATE).getString("ai:" + name, "");
+        }
+
         @JavascriptInterface
         public void exSave(String name, String json) { getSharedPreferences("keys", MODE_PRIVATE).edit().putString(name, json).apply(); }
 
