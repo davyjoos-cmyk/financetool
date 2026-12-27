@@ -1817,6 +1817,8 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = ph.evaluate("""(async()=>{const M=__mf,S=M.S;K.mail=1;window.__mail(true,'[]');const a=M.dhStat('mail');window.__mail(false,'aanmelden geweigerd: controleer het adres');const b=M.dhStat('mail');window.__mail(true,'[]');return {a,b,c:M.dhStat('mail')}})()""")
     check('hub: mailstatus volgt de bestaande mailkoppeling', r=={'a':'vb','b':'ok','c':'vb'}, str(r))
     check('hub: uur van de laatste mail klopt', ph.evaluate("Math.abs(__mf.DHA.mail.last()-Date.now())<120e3"))
+    r = ph.evaluate("""(()=>{const M=__mf,S=M.S;const n=new Date(),p=x=>String(x).padStart(2,'0'),d=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());const st=n.toISOString().slice(0,16).replace('T',' ');S.imp=[{id:'a',bt:'b1',f:'oud.pdf',n:1,at:d},{id:'b',bt:'b2',f:'nieuw.pdf',n:1,at:d,tm:n.getTime()+60e3},{id:'c',bt:'b3',f:'zonder.pdf',n:1,at:'2025-03-04'}];S.tx.push({id:'hx',d,a:-1,n:'x',bt:'b1',lg:[{d:st,w:'import',s:'x'}]});const L=M.dhImps();S.tx=S.tx.filter(t=>t.id!=='hx');return {o:L.map(x=>x.n),a:Math.abs(L[1].at-n)<61e3,z:new Date(L[2].at).getHours()}})()""")
+    check('hub: uur van een import, ook voor oudere imports via het logboek', r=={'o':['nieuw.pdf','oud.pdf','zonder.pdf'],'a':True,'z':0}, str(r))
     ph.click('[data-dh="t|h"]'); ph.wait_for_timeout(100); n1 = ph.locator('#dhBody .dhh').count(); ph.check('#dhE'); ph.wait_for_timeout(100); n2 = ph.locator('#dhBody .dhh').count()
     check('hub: historiek met filter op fouten', n1>n2>0, f'{n1}/{n2}')
     check('hub: niets breder dan het scherm', ph.evaluate("document.documentElement.scrollWidth<=innerWidth"))

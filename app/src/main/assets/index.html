@@ -24,6 +24,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,te
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+.card.nvgC>h3:has(>.x6m)::after,.card.nvgC>h2:has(>.x6m)::after{margin-right:26px}
 .x6m{position:absolute;right:-6px;top:-6px;min-height:32px;width:32px;padding:0;border:0;background:transparent;color:var(--mut);font-size:20px;line-height:1;cursor:pointer}
 .x6hb{min-height:36px;width:36px;padding:0;border:0;background:transparent;font-size:18px;cursor:pointer;position:relative}
 #x6Bell[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-2px;right:-4px;background:var(--pink);color:#fff;border-radius:9px;font-size:11px;font-weight:700;padding:0 5px;line-height:17px;min-width:17px}
@@ -2741,7 +2742,7 @@ $('impGo').onclick=()=>{if(!csv)return;let ok=0;const bt=uid();const ms=new Set(
  let enr=0;impRows.forEach(x=>{if(x.st==='dup'&&x.enr&&x.xd&&!x.enr.x){x.enr.x=x.xd;enr++;ms.add('tx-'+x.enr.d.slice(0,7));return}if(x.st==='merge'&&x.m){merged.push({t:x.m,old:{...x.m}});ms.add('tx-'+x.m.d.slice(0,7));const hadRc=!!(x.m.r||(x.m.it&&x.m.it.length));x.m.d=x.d;if(!hadRc)x.m.n=x.n;if(!x.m.ac){const ai=resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value));if(ai)x.m.ac=ai}if(x.cp&&!x.m.cp)x.m.cp=x.cp;if(x.xd)x.m.x=mergeX(x.xd,x.m.x&&Object.fromEntries(Object.entries(x.m.x).filter(([k])=>k!=='Originele tekst')));if(!x.m.c||x.m.c==='inc'&&x.c)x.m.c=x.c||x.m.c;x.m.src='imp';ms.add('tx-'+x.d.slice(0,7));ok++;return}if(x.st==='new'||(x.st==='maybe'&&x.take)){const acId=resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value));const t={id:uid(),d:x.d,a:x.a,n:x.n,on:x.n,bt,c:x.c,src:'imp',...(acId?{ac:acId}:{}),...(x.cp?{cp:x.cp}:{}),...(x.xd?{x:x.xd}:{})};if(t.c==='tr'){t.fr=+t.a<0?(acId||''):(x.ta||'');t.to=+t.a<0?(x.ta||''):(acId||'');t.adj=false}S.tx.push(t);added.push(t.id);ms.add('tx-'+x.d.slice(0,7));ok++}});
  const c=s=>impRows.filter(x=>x.st===s).length,mbSkip=impRows.filter(x=>x.st==='maybe'&&!x.take).length;
 if($('mAcc').value){S.cfg.lacc=resolveAcc($('mAcc').value)}
- {let balUp=0;const add=(ac,T,name,nrs,mt)=>{if(!ac||!T.length)return;const ds=T.map(t=>t.d).sort();mt=mt||{};try{const st=new Date().toISOString().slice(0,16).replace('T',' ');T.forEach(t=>{if(!t.lg)t.lg=[{d:st,w:'import',s:String(name||'bestand').slice(0,60)}]})}catch(_){}S.imp.push({id:uid(),bt,ac,from:mt.from||ds[0],to:mt.to||ds[ds.length-1],n:T.length,f:String(name||'').slice(0,80),nrs:(nrs||[]).slice(0,400),at:today(),...(impMeta?.ib?{ib:impMeta.ib}:{}),...(mt.b0!=null?{b0:mt.b0}:{}),...(mt.b1!=null?{b1:mt.b1,...(mt.b1d?{b1d:mt.b1d}:{})}:{})});
+ {let balUp=0;const add=(ac,T,name,nrs,mt)=>{if(!ac||!T.length)return;const ds=T.map(t=>t.d).sort();mt=mt||{};try{const st=new Date().toISOString().slice(0,16).replace('T',' ');T.forEach(t=>{if(!t.lg)t.lg=[{d:st,w:'import',s:String(name||'bestand').slice(0,60)}]})}catch(_){}S.imp.push({id:uid(),bt,ac,from:mt.from||ds[0],to:mt.to||ds[ds.length-1],n:T.length,f:String(name||'').slice(0,80),nrs:(nrs||[]).slice(0,400),at:today(),tm:Date.now(),...(impMeta?.ib?{ib:impMeta.ib}:{}),...(mt.b0!=null?{b0:mt.b0}:{}),...(mt.b1!=null?{b1:mt.b1,...(mt.b1d?{b1d:mt.b1d}:{})}:{})});
    const a=S.acc.find(x=>x.id===ac);if(a&&mt.b1!=null&&!HOLD_T.includes(a.t)){const d=mt.b1d||mt.to||ds[ds.length-1];if(!a.sd||d>=a.sd){a.s=mt.b1;a.sd=d;balUp++}}if(a&&mt.rb){a.rente=mt.rb+(mt.rg?'+'+mt.rg:'')}if(a&&mt.bic&&!a.bic)a.bic=mt.bic;if(a&&(mt.b1!=null||mt.rb))mark('acc')};
   const R0=impRows.filter(x=>x.st!=='bad'&&x.d).map(x=>({d:x.d,a:+x.a,ac:x.st==='dup'?(x.enr?.ac||resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value))):resolveAcc(x.ac||(csv&&csv.acc!=null?'':$('mAcc').value))}));
   if($('mfBox')&&mfRes.length){mfRes.forEach(r=>{const ac=resolveAcc(r.ac);const keep=impMeta.ib;impMeta.ib=r.ib||'';add(ac,r.tx.map(t=>({d:t.d})),r.name,r.nrs,r.meta);impMeta.ib=keep})}
@@ -8134,8 +8135,6 @@ const dhFreq=id=>+dhS.f[id]||6;
 /* na een fout steeds langer wachten: 15 minuten, 1 uur, 6 uur */
 const dhWait=n=>[15,60,360][Math.min(n,3)-1]*60e3;
 const DHX=EX.map(x=>x[0]);
-/* wat de gevolgde map en de bestanden betreft: de laatste import uit de bestaande importlijst */
-const dhImpAt=()=>(S.demo?[]:S.imp||[]).map(i=>i.at||'').sort().pop()||'';
 const DHA={
  ...Object.fromEntries(DHX.map(k=>[k,{ex:1,has:()=>dhApk()&&dhTry(()=>window.Android.exHas(k),false),last:()=>S.cfg.exd?.[k]||0,sync:()=>exFetch(k,{man:1}),freq:1,pause:1,del:1,go:['beleggingen','Beurzen koppelen']}])),
  mail:{has:()=>x3Mail()&&dhTry(()=>window.Android.mailHas(),false),last:()=>/* staat in UTC bewaard */S.cfg.mailAt?dhTs(S.cfg.mailAt+'Z'):0,sync:()=>x3MailRun(30),every:24,busy:()=>x3MailBusy,pause:1,del:1,go:['instellingen','mail']},
@@ -8143,7 +8142,7 @@ const DHA={
  notif:{has:()=>dhApk()&&!!S.cfg.nl&&dhTry(()=>window.Android.notifAccess(),false),last:()=>0,onOpen:1,live:1,go:['instellingen','bankmelding']},
  koers:{has:()=>!!(window.MF_HTTP&&!S.demo&&S.acc.some(a=>a.h&&a.h.some(x=>x.c&&x.c!=='EUR'))),last:()=>dhTs(S.cfg.pxAt),sync:()=>{S.cfg.pxAt=Date.now();mark('cfg');$('pxFetch').click();toast('Koersen worden bijgewerkt')},every:12,pause:1,go:['beleggingen','koers']},
  ecb:{has:()=>!!S.cfg.fxR,last:()=>dhTs(S.cfg.fxAt),sync:async()=>{const o=S.cfg.fxAt;S.cfg.fxAt=0;dhBusy('ecb');const t0=Date.now();await x22Fx();const ok=S.cfg.fxAt>=t0;if(!ok)S.cfg.fxAt=o;dhEnd('ecb',ok,ok?'Koersen van '+x4Dl(S.cfg.fxR.d):'geen verbinding')},every:20},
- files:{last:()=>dhTs(dhImpAt()),go:['verrichtingen','import']},
+ files:{last:()=>(dhImps()[0]||{}).at||0,go:['verrichtingen','import']},
  doccle:{go:['archief','doccle']},acv:{go:['archief','doccle']},delhaize:{last:()=>dhTs(S.cfg.tkAt),go:['bonnetjes','delhaize']}
 };
 const dhHas=id=>{const a=DHA[id];return!!(a&&a.has&&dhTry(a.has,false))};
@@ -8225,7 +8224,10 @@ function rHub(){const el=$('dhBody');if(!el)return;const L=dhConn(),bad=L.filter
  if(dhT==='h'){const H=[...dhS.h.map(x=>({...x,n:dhC(x.s)?.n||x.s})),...dhImps()].sort((a,b)=>b.at-a.at).filter(x=>!dhErr||x.ok!==1).slice(0,120);
   h+=`<div class="card"><h3>Historiek</h3><label class="chk" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><input type="checkbox" id="dhE"${dhErr?' checked':''}> Alleen fouten en waarschuwingen</label>${H.map(dhHist).join('')||`<p class="mut" style="margin:0">${dhErr?'Geen fouten of waarschuwingen.':'Nog geen historiek. Ze begint bij de volgende synchronisatie of import.'}</p>`}</div>`}
  el.innerHTML=h}
-function dhImps(){return(S.demo?[]:S.imp||[]).filter(i=>i.at).map(i=>({s:'files',n:i.f||'Bestand',at:dhTs(i.at.length>10?i.at:i.at+'T00:00'),ok:1,m:`${i.n||0} verrichtingen${i.from&&i.to?`, ${x4Dl(i.from)} tot ${x4Dl(i.to)}`:''}`})).sort((a,b)=>b.at-a.at)}
+/* moment van een import: bewaard sinds v1.0.212; bij oudere imports uit het logboek van de verrichtingen (daar in UTC) */
+function dhImpTm(){const need=new Set((S.imp||[]).filter(i=>i.at&&!i.tm&&i.bt).map(i=>i.bt)),M={};if(need.size)for(const t of S.tx){if(!need.has(t.bt)||M[t.bt])continue;const l=(t.lg||[]).find(x=>/^import/i.test(x.w||''));if(l)M[t.bt]=dhTs(l.d+'Z')}
+ return i=>i.tm||(M[i.bt]&&ymd(new Date(M[i.bt]))===i.at?M[i.bt]:0)||dhTs(i.at+'T00:00')}
+function dhImps(){const tm=dhImpTm();return(S.demo?[]:S.imp||[]).filter(i=>i.at).map(i=>({s:'files',n:i.f||'Bestand',at:tm(i),ok:1,m:`${i.n||0} verrichtingen${i.from&&i.to?`, ${x4Dl(i.from)} tot ${x4Dl(i.to)}`:''}`})).sort((a,b)=>b.at-a.at)}
 const dhHist=x=>`<div class="dhh"><i style="background:${x.ok===1?'var(--green,#3ecf8e)':x.ok===2?'var(--warn,#f0b429)':'var(--pink)'}" role="img" aria-label="${x.ok===1?'Gelukt':x.ok===2?'Waarschuwing':'Fout'}"></i><span><b>${esc(x.n)}</b><small class="mut">${esc(dhWhen(x.at))}</small><small>${esc(x.m)}</small></span></div>`;
 function dhCat(){const q=dhQ.trim().toLowerCase();const L=DHC.filter(c=>(dhF===''||c.cat===+dhF)&&(!q||(c.n+' '+c.data+' '+c.type+' '+DHCAT[c.cat]+' '+DHST[dhStat(c.id)][0]).toLowerCase().includes(q)));
  return DHCAT.map((n,i)=>{const G=L.filter(c=>c.cat===i);return G.length?`<div class="card" style="margin-bottom:14px"><h3>${n}</h3>${G.map(c=>dhRow(c)).join('')}</div>`:''}).join('')||'<p class="mut">Geen bron gevonden.</p>'}
@@ -8290,7 +8292,7 @@ X10V.hub=['datahub','Verbonden bronnen'];X10P.push('hub');
 .dhd{margin:0}.dhd div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
 .dhd dt{color:var(--mut)}.dhd dd{margin:0}`;document.head.appendChild(s)}
 if(view==='datahub'||location.hash==='#datahub')show();
-Object.assign(window.__mf,{DHC,DHA,DHST,dhS,dhStat,dhNext,dhDue,dhEnd,dhMissing,dhRepair,dhRepOk,rHub,dhDetail,dhTick,dhCut,exFetch:(...a)=>exFetch(...a),exResult:r=>exResult(r)});
+Object.assign(window.__mf,{DHC,DHA,dhImps,DHST,dhS,dhStat,dhNext,dhDue,dhEnd,dhMissing,dhRepair,dhRepOk,rHub,dhDetail,dhTick,dhCut,exFetch:(...a)=>exFetch(...a),exResult:r=>exResult(r)});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
