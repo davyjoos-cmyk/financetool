@@ -4,9 +4,13 @@
      met een controle of bruto, inhoudingen en netto kloppen; na bewaren worden de betalingen opnieuw gekoppeld (ongedaan te maken) */
 
 function lbOpen(id){const d=S.lb.find(x=>x.id===id);if(!d)return false;lbSel=id;if(view==='loon'){rLoon();nvgGoTo('loon','#lbDet')}else{nvgPos.loon=0;location.hash='loon';setTimeout(()=>{rLoon();nvgGoTo('loon','#lbDet')},450)}return true}
-const lbByMonth=lbl=>{const k=normN(lbl);return S.lb.filter(l=>l.per&&(normN(mLbl(l.per))===k||normN(typeof x2Mo==='function'?x2Mo(l.per.slice(0,7)):'')===k)).sort((a,b)=>(a.soort==='maandloon'?0:1)-(b.soort==='maandloon'?0:1))[0]};
+/* soort voor weergave: twee loonbrieven in dezelfde maand = voorschot (kleinste, zonder RSZ of met 'voorschot') en afrekening */
+function lbKind(l){if(l.soort&&!/^(maandloon|andere)$/.test(l.soort))return l.soort;const same=S.lb.filter(x=>x.per===l.per&&/^(maandloon|andere|voorschot|afrekening)$/.test(x.soort||'maandloon'));if(same.length<2)return l.soort||'maandloon';
+ const txt=x=>(x.L||[]).map(y=>y.o).join(' ').toLowerCase();const isVs=x=>/voorschot/.test(txt(x))&&!(x.L||[]).some(y=>y.s==='financieel'&&/voorschot/i.test(y.o)&&y.a<0)||(!+x.rsz&&(+x.fnet||0)<Math.max(...same.map(y=>+y.fnet||0)));return isVs(l)?'voorschot':'afrekening'}
+const lbMonthAll=lbl=>{const k=normN(lbl);return S.lb.filter(l=>l.per&&(normN(mLbl(l.per))===k||normN(typeof x2Mo==='function'?x2Mo(l.per.slice(0,7)):'')===k))};
+const lbByMonth=lbl=>{const k=normN(lbl);return S.lb.filter(l=>l.per&&(normN(mLbl(l.per))===k||normN(typeof x2Mo==='function'?x2Mo(l.per.slice(0,7)):'')===k)).sort((a,b)=>(lbKind(a)==='voorschot'?1:0)-(lbKind(b)==='voorschot'?1:0)||((+(b.fiets||{}).a||0)-(+(a.fiets||{}).a||0)))[0]};
 /* maanden aanklikbaar maken */
-function lbDecorate(){const sec=$('v-loon');if(!sec)return;sec.querySelectorAll('#lbX .hb,#x5L .hb').forEach(r=>{if(r.dataset.lbopen)return;const l=dlLabel(r);const lb=lbByMonth(l);if(!lb)return;r.dataset.lbopen=lb.id;r.setAttribute('role','button');r.setAttribute('tabindex','0');r.style.cursor='pointer';r.title='Loonbrief openen'})}
+function lbDecorate(){const sec=$('v-loon');if(!sec)return;sec.querySelectorAll('#lbMon tr[data-lb]').forEach(r=>{if(r.dataset.lk)return;r.dataset.lk=1;const l=S.lb.find(x=>x.id===r.dataset.lb);if(!l)return;const k=lbKind(l);if(k!==(l.soort||'maandloon')&&k!=='maandloon'){const td=r.querySelector('td');if(td)td.insertAdjacentHTML('beforeend',` <small class="mut">${esc(k)}</small>`)}});sec.querySelectorAll('#lbX .hb,#x5L .hb').forEach(r=>{if(r.dataset.lbopen)return;const l=dlLabel(r);const lb=lbByMonth(l);if(!lb)return;r.dataset.lbopen=lb.id;r.setAttribute('role','button');r.setAttribute('tabindex','0');r.style.cursor='pointer';r.title='Loonbrief openen'})}
 x3W('loon',()=>{try{lbDecorate();lbEditBtn()}catch(e){console.warn(e)}});
 {const _r=rLoon;rLoon=function(){const r=_r.apply(this,arguments);try{lbDecorate();lbEditBtn()}catch(e){console.warn(e)}return r}}
 document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-lbopen]');if(r&&!e.target.closest('input,select,button:not([data-lbopen])')){lbOpen(r.dataset.lbopen)}});
@@ -15,7 +19,7 @@ document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{if(e.target.id==='lbFromTx'){x32Close();lbOpen(e.target.dataset.lbid)}});
 
 /* verbeteren */
-function lbEditBtn(){const det=$('lbDet');if(!det||det.hidden||det.querySelector('#lbEd'))return;const del=$('lbDel');if(!del)return;del.insertAdjacentHTML('beforebegin','<button class="btn" id="lbEd">✏️ Verbeteren</button>')}
+function lbEditBtn(){const det=$('lbDet');if(!det||det.hidden||det.querySelector('#lbEd'))return;try{const d=S.lb.find(x=>x.id===lbSel);const o=d?S.lb.filter(x=>x.per===d.per&&x.id!==d.id):[];const h=det.querySelector('h3');if(d&&h){const k=lbKind(d);if(k!==d.soort&&k!=='maandloon')h.insertAdjacentHTML('beforeend',` <small class="mut">· ${esc(k)}</small>`);if(o.length)h.insertAdjacentHTML('afterend',`<p style="margin:0 0 8px;font-size:14px">Ook deze maand: ${o.map(x=>`<button class="lnk" data-lbopen="${esc(x.id)}">${esc(lbKind(x))} (${esc(f2(+x.fnet||0))})</button>`).join(' · ')}</p>`)}}catch(e){}const del=$('lbDel');if(!del)return;del.insertAdjacentHTML('beforebegin','<button class="btn" id="lbEd">✏️ Verbeteren</button>')}
 const LB_F=[['per','Maand (jjjj-mm)','t'],['soort','Soort','s'],['wg','Werkgever','t'],['bruto','Bruto','n'],['rsz','RSZ werknemer (negatief)','n'],['bv','Bedrijfsvoorheffing (negatief)','n'],['bbsz','Bijzondere bijdrage (negatief)','n'],['div','Diverse netto (+ of −)','n'],['net','Netto','n'],['fin','Financiële inhoudingen/toevoegingen','n'],['fnet','Uitbetaald (finaal netto)','n']];
 const LB_SOORT=['maandloon','vakantiegeld','eindejaarspremie','voorschot','premie','afrekening'];
 function lbForm(d){const v=k=>d[k]==null?'':String(d[k]);const nf=(k,l)=>`<label style="display:grid;gap:2px;font-size:13px">${l}<input data-lbf="${k}" inputmode="decimal" value="${esc(v(k)).replace('.',',')}" style="min-height:36px"></label>`;
@@ -46,4 +50,4 @@ document.addEventListener('click',e=>{const id=e.target.id;
   oldTx.forEach(o=>{delete o.t.lb;mark('tx-'+o.t.d.slice(0,7))});const n=lbLink(d);mark('lb');lbDraft=null;lbSel=d.id;rLoon();
   toast(`Loonbrief bewaard${c.ok?'':' (de bedragen kloppen nog niet helemaal)'}${n?`, ${n} betaling${n===1?'':'en'} gekoppeld`:''}`,()=>{const j=S.lb.findIndex(x=>x.id===old.id);if(j>=0)S.lb[j]=old;S.tx.forEach(t=>{if(t.lb===old.id){delete t.lb;mark('tx-'+t.d.slice(0,7))}});oldTx.forEach(o=>{o.t.lb=old.id;o.t.c=o.c;mark('tx-'+o.t.d.slice(0,7))});mark('lb');rLoon()});return}});
 document.addEventListener('input',e=>{if(lbDraft&&e.target.closest&&e.target.closest('#lbDet [data-lbf],#lbDet [data-lbl]'))lbShowChk()});
-window.__mf&&Object.assign(window.__mf,{lbOpen,lbCheck,lbByMonth});
+window.__mf&&Object.assign(window.__mf,{lbOpen,lbCheck,lbByMonth,lbKindT:id=>lbKind(S.lb.find(x=>x.id===id))});
