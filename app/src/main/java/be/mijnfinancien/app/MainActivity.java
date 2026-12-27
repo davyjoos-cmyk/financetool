@@ -65,13 +65,15 @@ public class MainActivity extends Activity {
 
     private static boolean awake = false;
     private boolean front = false;
+    private boolean dead = false;
+    private static long goneAt = -60_000L;
 
     /** Tijdens het ophalen en lezen de pagina laten doorwerken, ook achter het Delhaize-venster of op de achtergrond. */
     static void awake(boolean on) {
         boolean was = awake;
         awake = on;
         MainActivity a = self.get();
-        if (was == on || a == null || a.web == null || a.isDestroyed() || a.front) return;
+        if (was == on || a == null || a.web == null || a.dead || a.isDestroyed() || a.front) return;
         if (on) { a.web.onResume(); a.web.dispatchWindowVisibilityChanged(android.view.View.VISIBLE); }
         else { a.web.dispatchWindowVisibilityChanged(android.view.View.GONE); a.web.onPause(); }
     }
@@ -159,6 +161,20 @@ public class MainActivity extends Activity {
         else registerReceiver(installReceiver, f);
 
         web.setWebViewClient(new WebViewClient() {
+            /* Android stopte de pagina (te weinig geheugen of gecrasht): opnieuw openen in plaats van een leeg scherm of een gesloten app */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (now - goneAt < 20_000L) return false;
+                goneAt = now;
+                dead = true;
+                android.view.ViewParent p = view.getParent();
+                if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(view);
+                view.destroy();
+                if (!isFinishing() && !isDestroyed()) recreate();
+                return true;
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
@@ -247,8 +263,8 @@ public class MainActivity extends Activity {
 
         handleShare(getIntent());
         takeNotifIntent(getIntent());
-        if (state != null) web.restoreState(state);
-        else web.loadUrl(START);
+        /* restoreState geeft null als er niets te herstellen valt: zonder deze controle blijft het scherm dan leeg */
+        if (state == null || web.restoreState(state) == null) web.loadUrl(START);
     }
 
     @Override
@@ -391,7 +407,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        web.saveState(out);
+        if (!dead) web.saveState(out);
     }
 
     @Override
@@ -540,16 +556,22 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         front = false;
-        if (!awake) web.onPause();
+        if (!awake && !dead) web.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         front = true;
+        if (dead) return;
         web.onResume();
         /* de pagina bleef 'zichtbaar' tijdens het lezen: zelf melden dat je terug bent, zodat de pincode en meldingen nagekeken worden */
-        if (awake) web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null);
+        if (awake) {
+            web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null);
+            /* de pagina weet niet dat ze weg was en tekent dan niet altijd opnieuw: even verbergen en tonen */
+            web.setVisibility(android.view.View.INVISIBLE);
+            web.post(() -> { if (!dead) { web.setVisibility(android.view.View.VISIBLE); web.invalidate(); } });
+        }
     }
 
     private File blobDir() {
