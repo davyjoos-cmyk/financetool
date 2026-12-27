@@ -1733,6 +1733,19 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const ids=L=>L.map(a=>a.id).sort().join(',');const R=M.x9Runway();return {now:ids(M.kcNowAcc()),safe:ids(M.xSafeAcc()),fc:ids(M.x4Liq()),buf:M.kcBufVal(),cash:R.cash,all:R.all}})()""")
     check('beschikbaar geld: één definitie voor veilig tot loon en vooruitblik', r['now']=='b1,b2' and r['safe']==r['now'] and r['fc']==r['now'], str(r))
     check('beschikbaar geld: buffer zonder auto, pensioen en kind; beleggingen apart', r['buf']==3850 and r['cash']==3850 and r['all']==3870, str(r))
+    r = kc.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.length=0;S.debt.length=0;S.tx.length=0;S.sub.length=0;S.pl=[];S.acc.push({id:'p1',n:'Zicht p',t:'Zichtrekening',s:1000});
+      const td=new Date().toISOString().slice(0,10),ym=td.slice(0,7);const addM=(m,k)=>{const [y,mm]=m.split('-').map(Number);const d=new Date(y,mm-1+k,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+      const V=[600,800,1000,700,900,1200];for(let i=1;i<=6;i++){const m=addM(ym,-i);S.tx.push({id:'pl'+i,d:m+'-25',a:2000,n:'LOON TESTWERKGEVER',c:'inc',ac:'p1'},{id:'pv'+i,d:m+'-15',a:500,n:'LOON TESTWERKGEVER',c:'inc',ac:'p1'},{id:'px'+i,d:m+'-05',a:-V[i-1],n:'TESTWINKEL '+i,c:'',ac:'p1'})}
+      const dAdd=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};const y2=dAdd(td,-335),y1=dAdd(y2,-365);S.tx.push({id:'py1',d:y1,a:-300,n:'TESTVERZEKERING',c:'',ac:'p1'},{id:'py2',d:y2,a:-310,n:'TESTVERZEKERING',c:'',ac:'p1'});
+      S.sub.push({id:'ps1',n:'Teststreaming',a:-12,f:'m',nx:dAdd(td,3)});M.mark('tx','acc','sub');
+      const R=M.fcRun(90);const IS=R.IS.map(s=>[s.a,s.day]).sort((a,b)=>a[0]-b[0]);const F=M.x4Forecast(30);const h=R.H[30];
+      return {IS,norm:Math.round(R.pm.norm),opt:Math.round(R.pm.opt),caut:Math.round(R.pm.caut),yr:R.ev.some(e=>/TESTVERZEKERING/i.test(e.n)&&e.lab==='aanname'),sub:R.ev.some(e=>e.n==='Teststreaming'&&e.lab==='gekend'),len:F.P.length,same:Math.abs(F.P[30][1]-R.P[30][2])<1e-6,bal:R.bal,chk:Math.abs(h.end[1]-(R.bal+h.inc-h.fix-h.vr.norm))<0.01,ns:M.x4NextSalT().a,order:h.end[2]<=h.end[1]&&h.end[1]<=h.end[0]}})()""")
+    check('prognose: loon en voorschot als twee stromen', r['IS']==[[500,15],[2000,25]], str(r))
+    check('prognose: dagelijkse uitgaven uit eigen spreiding (25/50/75e percentiel)', r['opt']==725 and r['norm']==850 and r['caut']==975, str(r))
+    check('prognose: abonnement gekend, jaarlijkse kost als aanname', r['sub'] and r['yr'], str(r))
+    check('prognose: oude functie geeft het normale scenario', r['len']==31 and r['same'], str(r))
+    check('prognose: volgend loon zonder voorschot in het gemiddelde', r['ns']==2000, str(r))
+    check('prognose: saldo = start + inkomsten - vaste kosten - dagelijkse uitgaven; voorzichtig <= normaal <= optimistisch', r['chk'] and r['order'], str(r))
     check('geen js-fouten (kerncijfers)', not errs_kc, str(errs_kc))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
