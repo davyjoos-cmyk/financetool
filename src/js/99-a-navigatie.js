@@ -55,10 +55,15 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
  const u=nvgSt('nvgU');(u[k]||(u[k]={n:0,c:0,d:''})).c++;nvgPut('nvgU',u,600)});
 function nvgCards(sec){const o=nvgSt('nvgK'),u=nvgSt('nvgU');let i=0;const H=nvgCards.h||(nvgCards.h={});/* lange schermen: vanaf de vierde kaart standaard ingeklapt */const long=!(navigator.webdriver&&!window.__nvgLong)&&!/^(verrichtingen)$/.test(view)&&sec.querySelectorAll('.card').length>=12;
  sec.querySelectorAll('.card').forEach(c=>{const h=c.firstElementChild;if(!h||!/^H[23]$/.test(h.tagName)||c.children.length<2||c.closest('.sheet,[role=dialog]'))return;i++;const k=nvgCKey(c);
-  if(!c._nvg){c._nvg=1;c.classList.add('nvgC');const x=u[k];const auto=(long&&i>3)||(i>2&&x&&x.n>=7&&!x.c);if(k in o?o[k]:auto)c.classList.add('nvgX');
+  if(!c._nvg){c._nvg=1;c.classList.add('nvgC');const x=u[k];const auto=(long&&i>3&&!nvgRecent(k))||(i>2&&x&&x.n>=7&&!x.c&&!nvgRecent(k));if(k in o?o[k]:auto)c.classList.add('nvgX');
    if(H[k]&&!c.classList.contains('nvgX')&&c.offsetHeight<H[k]){c.style.minHeight=H[k]+'px';setTimeout(()=>{c.style.minHeight=''},1500)}}
-  if(!c.classList.contains('nvgX')&&!c.style.minHeight&&c.offsetHeight)H[k]=c.offsetHeight})}
+  if(!c.classList.contains('nvgX')&&!c.style.minHeight&&c.offsetHeight)H[k]=c.offsetHeight;if(nvgIO&&!c._nvgIO){c._nvgIO=1;nvgIO.observe(c)}})}
 
+/* kaarten die je de laatste 30 dagen open bekeek, starten open */
+function nvgRecent(k){const d=nvgSt('nvgO')[k];return!!d&&xDays(d,today())<=30}
+function nvgMarkOpen(c){const o=nvgSt('nvgO'),k=nvgCKey(c),d=today();if(o[k]!==d){o[k]=d;nvgPut('nvgO',o,800)}}
+const nvgIO=typeof IntersectionObserver==='function'?new IntersectionObserver(E=>E.forEach(e=>{const c=e.target;if(e.isIntersecting&&!c.classList.contains('nvgX')){c._nvgT=setTimeout(()=>{if(c.isConnected&&!c.classList.contains('nvgX'))nvgMarkOpen(c)},1500)}else clearTimeout(c._nvgT)}),{threshold:0.4}):null;
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.card.nvgC>h3:first-child,.card.nvgC>h2:first-child');if(h){const c=h.parentElement;setTimeout(()=>{if(!c.classList.contains('nvgX'))nvgMarkOpen(c)},0)}});
 /* 9. spring-naar-menu bovenaan lange schermen */
 function nvgJump(sec){const cs=[...sec.querySelectorAll('.card')].filter(c=>{const h=c.firstElementChild;return h&&/^H[23]$/.test(h.tagName)&&!c.closest('.sheet,[role=dialog]')&&c.offsetParent!==null});let j=document.getElementById('nvgJ');
  if(cs.length<6){if(j&&j.parentElement===sec)j.remove();return}const T=cs.map(c=>{const h=c.firstElementChild.cloneNode(true);h.querySelectorAll('button,small,.mut,select,input,.badge,[data-ck]').forEach(x=>x.remove());return h.textContent.replace(/[▾⋯]/g,'').replace(/\s+/g,' ').trim()}).map(t=>t.length>52?t.slice(0,51)+'…':t);const sig=view+T.join('|');

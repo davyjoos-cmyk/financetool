@@ -6787,10 +6787,15 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
  const u=nvgSt('nvgU');(u[k]||(u[k]={n:0,c:0,d:''})).c++;nvgPut('nvgU',u,600)});
 function nvgCards(sec){const o=nvgSt('nvgK'),u=nvgSt('nvgU');let i=0;const H=nvgCards.h||(nvgCards.h={});/* lange schermen: vanaf de vierde kaart standaard ingeklapt */const long=!(navigator.webdriver&&!window.__nvgLong)&&!/^(verrichtingen)$/.test(view)&&sec.querySelectorAll('.card').length>=12;
  sec.querySelectorAll('.card').forEach(c=>{const h=c.firstElementChild;if(!h||!/^H[23]$/.test(h.tagName)||c.children.length<2||c.closest('.sheet,[role=dialog]'))return;i++;const k=nvgCKey(c);
-  if(!c._nvg){c._nvg=1;c.classList.add('nvgC');const x=u[k];const auto=(long&&i>3)||(i>2&&x&&x.n>=7&&!x.c);if(k in o?o[k]:auto)c.classList.add('nvgX');
+  if(!c._nvg){c._nvg=1;c.classList.add('nvgC');const x=u[k];const auto=(long&&i>3&&!nvgRecent(k))||(i>2&&x&&x.n>=7&&!x.c&&!nvgRecent(k));if(k in o?o[k]:auto)c.classList.add('nvgX');
    if(H[k]&&!c.classList.contains('nvgX')&&c.offsetHeight<H[k]){c.style.minHeight=H[k]+'px';setTimeout(()=>{c.style.minHeight=''},1500)}}
-  if(!c.classList.contains('nvgX')&&!c.style.minHeight&&c.offsetHeight)H[k]=c.offsetHeight})}
+  if(!c.classList.contains('nvgX')&&!c.style.minHeight&&c.offsetHeight)H[k]=c.offsetHeight;if(nvgIO&&!c._nvgIO){c._nvgIO=1;nvgIO.observe(c)}})}
 
+/* kaarten die je de laatste 30 dagen open bekeek, starten open */
+function nvgRecent(k){const d=nvgSt('nvgO')[k];return!!d&&xDays(d,today())<=30}
+function nvgMarkOpen(c){const o=nvgSt('nvgO'),k=nvgCKey(c),d=today();if(o[k]!==d){o[k]=d;nvgPut('nvgO',o,800)}}
+const nvgIO=typeof IntersectionObserver==='function'?new IntersectionObserver(E=>E.forEach(e=>{const c=e.target;if(e.isIntersecting&&!c.classList.contains('nvgX')){c._nvgT=setTimeout(()=>{if(c.isConnected&&!c.classList.contains('nvgX'))nvgMarkOpen(c)},1500)}else clearTimeout(c._nvgT)}),{threshold:0.4}):null;
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.card.nvgC>h3:first-child,.card.nvgC>h2:first-child');if(h){const c=h.parentElement;setTimeout(()=>{if(!c.classList.contains('nvgX'))nvgMarkOpen(c)},0)}});
 /* 9. spring-naar-menu bovenaan lange schermen */
 function nvgJump(sec){const cs=[...sec.querySelectorAll('.card')].filter(c=>{const h=c.firstElementChild;return h&&/^H[23]$/.test(h.tagName)&&!c.closest('.sheet,[role=dialog]')&&c.offsetParent!==null});let j=document.getElementById('nvgJ');
  if(cs.length<6){if(j&&j.parentElement===sec)j.remove();return}const T=cs.map(c=>{const h=c.firstElementChild.cloneNode(true);h.querySelectorAll('button,small,.mut,select,input,.badge,[data-ck]').forEach(x=>x.remove());return h.textContent.replace(/[▾⋯]/g,'').replace(/\s+/g,' ').trim()}).map(t=>t.length>52?t.slice(0,51)+'…':t);const sig=view+T.join('|');
@@ -7726,7 +7731,7 @@ function ckCol(spent,bud,pace){if(!bud)return'var(--sky)';const r=spent/bud;retu
 const ckDelta=(a,b,inv)=>{const d=a-b;if(Math.abs(d)<1)return'<small class="mut">gelijk aan vorige maand</small>';const good=inv?d<0:d>0;return`<small style="color:${good?'var(--green,#3ecf8e)':'var(--pink)'}">${d>0?'+':'−'}${f(Math.abs(d))} t.o.v. vorige maand</small>`};
 
 function ckSignals(F,M){const out=[];const dup=kcDup().length;
- if(F.low.caut.b<0)out.push(['neg',`In het voorzichtige scenario kom je rond ${dLbl(F.low.caut.d)} in het rood.`,'#cashflow']);
+ if(F.low.caut.b<0)out.push(['neg',`In het voorzichtige scenario kom je rond ${dLbl(F.low.caut.d)} in het rood.`,'cashflow|Prognose']);
  if(M.bud&&M.cur.exp>M.bud)out.push(['neg',`Je zit ${f(M.cur.exp-M.bud)} boven je maandbudget.`,'#budget']);
  else if(M.bud&&M.cur.exp>M.bud*(M.pace+0.1))out.push(['warn',`Je geeft sneller uit dan gepland: ${Math.round(M.cur.exp/M.bud*100)}% van je budget na ${Math.round(M.pace*100)}% van de maand.`,'#budget']);
  if(dup)out.push(['warn',`${dup} mogelijk dubbel geteld in je nettovermogen.`,'kc']);
@@ -7743,19 +7748,19 @@ function ckCard(){if(!S.acc.length&&!S.tx.length)return'';const F=fcRun(30),M=ck
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
   ${tile('Nettovermogen',f(net),dup?`<span style="color:var(--warn,#f0b429)">⚠️ ${dup} mogelijk dubbel</span>`:dNet==null?'<span class="mut">hoe berekend?</span>':`<span style="color:${dNet>=0?'var(--green,#3ecf8e)':'var(--pink)'}">${dNet>=0?'+':'−'}${f(Math.abs(dNet))}</span> <span class="mut">sinds ${mLbl(last.m,{month:'short'})}</span>`,'data-kcopen="1" role="button" tabindex="0"')}
   ${tile('Direct beschikbaar',f(now),'<span class="mut">zicht en contant</span>','data-kcliq="1" role="button" tabindex="0"')}
-  ${tile('Veilig te besteden',safe?f(Math.max(0,safe.safe)):'–',safe?`<span class="mut">${f(Math.max(0,safe.perDay))} per dag tot ${dLbl(safe.end)}</span>`:'<span class="mut">stel je loondag in</span>','data-ckgo="#cashflow" role="button" tabindex="0"')}
+  ${tile('Veilig te besteden',safe?f(Math.max(0,safe.safe)):'–',safe?`<span class="mut">${f(Math.max(0,safe.perDay))} per dag tot ${dLbl(safe.end)}</span>`:'<span class="mut">stel je loondag in</span>','data-go="overzicht|Veilig te besteden" role="button" tabindex="0"')}
   ${tile('Noodbuffer',nf?String(Math.floor(nf*10)/10).replace('.',',')+' mnd':'–',`<span class="mut">${f(buf)} zicht en spaar</span>`,'data-kcliq="1" role="button" tabindex="0"')}
  </div>
  <h4 style="margin:14px 0 4px;display:flex;justify-content:space-between"><span>Deze maand</span><a href="#budget" style="font-size:13px;font-weight:400">Budget</a></h4>
- <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px"><div><span class="mut" style="font-size:13px">Inkomsten</span><br><b class="num">${f(M.cur.inc)}</b><br>${ckDelta(M.cur.inc,M.prev.inc)}</div><div><span class="mut" style="font-size:13px">Uitgaven</span><br><b class="num">${f(sp)}</b><br>${ckDelta(sp,M.prev.exp,1)}</div></div>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px"><div data-dl="month|inc|${M.m}" role="button" tabindex="0" style="cursor:pointer"><span class="mut" style="font-size:13px">Inkomsten ›</span><br><b class="num">${f(M.cur.inc)}</b><br>${ckDelta(M.cur.inc,M.prev.inc)}</div><div data-dl="month|exp|${M.m}" role="button" tabindex="0" style="cursor:pointer"><span class="mut" style="font-size:13px">Uitgaven ›</span><br><b class="num">${f(sp)}</b><br>${ckDelta(sp,M.prev.exp,1)}</div></div>
  ${bud?`<div style="margin:8px 0 2px;font-size:13px;display:flex;justify-content:space-between"><span>${f(sp)} van ${f(bud)} budget</span><span class="mut">${Math.round(M.pace*100)}% van de maand voorbij</span></div><div style="position:relative;height:10px;border-radius:5px;background:var(--bg3,rgba(255,255,255,.08))"><div style="height:10px;border-radius:5px;width:${w}%;background:${col}"></div><div style="position:absolute;top:-3px;left:${M.pace*100}%;width:2px;height:16px;background:var(--mut)" title="waar je nu zou moeten zitten"></div></div>`:''}
- ${M.ch.length?`<p style="margin:8px 0 0;font-size:13px"><span class="mut">Grootste verschillen:</span> ${M.ch.map(x=>`${esc(catName(x.k))} <span style="color:${x.d>0?'var(--pink)':'var(--green,#3ecf8e)'}">${x.d>0?'+':'−'}${f(Math.abs(x.d))}</span>`).join(' · ')}</p>`:''}
- <h4 style="margin:14px 0 4px;display:flex;justify-content:space-between"><span>Komende 14 dagen</span><a href="#cashflow" style="font-size:13px;font-weight:400">Vooruitblik</a></h4>
- ${up.length?up.map(e=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(dLbl(e.d))} · ${esc(e.n)}${e.lab==='aanname'?' <small class="mut">verwacht</small>':''}</span><b class="num" style="font-weight:500;${e.a>0?'color:var(--green,#3ecf8e)':''}">${f2(e.a)}</b></div>`).join(''):'<p class="mut" style="margin:0;font-size:14px">Niets gepland.</p>'}
+ ${M.ch.length?`<p style="margin:8px 0 0;font-size:13px"><span class="mut">Grootste verschillen:</span> ${M.ch.map(x=>`<span data-dl="catmtd|${esc(x.k)}|${M.m}|${today()}" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline dotted">${esc(catName(x.k))}</span> <span style="color:${x.d>0?'var(--pink)':'var(--green,#3ecf8e)'}">${x.d>0?'+':'−'}${f(Math.abs(x.d))}</span>`).join(' · ')}</p>`:''}
+ <h4 style="margin:14px 0 4px;display:flex;justify-content:space-between"><span>Komende 14 dagen</span><a href="#cashflow" data-go="cashflow|Prognose" style="font-size:13px;font-weight:400">Vooruitblik</a></h4>
+ ${up.length?up.map(e=>`<div ${e.k==='inkomen'?`data-dl="stream|${esc(e.n)}"`:e.k==='vast'?`data-go="abonnementen|${esc(e.n)}"`:''} role="button" tabindex="0" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(dLbl(e.d))} · ${esc(e.n)}${e.lab==='aanname'?' <small class="mut">verwacht</small>':''}</span><b class="num" style="font-weight:500;${e.a>0?'color:var(--green,#3ecf8e)':''}">${f2(e.a)}</b></div>`).join(''):'<p class="mut" style="margin:0;font-size:14px">Niets gepland.</p>'}
  <p style="margin:6px 0 0;font-size:13px">Over 30 dagen naar verwachting <b>${f(F.P[30][2])}</b> op je zichtrekeningen${F.low.norm.b<F.bal?` · laagste punt ${f(F.low.norm.b)} rond ${esc(dLbl(F.low.norm.d))}`:''}.</p>
  ${sig.length?`<h4 style="margin:14px 0 4px">Aandacht</h4>`+sig.map(([c,t,go])=>`<div data-ckgo="${go}" role="button" tabindex="0" style="cursor:pointer;padding:6px 8px;margin:4px 0;border-radius:8px;border-left:3px solid ${c==='neg'?'var(--pink)':c==='warn'?'var(--warn,#f0b429)':'var(--sky)'};background:var(--bg2);font-size:14px">${esc(t)}</div>`).join(''):'<p class="mut" style="margin:12px 0 0;font-size:13px">✅ Niets dat nu aandacht vraagt.</p>'}
  </div>`}
-document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-ckgo]');if(!g)return;const v=g.dataset.ckgo;if(v==='kc')kcSheet();else if(v==='bel'){try{x6Inbox()}catch(err){}}else location.hash=v.slice(1)});
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-ckgo]');if(!g)return;const v=g.dataset.ckgo;if(v==='kc')kcSheet();else if(v==='bel'){try{x6Inbox()}catch(err){}}else if(v.includes('|')){const [a,b]=v.split('|');nvgGoTo(a,b)}else nvgGoTo(v.replace('#',''),null)});
 x3W('overzicht',()=>{const sec=$('v-overzicht');if(!sec)return;let el=$('ckW');if(!el){el=document.createElement('div');el.id='ckW';const k=$('oKpi');k.parentNode.insertBefore(el,k)}try{el.innerHTML=ckCard();$('oKpi').style.display=el.innerHTML?'none':''}catch(err){console.warn('cockpit',err);el.innerHTML='';$('oKpi').style.display=''}});
 window.__mf&&Object.assign(window.__mf,{ckMonth,ckStats,ckCard,ckSignals,curPerT:()=>curPer(),monthStatsT:m=>monthStats(m),fT:v=>f(v)});
 /* ---------- Signalen met uitleg ----------
@@ -7860,7 +7865,7 @@ const AQ=[
  {re:/(hoeveel|wat).*(kost|kosten|uitgegeven|uitgaf|betaald|gekost|gaf .*uit|geef .*uit)/,run(q){const T=aqTopic(q);if(!T)return null;const P=aqPeriod(q)||{s:xAddMo(today(),-12),e:today(),lbl:'de laatste 12 maanden'};const L=aqOut(P.s,P.e).filter(t=>aqIn(t,T)).sort((a,b)=>a.a-b.a);
   if(!L.length)return{h:`Geen uitgaven gevonden voor "${esc(T.w)}" in ${P.lbl}.`,b:'',how:`Gezocht in categorieën en omschrijvingen met: ${T.syn.slice(0,8).join(', ')}.`};const tot=-sum(L,t=>+t.a);const mo=Math.max(1,xDays(P.s,P.e)/30.44);
   const first=S.tx.reduce((m,t)=>t.d<m?t.d:m,'9999');const from=first>P.s?first:P.s;const mo2=Math.max(1,xDays(from,P.e)/30.44);
-  return{h:`${T.w[0].toUpperCase()+T.w.slice(1)}: ${f(tot)} in ${P.lbl}${mo2>=2?` (gemiddeld ${f(tot/mo2)} per maand)`:''}.`,b:`<small class="mut">Grootste posten (${L.length} in totaal):</small>${aqRows(L)}`,how:(T.ids.size?`Alle uitgaven in de categorieën ${[...T.ids].slice(0,5).map(catName).join(', ')}.`:`Gezocht in omschrijvingen met: ${T.syn.slice(0,8).join(', ')}.`)+(first>P.s?` Je gegevens beginnen pas op ${dLbl(first)}.`:'')}}}
+  return{h:`${T.w[0].toUpperCase()+T.w.slice(1)}: ${f(tot)} in ${P.lbl}${mo2>=2?` (gemiddeld ${f(tot/mo2)} per maand)`:''}.`,b:`<small class="mut">Grootste posten (${L.length} in totaal):</small>${aqRows(L)}<button class="lnk" data-dl="ids|${esc(T.w)}|${L.map(t=>t.id).join(',')}" style="margin-top:4px">Alle ${L.length} tonen en verbeteren ›</button>`,how:(T.ids.size?`Alle uitgaven in de categorieën ${[...T.ids].slice(0,5).map(catName).join(', ')}.`:`Gezocht in omschrijvingen met: ${T.syn.slice(0,8).join(', ')}.`)+(first>P.s?` Je gegevens beginnen pas op ${dLbl(first)}.`:'')}}}
 ,
  /* nettovermogen */
  {re:/vermogen|hoeveel (bezit ik|ben ik waard)/,run(){const B=kcBreak();return{h:`Je nettovermogen is ${f(B.net)}.`,b:`<div style="font-size:14px">${f(B.assets)} bezittingen − ${f(B.debt)} schulden. <button class="lnk" data-kcopen="1">Uitsplitsing</button></div>`,how:'Kinderrekeningen en rekeningen die je apart houdt tellen niet mee.'}}}
@@ -7891,6 +7896,97 @@ x32QCard=function(){return''};
 x32Data=function(months){return aqContext(months)};
 x3W('inzichten',()=>{const el=x2Box('inzichten','aqC');if(el&&!el.querySelector('#aqI'))el.innerHTML=aqCard()});
 window.__mf&&Object.assign(window.__mf,{aqLocal,aqContext,aqPrivate,aqPeriod,aqTopic});
+/* ---------- Navigatie 2: terug naar waar je was, en sprongen die op de juiste kaart uitkomen ----------
+   1. geschiedenis: elke schermwissel onthoudt scherm en scrollpositie; terug (veeg of knop) brengt je daar exact terug
+   2. een zwevende knop "← <vorig scherm>" na een sprong vanuit een kaart
+   3. klik je in een kaart op iets dat naar een ander scherm gaat, dan zoekt de app de kaart die erbij hoort, klapt ze open en scrollt ernaartoe
+   4. nvgGoTo(view, doel): één functie voor alle sprongen (kaarttitel, selector of 'tx:<id>') */
+
+const NV_NAMES={overzicht:'Overzicht',verrichtingen:'Verrichtingen',budget:'Budget',abonnementen:'Abonnementen',doelen:'Doelen',schulden:'Schulden',vermogen:'Vermogen',cashflow:'Vooruitblik',beleggingen:'Beleggingen',analyse:'Analyse',bonnetjes:'Bonnetjes',loon:'Werk en loon',belasting:'Belastingen',gedeeld:'Gedeeld',archief:'Documenten',planner:'Planner',opschonen:'Opschonen',inzichten:'Inzichten',instellingen:'Instellingen'};
+const nvName=v=>NV_NAMES[v]||(document.querySelector(`a[href="#${v}"]`)?.textContent.trim())||v;
+const NV={stack:[],cur:null,popping:0,lastClick:null,jumpAt:0};
+NV.cur=(location.hash||'#overzicht').slice(1)||'overzicht';
+/* klik onthouden: waar kwam de sprong vandaan */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('a,button,[role=button],[data-ckgo],[data-x10main]');if(!el)return;const inNav=!!el.closest('#mainNav,#tabs,header,#nvgJ,nav');NV.lastClick={v:view,y:scrollY,t:Date.now(),txt:(el.textContent||'').trim().slice(0,120),card:el.closest('.card')?.querySelector(':scope>h3,:scope>h2')?.textContent||'',nav:inNav}},true);
+addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(!h||h.includes('/'))return;const prev=NV.cur;if(h===prev)return;
+ if(!NV.popping&&prev){const lc=NV.lastClick;const y=lc&&lc.v===prev&&Date.now()-lc.t<1500?lc.y:(nvgPos[prev]||0);NV.stack.push({v:prev,y});if(NV.stack.length>30)NV.stack.shift()}NV.popping=0;NV.cur=h;
+ const c=NV.lastClick;const fromContent=c&&Date.now()-c.t<800&&!c.nav;if(fromContent)NV.jumpAt=Date.now();nvBtn();
+ const isScreen=c&&normN(c.txt.replace(/[→›»]/g,''))===normN(nvName(h));if(fromContent&&!NV.target&&!isScreen){const tgt=nvGuess(h,c.txt,c.card);if(tgt)setTimeout(()=>nvShow(h,tgt),520)}NV.target=null});
+/* terug */
+function nvBack(){const e=NV.stack.pop();if(!e)return false;NV.popping=1;nvgPos[e.v]=e.y;NV.jumpAt=0;if(e.v===NV.cur){nvgGo(e.y);nvBtn();return true}location.hash=e.v;setTimeout(nvBtn,60);return true}
+{const inner=window.__back;window.__back=function(){const r=nvgBack();if(r)return r;const box=$('impBox'),go=$('impGo');if(box&&!box.hidden&&go&&go.offsetParent)return inner();if(nvBack())return'ok';return inner()}}
+/* zwevende terugknop: tot een minuut na een sprong vanuit een kaart */
+function nvBtn(){let b=$('nvBackB');const e=NV.stack[NV.stack.length-1];const show=e&&e.v!==NV.cur&&Date.now()-NV.jumpAt<60000;
+ if(!show){if(b)b.hidden=true;return}if(!b){b=document.createElement('button');b.id='nvBackB';b.type='button';b.style.cssText='position:fixed;left:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:60;border:1px solid var(--line);background:var(--card,#12233a);color:inherit;border-radius:22px;padding:8px 14px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.35);max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';b.onclick=()=>nvBack();document.body.appendChild(b)}
+ b.textContent='← '+nvName(e.v);b.setAttribute('aria-label','Terug naar '+nvName(e.v));b.hidden=false;clearTimeout(nvBtn._t);nvBtn._t=setTimeout(nvBtn,61000-(Date.now()-NV.jumpAt))}
+/* doelkaart raden uit de tekst waarop je tikte (en de kaart waar je vandaan kwam) */
+const NV_STOP=new Set(['alle','naar','bekijk','bekijken','hoe','dit','berekend','meer','toon','tonen','open','openen','deze','jouw','mijn','van','voor','met','per','dag','dagen','maand','nog','wat','waar','niet','zijn','heeft','hebt','over','tot','sinds']);
+const nvTok=s=>normN(String(s||'').replace(/[\d€.,%→←›»]+/g,' ')).split(' ').filter(w=>w.length>=4&&!NV_STOP.has(w));
+function nvCards(v){const sec=$('v-'+v);return sec?[...sec.querySelectorAll('.card')].filter(c=>{const h=c.querySelector(':scope>h3,:scope>h2');return h&&!c.closest('.sheet,[role=dialog]')}):[]}
+function nvGuess(v,txt,card){const C=nvCards(v);if(!C.length)return null;const score=toks=>{let best=null,bs=0;C.forEach(c=>{const t=normN(c.querySelector(':scope>h3,:scope>h2').textContent);const s=toks.filter(w=>t.includes(w)).reduce((a,w)=>a+w.length,0);if(s>bs){bs=s;best=c}});return bs>=4?best:null};
+ return score(nvTok(txt))||score(nvTok(card))}
+/* kaart tonen: openklappen, uitklapblokken open, onder de vaste balk scrollen, kort oplichten */
+function nvShow(v,c){if(!c||!c.isConnected||view!==v)return false;if(c.classList.contains('nvgX')){c.classList.remove('nvgX');const o=nvgSt('nvgK');o[nvgCKey(c)]=0;nvgPut('nvgK',o,600)}try{nvgMarkOpen(c)}catch(e){}
+ let p=c.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}const h=(document.querySelector('header.wrap')||{}).offsetHeight||0;nvgLock=Date.now()+900;scrollTo(0,Math.max(0,c.getBoundingClientRect().top+scrollY-h-10));c.classList.remove('nvgHl');void c.offsetWidth;c.classList.add('nvgHl');return true}
+/* één functie voor alle sprongen */
+function nvgGoTo(v,tgt){if(tgt&&String(tgt).startsWith('tx:')){const id=String(tgt).slice(3);if(typeof dtOpen==='function'&&dtOpen(id))return true}
+ NV.target=tgt||'-';NV.jumpAt=Date.now();const find=()=>{if(!tgt)return null;if(tgt instanceof Element)return tgt;const s=String(tgt);if(/^[#.\[]/.test(s)){const e=document.querySelector(`#v-${v} ${s}`)||document.querySelector(s);return e&&(e.closest('.card')||e)}return mkFind(v,s)||nvGuess(v,s,'')};
+ const go=()=>{const c=find();if(c){nvShow(v,c);const inner=typeof tgt==='string'&&/^[#.\[]/.test(tgt)?document.querySelector(`#v-${v} ${tgt}`):null;if(inner){let p=inner.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}}}else{nvgLock=Date.now()+600;scrollTo(0,0)}nvBtn()};
+ if(view===v){if(!NV.popping&&NV.cur)NV.stack.push({v,y:scrollY});go();return true}const lc=NV.lastClick;if(lc&&lc.v===view)NV.lastClick={...lc,t:Date.now()};nvgPos[v]=0;location.hash=v;setTimeout(go,520);return true}
+/* bestaande sprongen via de bel gebruiken voortaan dezelfde weg */
+{const _x=x10Go;x10Go=function(vw,kw){NV.target=kw||'-';NV.jumpAt=Date.now();return _x.apply(this,arguments)}}
+/* knoppen in de cockpit en elders die een doel meegeven */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-go]');if(!a)return;e.preventDefault();const [v,...t]=a.dataset.go.split('|');nvgGoTo(v,t.join('|')||null)});
+window.__mf&&Object.assign(window.__mf,{nvgGoTo,nvBack,nvGuess,NV,nvStack:()=>NV.stack.slice()});
+/* ---------- Detailblad: elk totaal opent de verrichtingen of bonnetjes erachter ----------
+   Eén venster voor alle plaatsen: bovenaan som en uitleg (zelfde regels als het getal waarop je tikte),
+   per regel tik voor het bewerkvenster, categorie wijzigen ter plekke, en een selectie in één keer aanpassen (ongedaan te maken). */
+
+const DL={q:{},last:null,from:0};
+/* zoekopdrachten: naam → functie die { titel, lijst, uitleg } teruggeeft */
+DL.q.cat=(id,m)=>{const [s,e]=per(m||curPer());const ids=new Set([id,...S.cats.filter(c=>c.p===id).map(c=>c.id)]);const L=mtx(m||curPer()).filter(t=>parts(t).some(x=>ids.has(x.c)));return{part:t=>sum(parts(t).filter(x=>ids.has(x.c)),x=>x.a),t:catName(id)+' · '+mLbl(m||curPer()),L,how:'Alle verrichtingen in deze categorie en haar subcategorieën, in deze periode. Een opgesplitste verrichting telt alleen met haar deel.'}};
+DL.q.catmtd=(id,m,upto)=>{const ids=new Set([id,...S.cats.filter(c=>c.p===id).map(c=>c.id)]);const L=mtx(m).filter(t=>t.d<=upto&&parts(t).some(x=>ids.has(x.c)));return{part:t=>sum(parts(t).filter(x=>ids.has(x.c)),x=>x.a),t:catName(id)+' · '+mLbl(m)+' tot '+dLbl(upto),L,how:'Tot op dezelfde dag van de maand, zoals in de vergelijking.'}};
+DL.q.month=(kind,m,upto)=>{const ok=x=>kind==='inc'?(x.c==='inc'||x.c==='div'):(x.c!=='inc'&&x.c!=='div'&&x.c!=='tr'&&x.c!=='set'&&catG(x.c)!=='spaar');const L=mtx(m).filter(t=>(!upto||t.d<=upto)&&parts(t).some(ok));return{part:t=>sum(parts(t).filter(ok),x=>x.a),t:(kind==='inc'?'Inkomsten':'Uitgaven')+' · '+mLbl(m),L,how:kind==='inc'?'Alle inkomsten in deze periode.':'Alle uitgaven in deze periode, zonder overboekingen tussen je rekeningen en zonder sparen.'}};
+DL.q.bon=()=>{const [a,b]=bonRange();const I=bonItems(a,b).filter(i=>(!bonState.s||i.shop===bonState.s)&&(!bonState.g||(bonState.g==='-'?!i.g:i.g===bonState.g)));const ids=new Set(I.map(i=>i.id));return{t:'Bonnetjes · '+dLbl(a<'1901'?'':a)+' – '+dLbl(b),L:S.tx.filter(t=>ids.has(t.id)),kind:'bon',how:'De bonnetjes die meetellen met de filters bovenaan (periode, winkel, productgroep).'}};
+DL.q.shopgrp=(shop,g)=>{const I=bonItems(xAddMo(today(),-12),today()).filter(i=>i.a>0&&(x2Chain(i.shop)||i.shop)===shop&&(i.g||'')===(g||''));const ids=new Set(I.map(i=>i.id));return{t:`${shop} · ${pgLbl(g)}`,L:S.tx.filter(t=>ids.has(t.id)),kind:'bon',items:I,how:'Bonnetjes van de laatste 12 maanden met artikelen in deze groep. De groep van een artikel wijzig je bij Alle artikelen.'}};
+DL.q.inckind=(k,y)=>{const L=S.tx.filter(t=>t.c==='inc'&&+t.a>0&&t.d.startsWith(y)&&(t.is||'Niet ingedeeld')===k);return{t:`${k} · ${y}`,L,how:'De soort inkomen wijzig je in het bewerkvenster, onder de categorie Inkomen.'}};
+DL.q.stream=(n)=>{const k3=normN(n).split(' ').slice(0,3).join(' ');const L=S.tx.filter(t=>t.c==='inc'&&+t.a>0&&normN(titleOf(t)).split(' ').slice(0,3).join(' ')===k3);return{t:n,L,how:'Eerdere betalingen van deze afzender; de prognose verwacht er een volgende.'}};
+DL.q.ids=(title,csv)=>{const set=new Set(String(csv||'').split(','));return{t:title||'Verrichtingen',L:S.tx.filter(t=>set.has(t.id))}};
+
+function dlOpen(spec){const [q,...a]=String(spec).split('|');const fn=DL.q[q];if(!fn)return;DL.last=spec;const R=fn(...a);dlShow(R)}
+function dlShow(R){const L=[...R.L].sort((a,b)=>a.d<b.d?1:-1);const val=t=>R.part?R.part(t):+t.a;const tot=sum(L,val);const opts=catOpts(true);const acc=id=>S.acc.find(a=>a.id===id)?.n||'';
+ const row=t=>`<div class="dlR" data-dlid="${esc(t.id)}" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)">
+  <input type="checkbox" data-dlsel="${esc(t.id)}" aria-label="Selecteren" style="width:18px;height:18px;min-height:18px">
+  <span data-dldt="${esc(t.id)}" style="cursor:pointer;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(titleOf(t))}</b><small class="mut">${esc(dLbl(t.d))}${acc(t.ac)?' · '+esc(acc(t.ac)):''}${R.kind==='bon'&&t.it?` · ${t.it.length} artikel${t.it.length===1?'':'en'}`:''}</small></span>
+  <span class="num" style="text-align:right">${esc(f2(val(t)))}${R.part&&Math.abs(val(t)-(+t.a))>0.005?`<br><small class="mut">deel van ${esc(f2(+t.a))}</small>`:''}</span>
+  <span></span><select data-dlcat="${esc(t.id)}" style="grid-column:2/4;min-height:32px;font-size:13px">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===t.c?' selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
+ x32Sheet(R.t,`<p style="margin:0 0 2px;font-size:15px"><b>${L.length} ${R.kind==='bon'?(L.length===1?'bonnetje':'bonnetjes'):(L.length===1?'verrichting':'verrichtingen')}</b> · samen ${esc(f2(tot))}</p>${R.how?`<p class="mut" style="margin:0 0 6px;font-size:12px">${esc(R.how)}</p>`:''}
+  <div id="dlBulk" hidden style="position:sticky;top:0;z-index:2;background:var(--card,#12233a);padding:6px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)"><b id="dlN" style="font-size:13px"></b><select id="dlBC" style="min-height:32px;font-size:13px;max-width:190px"><option value="">Categorie voor selectie…</option>${opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select><button class="btn ghost" id="dlTr" style="min-height:32px;padding:2px 10px">Is een overboeking</button></div>
+  ${L.slice(0,300).map(row).join('')||'<p class="mut">Geen verrichtingen.</p>'}${L.length>300?`<p class="mut" style="font-size:12px">De eerste 300 van ${L.length}.</p>`:''}<p class="mut" style="font-size:12px;margin:8px 0 0">Tik op een naam om alles te bewerken, te wissen of naar een andere rekening te verplaatsen.</p>`)}
+/* aanpassen met ongedaan maken */
+function dlSet(ids,fn,msg){const T=S.tx.filter(t=>ids.includes(t.id));if(!T.length)return;const before=T.map(t=>({t,c:t.c,sp:t.sp?JSON.parse(JSON.stringify(t.sp)):undefined}));T.forEach(fn);T.forEach(t=>mark('tx-'+t.d.slice(0,7)));mark('tx');renderAll();if(DL.last)dlOpen(DL.last);
+ toast(msg,()=>{before.forEach(b=>{b.t.c=b.c;if(b.sp===undefined)delete b.t.sp;else b.t.sp=b.sp;mark('tx-'+b.t.d.slice(0,7))});mark('tx');renderAll();if(DL.last)dlOpen(DL.last)})}
+const dlSelIds=()=>[...document.querySelectorAll('#x32B [data-dlsel]:checked')].map(c=>c.dataset.dlsel);
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-dlcat]');if(c){const id=c.dataset.dlcat,v=c.value;dlSet([id],t=>{t.c=v;delete t.sp},`Categorie: ${catName(v)}`);return}
+ if(e.target.matches&&e.target.matches('[data-dlsel]')){const n=dlSelIds().length;const b=$('dlBulk');if(b){b.hidden=!n;$('dlN').textContent=n+' geselecteerd'}return}
+ if(e.target.id==='dlBC'&&e.target.value){const ids=dlSelIds(),v=e.target.value;dlSet(ids,t=>{t.c=v;delete t.sp},`${ids.length} verrichting${ids.length===1?'':'en'} naar ${catName(v)}`)}});
+document.addEventListener('click',e=>{if(e.target.id==='dlTr'){const ids=dlSelIds();dlSet(ids,t=>{t.c='tr';delete t.sp},`${ids.length} als overboeking`);return}
+ const d=e.target.closest&&e.target.closest('[data-dldt]');if(d){DL.from=1;dtOpen(d.dataset.dldt);return}
+ const o=e.target.closest&&e.target.closest('[data-dl]');if(o&&!e.target.closest('select,input,button:not([data-dl]),a:not([data-dl])')){e.preventDefault();dlOpen(o.dataset.dl)}});
+/* vanuit het detailvenster terug naar de lijst */
+{const _d=dtOpen;dtOpen=function(id){const r=_d.apply(this,arguments);try{if(DL.from&&DL.last){const B=$('x32B');if(B&&!B.querySelector('#dlBack'))B.insertAdjacentHTML('afterbegin','<button class="lnk" id="dlBack" style="margin:0 0 6px">← Terug naar de lijst</button>')}}catch(e){}DL.from=0;return r}}
+document.addEventListener('click',e=>{if(e.target.id==='dlBack'&&DL.last)dlOpen(DL.last)});
+{const _c=closeSheet;closeSheet=function(){const back=DL.last&&DL.ret;const r=_c.apply(this,arguments);if(back){DL.ret=0;setTimeout(()=>dlOpen(DL.last),120)}return r}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#x32B')&&$('dlBack')&&/bewerk/i.test(e.target.textContent||''))DL.ret=1},true);
+
+/* koppelen aan bestaande getallen */
+const dlMark=(el,spec,lbl)=>{if(!el||el.dataset.dl)return;el.dataset.dl=spec;el.setAttribute('role','button');el.setAttribute('tabindex','0');el.style.cursor='pointer';el.title=lbl||'Toon de verrichtingen'};
+x3W('overzicht',()=>{const m=curPer();document.querySelectorAll('#oCats .hb').forEach(r=>{const n=r.querySelector('span')?.textContent.trim();const c=S.cats.find(c=>c.n===n&&!c.p);if(c){dlMark(r,'cat|'+c.id+'|'+m);const s=r.querySelector('.num');if(s&&!s.querySelector('.dlA'))s.insertAdjacentHTML('beforeend',' <span class="dlA mut" aria-hidden="true">›</span>')}})});
+x3W('budget',()=>{S.cats.forEach(c=>{const el=$('cs-'+c.id);if(el)dlMark(el,'cat|'+c.id+'|'+curPer())})});
+x3W('bonnetjes',()=>{const K=document.querySelectorAll('#bK>div');[0,1].forEach(i=>dlMark(K[i],'bon','Toon de bonnetjes'));
+ const W=$('x44W');if(W)W.querySelectorAll('details').forEach(d=>{const shop=d.querySelector('summary b')?.textContent;if(!shop)return;d.querySelectorAll(':scope>.hb').forEach(r=>{const l=r.querySelector('span')?.childNodes[0]?.textContent?.trim();const g=(typeof PG!=='undefined'?PG.find(p=>p[1]===l):null);dlMark(r,'shopgrp|'+shop+'|'+(g?g[0]:''),'Toon de bonnetjes')})})});
+x3W('inzichten',()=>{const card=[...document.querySelectorAll('#v-inzichten .card')].find(c=>/Inkomen per soort/.test(c.querySelector('h3')?.textContent||''));if(!card)return;const y=S.cfg.x19Y||x2Y();card.querySelectorAll('.hb').forEach(r=>{const k=r.querySelector('span')?.childNodes[0]?.textContent?.trim();if(k&&k!=='Samen')dlMark(r,'inckind|'+k+'|'+y)})});
+window.__mf&&Object.assign(window.__mf,{dlOpen,dlShow,DL});
 /* ---------- opslag: je gegevens ook in de grote opslag van het toestel (IndexedDB), zodat ze niet verloren gaan als de kleine browseropslag vol raakt ---------- */
 const opsDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('mf-state',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  return{put:v=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'state');t.objectStore('kv').put(Date.now(),'at');t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})).catch(()=>false),
