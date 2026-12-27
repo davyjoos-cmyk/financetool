@@ -16,4 +16,4 @@ x6StorCard=function(){const st=x6StorInfo;if(!st)return'';return x2Card('📦 Op
 {const L=S.cfg&&S.cfg.inbox;if(Array.isArray(L)){const n=L.length;S.cfg.inbox=L.filter(x=>!(String(x.k||'').startsWith('stor')&&!String(x.k).startsWith('stor2')));if(S.cfg.inbox.length!==n)setTimeout(()=>{try{mark('cfg');x6Badge()}catch(e){}},500)}}
 window.__mf&&Object.assign(window.__mf,{opsDB});
 /* lukte de allereerste weergave niet (bv. opgestart op een scherm dat nog niet klaar was), dan nu opnieuw */
-if(window.__mfShowFail){window.__mfShowFail=0;setTimeout(()=>{try{show()}catch(e){console.warn(e)}},0)}
+if(window.__mfShowFail){window.__mfShowFail=0;setTimeout(()=>{try{resetForm()}catch(e){console.warn(e)}try{show()}catch(e){console.warn(e)}},0)}

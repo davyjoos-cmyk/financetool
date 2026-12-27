@@ -2776,7 +2776,7 @@ $('bClear').onclick=e=>twice(e.currentTarget,'Alles wissen',()=>{const prev=S;S=
 /* ---------- start ---------- */
 ($('monLbl').textContent=perLbl(cur),syncToday());
 $('shSlot').append($('rcMsg'),$('rcBox'),$('txForm'));$('rcMsg').style.display='block';$('rcMsg').style.margin='0 0 8px';$('shT').tabIndex=-1;
-fixTpl();linkTr();migCats();resetForm();applyPn();try{show()}catch(e){window.__mfShowFail=1;console.warn("eerste weergave later",e)}
+fixTpl();linkTr();migCats();applyPn();/* eerste weergave pas als alle onderdelen geladen zijn (zie 99-s3) */window.__mfShowFail=1;
 
 
 /* ---------- facturen ---------- */
@@ -7397,7 +7397,7 @@ x6StorCard=function(){const st=x6StorInfo;if(!st)return'';return x2Card('📦 Op
 {const L=S.cfg&&S.cfg.inbox;if(Array.isArray(L)){const n=L.length;S.cfg.inbox=L.filter(x=>!(String(x.k||'').startsWith('stor')&&!String(x.k).startsWith('stor2')));if(S.cfg.inbox.length!==n)setTimeout(()=>{try{mark('cfg');x6Badge()}catch(e){}},500)}}
 window.__mf&&Object.assign(window.__mf,{opsDB});
 /* lukte de allereerste weergave niet (bv. opgestart op een scherm dat nog niet klaar was), dan nu opnieuw */
-if(window.__mfShowFail){window.__mfShowFail=0;setTimeout(()=>{try{show()}catch(e){console.warn(e)}},0)}
+if(window.__mfShowFail){window.__mfShowFail=0;setTimeout(()=>{try{resetForm()}catch(e){console.warn(e)}try{show()}catch(e){console.warn(e)}},0)}
 /* ---------- tickettotaal: kortingen correct verrekend, tegoed of waardebon als betaling (niet als verschil) ---------- */
 const TT_PAY=/tegoed|waardebon|cadeaubon|cadeaukaart|giftcard|gift card|superplus|spaarcheque|kortingscheque|bon ?xtra|xtra[- ]?bon|edenred|sodexo|pluxee|monizze|maaltijdcheque|ecocheque/i;
 function ttFix(j){if(!j||!Array.isArray(j.artikelen))return j;const A=j.artikelen,N=a=>+num(String(a.bedrag??''))||0;
@@ -7568,7 +7568,8 @@ addEventListener('offline',()=>setSync('Offline — wijzigingen blijven op dit t
 Object.assign(window.__mf,{x6Find,x6Search,x6Clean,x6Mask,x6Decor,x6Snaps,x6Restore,x6TxAct,x6Theme,x6Unk,x5Kind,x5Import,x5Vva,x5Att,x5Pen,x5Ww,x5Nrg,x5Pol,x5Huur,x5Est,x5Corr,x5Reduc,x5BvCard,x5FodCard,x5AttCard,x5VvaCard,x5EmpCard,x5WwCard,x5BikeM,x5DocsCard,x5NrgCard,x5Offset,x4Ajb,x4PlanCover,x4Ww,x3Fis,x3Parse281,x3Save281,x3Is281,x4IsApl,x4ParseApl,x4SaveApl,x4AplCard,x4Errors,x4Forecast,x4NextSal,x4ParseMut,x4IsMut,x4SaveMut,x4Play,x4Unk:0,x4Twice:0,x4LinkRc,x4KetFill,x4RealName,x4Gaps,x4Brief,x4Ask,x4Odd,x4Spread,x4Pnl,x4Dca,x4Top,x4Vast,x4IncEvo,x4Goals,x4Shop,x4Wrapped,x4Fire,x4Owed,x4TaxDocs,x4Complete,x4NewAcc,x4Expected,x4Queue,x4Merge,x4NoBon,x4Pair,x4InvOpen,x4Outlier,x4ImpHist,x4Cash,x4Know,x4Monthly,x4DivCal,x4Custody,x4Cpu,x4Bike,x4Pond,x4Pets,x4Faster,x4EomCard,x4FcCard,x4LowCheck,x4Quarter,x4KidSave,x4OwnTr,x4CatchUp,x3Unknown,x3SameInst,x3MergeAcc,routeShare,parseCSV,x3MailIngest,x3ToDelta,x3Parse281,x3Save281,x3Is281,x3IsKpos,x3ParseKpos,x3SaveKpos,x3Robo,x3Uitk,x3Douane,x3Twice,x3Schaal,x3TaxEst,x3Score,x3Huis,x3Mandje,x3PriceUp,x3Infl,x3Korting,x3Visits,x3Eco,x3Rente,x3Lotto,x3Kids,x3China,x3Vinted,x3Afval,x3TandOpt,x3Maf,x3Doccle,x3Bulk});
 Object.assign(window.__mf,{x2IsBroker,x2BrokerRoute,x2ImportPurchases,piSetup,x2BankShot,parseWebBon,isWebBon,isGvh,parseGvh,gvhSave,linkGvh,x2TidyAll,x2TidyOne,x2IncomeKinds,rcExpand,x2Yearly,x2B80,x2Forgot,x2NewSubs,x2LbHours,x2Shop,rfKey,x2Pharma,x2Events,docKind,detectSubs,x2Cheques,x2Loon,plOf});
 if(S.cfg.pin)lockNow();
-initSync();
+/* online synchroniseren bestaat alleen in de webversie; in de app niet proberen */
+if(window.Android||typeof claude==='undefined'){try{setSync('Alleen op dit toestel bewaard','#a9c3dd')}catch(e){}}else initSync();
 }
 
 </script>
