@@ -269,7 +269,7 @@ Laat deze persoonsgegevens WEG: rijksregisternummer, geboortedatum en adres van 
 Bedragen als getal in euro (punt als decimaal), inhoudingen als negatief getal zoals op de loonbrief. Uren als tekst "uu:mm". Datums als YYYY-MM-DD.
 Geef JSON in deze vorm, met één object per loonbrief:
 {"loonbrieven":[{
- "werkgever":"","ondernemingsnummer":"","sociaal_secretariaat":"","periode_van":"","periode_tot":"","opgesteld_op":"","soort":"maandloon | eindejaarspremie | vakantiegeld | andere",
+ "werkgever":"","ondernemingsnummer":"","sociaal_secretariaat":"","periode_van":"","periode_tot":"","opgesteld_op":"","soort":"maandloon | voorschot | afrekening | eindejaarspremie | vakantiegeld | andere",
  "statuut":"arbeider | bediende","functie":"","paritair_comite":"","loongroep":"","afdeling":"","contract":"","datum_in_dienst":"","uurrooster":"","basisloon":0,"basisloon_per":"uur | maand","fiscale_situatie":"","personen_ten_laste":"",
  "lijnen":[{"omschrijving":"","soort":"bruto | rsz | belastbaar | voorheffing | bijzondere_bijdrage | diverse_netto | financieel | totaal | info","dagen":0,"uren":"","eenheid":0,"percentage":0,"bedrag":0}],
  "totalen":{"bruto":0,"rsz":0,"belastbaar":0,"voorheffing":0,"bijzondere_bijdrage":0,"diverse_netto":0,"netto":0,"financieel":0,"finaal_netto":0},
