@@ -19,7 +19,7 @@ function ckSignals(F,M){const out=[];const dup=kcDup().length;
  if(M.bud&&M.cur.exp>M.bud)out.push(['neg',`Je zit ${f(M.cur.exp-M.bud)} boven je maandbudget.`,'#budget']);
  else if(M.bud&&M.cur.exp>M.bud*(M.pace+0.1))out.push(['warn',`Je geeft sneller uit dan gepland: ${Math.round(M.cur.exp/M.bud*100)}% van je budget na ${Math.round(M.pace*100)}% van de maand.`,'#budget']);
  if(dup)out.push(['warn',`${dup} mogelijk dubbel geteld in je nettovermogen.`,'kc']);
- (S.cfg.inbox||[]).filter(x=>!x.r).slice(0,3).forEach(x=>out.push(['',`${x.t}${x.b?' — '+x.b:''}`,'bel']));
+ (S.cfg.inbox||[]).filter(x=>!x.r).sort((a,b)=>(typeof sgPri==='function'?sgPri(a)-sgPri(b):0)).slice(0,3).forEach(x=>out.push(['',`${x.t}${x.b?' — '+x.b:''}`,'bel']));
  return out.slice(0,3)}
 
 function ckCard(){if(!S.acc.length&&!S.tx.length)return'';const F=fcRun(30),M=ckMonth();const net=netW();const now=sum(kcNowAcc(),a=>xBal(a));
