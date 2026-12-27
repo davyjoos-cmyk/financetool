@@ -1827,6 +1827,8 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('loon: voorschot telt niet dubbel in bruto en netto', bool(r) and '2.029,50' in r[1] and 'voorschot' in r[0], str(r))
     r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S,y=String(new Date().getFullYear());const Y=S.lb.filter(l=>String(l.per).startsWith(y));const vs=Y.filter(l=>M.lbKindT(l.id)==='voorschot');const old=vs.map(l=>l.bruto);const exp=M.x5Est(y).bel;vs.forEach(l=>l.bruto=500);const e=M.x5Est(y);vs.forEach((l,i)=>l.bruto=old[i]);return {n:vs.length,bel:e.bel,exp}})()""")
     check('belastingraming: voorschot-loonbrief telt niet mee', r['n'] >= 1 and abs(r['bel'] - r['exp']) < 0.02, str(r))
+    r = nv.evaluate("""(()=>{const M=window.__mf;const d=M.x9LbDiff();const row=document.querySelector('#lbMon tr[data-lb="lbv01"]');return {cmp:d?[d.a.id,d.b.id]:null,row:row?row.textContent:''}})()""")
+    check('loon: voorschot niet vergeleken met afrekening en zonder nullen in de tabel', (r['cmp'] is None or 'lbv01' not in r['cmp']) and '—' in r['row'] and '(€' in r['row'], str(r))
     check('geen js-fouten (navigatie 2)', not errs_nv, str(errs_nv))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
