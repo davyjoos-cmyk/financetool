@@ -1746,6 +1746,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('prognose: oude functie geeft het normale scenario', r['len']==31 and r['same'], str(r))
     check('prognose: volgend loon zonder voorschot in het gemiddelde', r['ns']==2000, str(r))
     check('prognose: saldo = start + inkomsten - vaste kosten - dagelijkse uitgaven; voorzichtig <= normaal <= optimistisch', r['chk'] and r['order'], str(r))
+    r = kc.evaluate("""(()=>{const M=window.__mf,S=M.S;const m=M.curPerT();const st=M.monthStatsT(m),ck=M.ckStats(m);const h=M.ckCard();const box=document.createElement('div');box.innerHTML=h;
+      const tiles=[...box.querySelectorAll('#ckp b')].slice(0,2).map(b=>b.textContent);return {exp:[Math.round(st.exp*100),Math.round(ck.exp*100)],inc:[Math.round(st.inc*100),Math.round(ck.inc*100)],has:!!box.querySelector('#ckp'),net:tiles[0],netF:M.fT(M.netW())}})()""")
+    check('cockpit: maandcijfers gelijk aan de bestaande maandberekening', r['has'] and r['exp'][0]==r['exp'][1] and r['inc'][0]==r['inc'][1], str(r))
+    check('cockpit: nettovermogen-tegel = kerncijfer', r['net']==r['netF'], str(r))
     check('geen js-fouten (kerncijfers)', not errs_kc, str(errs_kc))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
