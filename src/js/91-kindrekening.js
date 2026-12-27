@@ -1,7 +1,7 @@
 
 /* ===== verrichtingen van je kind apart houden ===== */
 const x7Kids=()=>S.acc.filter(a=>a.t==='Kindrekening');
-const x7IsKid=t=>{const a=t.ac&&S.acc.find(x=>x.id===t.ac);return!!(a&&a.t==='Kindrekening')};
+const x7IsKid=t=>{const a=t.ac&&S.acc.find(x=>x.id===t.ac);return!!kidOf(a)};
 const x7First=a=>normN(String(a.kn||a.n||'').replace(/revolut|kindrekening|rekening|spaar|<18|junior|kids?/gi,'')).split(' ').filter(w=>w.length>=3);
 let x7Text='',x7Hit=null;
 

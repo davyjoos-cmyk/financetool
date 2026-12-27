@@ -484,13 +484,13 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [x] Regels opschonen: tegenstrijdige, overlappende of nooit gebruikte regels samenvoegen of voorstellen om te wissen
 
 ## Data Hub (28 december)
-- [ ] Subrekeningen zonder rekeningnummer (Revolut) beter herkennen: saldo en laatste verrichtingen tonen naast elke subrekening bij het kiezen van de rekening
-- [ ] Geld tussen hoofdrekening en subrekening als interne overboeking voorstellen, zodat het niet als uitgave of inkomst telt; ik bevestig zelf
+- [x] Subrekeningen zonder rekeningnummer (Revolut) beter herkennen: saldo en laatste verrichtingen tonen naast elke subrekening bij het kiezen van de rekening
+- [x] Geld tussen hoofdrekening en subrekening als interne overboeking voorstellen, zodat het niet als uitgave of inkomst telt; ik bevestig zelf
   - Kinderrekening blijft altijd gescheiden: alleen koppelen binnen dezelfde groep (mijn rekeningen onderling, of de kinderrekening met haar eigen pockets), nooit door elkaar
   - Geld van mij naar de kinderrekening is geen interne overboeking maar zakgeld of een gift; haar saldo en uitgaven tellen niet mee in mijn budget en vermogen
   - Bij het kiezen van de rekening in de Data Hub: "+ nieuwe rekening" ook als kinderrekening of pocket ervan kunnen aanmaken, en bij twijfel vragen in plaats van gokken
   - Testen: bankkoppeling die eigen rekeningen en die van het kind samen aanlevert
-- [ ] Kaart "Ontbrekende uittreksels": opeenvolgende maanden als één periode tonen in plaats van elke maand apart
+- [x] Kaart "Ontbrekende uittreksels": opeenvolgende maanden als één periode tonen in plaats van elke maand apart
 - [ ] Losse heel oude verrichting (november 2018) nakijken: waar komt ze vandaan en klopt de datum
 - [ ] Keytrade koppelen via Enable Banking lukt nog niet: foutmelding nakijken
 

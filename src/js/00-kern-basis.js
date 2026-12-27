@@ -241,7 +241,9 @@ const spx=c=>+S.sp?.[c]?.p||0;
 const hPrice=(a,x)=>{const c=up(x.c);return c==='EUR'?1:isCx(a.t)?px(c):spx(c)};
 const hVal=(a,x)=>(+x.q||0)*hPrice(a,x);
 const accVal=a=>HOLD_T.includes(a.t)&&a.h&&a.h.length?sum(a.h,x=>hVal(a,x)):(+a.s||0);
-const own=a=>!a.ap&&a.t!=='Kindrekening';
+/* van welk kind is deze rekening? De kindrekening zelf, een pocket eronder, of een rekening op naam van het kind. Leeg = niet van een kind */
+function kidOf(a){if(!a)return'';if(a.t==='Kindrekening')return a.id;const K=x=>x&&x.t==='Kindrekening';if(a.sub){const p=S.acc.find(x=>x.id===a.sub);if(K(p))return p.id;if(p)return''}const w=a.who&&a.who!=='Samen'?normN(a.who):'';if(w.length<3)return'';const p=S.acc.find(x=>K(x)&&(' '+normN((x.who||'')+' '+(x.kn||'')+' '+(x.n||''))+' ').includes(' '+w+' '));return p?p.id:''}
+const own=a=>!a.ap&&!kidOf(a);
 const ibanN=s=>String(s||'').replace(/[\s.\-]/g,'').toUpperCase();
 const IBLEN={BE:16,NL:18,DE:22,FR:27,LU:20,GB:22,ES:24,IT:27,LT:20,IE:22,AT:20,CH:21,PT:25,PL:28,DK:18,FI:18,SE:24,NO:15,MT:31,EE:20,LV:21,CY:28,GR:27,HR:21,SI:19,SK:24,CZ:24,HU:28,RO:24,BG:22};
 function ibanOk(s){const v=ibanN(s);if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v))return false;if(IBLEN[v.slice(0,2)]&&v.length!==IBLEN[v.slice(0,2)])return false;if(/^[A-Z]{2}\d{2}ZZZ/.test(v))return false;const r=(v.slice(4)+v.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55);let m=0;for(const ch of r)m=(m*10+ +ch)%97;return m===1}

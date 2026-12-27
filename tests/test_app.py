@@ -2106,6 +2106,40 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('geen js-fouten (controle)', not errs_c, '; '.join(errs_c)[:400])
     pc.close()
 
+
+    # ---- subrekeningen en kind gescheiden ----
+    ps = b.new_page(viewport={'width': 390, 'height': 844}); errs_s = []
+    ps.on('pageerror', lambda e: errs_s.append(str(e)))
+    ps.add_init_script("""window.claude={use:async()=>null};window.MF_APK=true;window.MF_HTTP=async()=>{throw 0};window.Android={takeNotifs:()=>'[]',folderName:()=>'',scanFolder(){},notifAccess:()=>false,notifApps:()=>'{}',mailHas:()=>false,exHas:()=>false,keysSafe:()=>true,saveBlob:()=>'x',saveFile:()=>true,ebHas:()=>true,ebCall(){},ebTake:()=>''}""")
+    ps.goto('file://' + page_file); ps.wait_for_timeout(2300)
+    r = ps.evaluate("""(async()=>{const M=__mf,S=M.S;S.tx=[];S.imp=[];S.acc=[{id:'h',n:'Revolut',inst:'Revolut',t:'Zichtrekening',nr:'BE68539007547034',s:100},{id:'p',n:'Revolut pockets',inst:'Revolut',t:'Spaarrekening',sub:'h',s:50},
+       {id:'k',n:'Lotte Revolut',inst:'Revolut',t:'Kindrekening',ap:true,who:'Lotte',s:20},{id:'kp',n:'Lotte Revolut pockets',inst:'Revolut',t:'Spaarrekening',sub:'k',who:'Lotte',s:30},{id:'kw',n:'Potje',t:'Spaarrekening',who:'Lotte',s:5},{id:'sp',n:'Spaar',t:'Spaarrekening',who:'Sofie',s:7}];
+      const t=(id,d,a,ac,n,x)=>S.tx.push({id,d,a,ac,n:n||'Verrichting '+id,c:'',src:'imp',...(x||{})});
+      t('a1','2026-12-01',-25,'h','Verplaatst');t('a2','2026-12-01',25,'p','Verplaatst');t('b1','2026-12-02',-40,'h','Lotte');t('b2','2026-12-02',40,'k','Van papa');t('c1','2026-12-03',-6,'k','idee');t('c2','2026-12-03',6,'kp','idee');t('d1','2026-12-04',-3,'kp','Snoep');t('e1','2026-12-05',-8,'h','Bakker');
+      M.mark('acc','imp','tx-2026-12');M.renderAll();const C=M.trCands().map(c=>c.t.id+c.u.id).sort();const g=i=>S.acc.find(a=>a.id===i);
+      return {own:S.acc.map(a=>+M.own(a)).join(''),C:C.join(),parts:[M.parts(S.tx.find(x=>x.id==='d1')).length,M.parts(S.tx.find(x=>x.id==='e1')).length],b:S.tx.find(x=>x.id==='b1').c,y:!!M.y42Target({id:'z',ac:'h',a:-5,n:'x',x:{'IBAN tegenpartij':'BE43068999999501'}},new Map([['BE43068999999501',g('k')]]))}})()""")
+    check('kind: pockets en potjes van het kind tellen niet mee, die van een partner wel', r['own'][:6]=='110001' and r['parts']==[0,1], str(r))
+    check('overboeking: hoofdrekening met pocket, kind met haar pocket, nooit door elkaar', r['C'] in ('a1a2,c1c2','a1a2','c1c2','') and 'b1b2' not in r['C'] and r['b']!='tr' and not r['y'], str(r))
+    r2 = ps.evaluate("(()=>{const S=__mf.S,g=i=>S.tx.find(t=>t.id===i);return [g('a1').pr||'sug',g('c1').pr||'sug',g('b1').pr||'']})()")
+    check('overboeking: pocket en hoofdrekening voorgesteld of gekoppeld', r2[0] in ('a2','sug') and r2[1] in ('c2','sug') and r2[2]=='' and (r2[0]=='a2' or 'a1a2' in r['C']) and (r2[1]=='c2' or 'c1c2' in r['C']), str(r2)+str(r['C']))
+    r = ps.evaluate("""(async()=>{const M=__mf,S=M.S;for(let i=0;i<6;i++)S.tx.push({id:'g'+i,d:'2026-11-0'+(i+1),a:-(i+11.5),ac:'kp',n:'Pot '+i,c:'',src:'imp'});M.mark('tx-2026-11');
+      const L=[0,1,2,3,4,5].map(i=>({k:'q'+i,d:'2026-11-0'+(i+1),a:-(i+11.5),n:'Iets '+i,cp:'',ib:'',md:'',ref:''})).concat([{k:'nw',d:'2026-11-20',a:-99,n:'Nieuw ding',cp:'',ib:'',md:'',ref:''}]);
+      await M.dqIngest({h:'pk1',src:'eb',n:'Revolut Pocket',ib:'',bal:{a:12,d:'2026-12-20'}},L);await M.dqIngest({h:'pk2',src:'eb',n:'Revolut Ander',ib:'',bal:{a:3,d:'2026-12-21'}},[{k:'z1',d:'2026-12-22',a:-1.23,n:'Zakje',cp:'',ib:'',md:'',ref:''}]);
+      M.dhS.eb=[{id:'s',b:'Revolut',until:'2027-05-01',acc:[{u:'1',h:'pk1',n:'Pocket',ib:'',cur:'EUR'},{u:'2',h:'pk2',n:'Ander',ib:'',cur:'EUR'}]}];M.ltGo('');await new Promise(r=>setTimeout(r,500));document.querySelector('[data-dh="t|w"]').click();return true})()"""); ps.wait_for_timeout(300)
+    tx = ps.inner_text('#dhBody')
+    check('subrekening: saldo, laatste verrichtingen en herkende rekening getoond', 'Nieuw ding' in tx and 'Lijkt op Lotte Revolut pockets' in tx.replace('\n',' ') and 'van je kind' in tx, tx[:500])
+    if os.environ.get('HUBSHOT'): ps.screenshot(path=os.environ['HUBSHOT']+'p.png', full_page=True)
+    ps.click('[data-srg=pk1]'); ps.wait_for_timeout(300)
+    r = ps.evaluate("""(async()=>{const M=__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));const n1=document.querySelector('[data-dqh=pk1] h3').textContent;const s=document.querySelector('[data-dqm=pk2]');const o=[...s.options].map(x=>x.value).filter(v=>v[0]==='*').join();s.value='*s|k';s.dispatchEvent(new Event('change',{bubbles:true}));await w(300);const a=S.acc[S.acc.length-1];const r={n1,o,sub:a.sub,own:M.own(a),t:a.t};document.getElementById('toastU').click();await w(200);r.weg=!S.acc.includes(a);return r})()""")
+    check('subrekening: nieuwe pocket komt bij het kind en telt niet mee; ongedaan maken werkt', r['n1'].strip().endswith('1') and r['o']=='*s|h,*s|k,*k|' and r['sub']=='k' and r['own'] is False and r['weg'], str(r))
+    r = ps.evaluate("""(async()=>{const M=__mf,S=M.S;S.acc.find(a=>a.id==='kp').sd='';S.acc.find(a=>a.id==='kp').s=30;const s=document.querySelector('[data-dqm=pk2]');s.value='kp';s.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,300));const kp=()=>S.acc.find(a=>a.id==='kp').s;const o=[];document.querySelector('[data-dqh=pk1] [data-dh="dqa|"]').click();await new Promise(r=>setTimeout(r,400));o.push(kp());document.querySelector('[data-dqh=pk2] [data-dh="dqa|"]').click();await new Promise(r=>setTimeout(r,400));o.push(kp());return o})()""")
+    check('subrekening: saldo van meerdere pockets samengeteld, pas als alles binnen is', r[1]==15 and r[0]!=12, str(r))
+    r = ps.evaluate("""(()=>{const M=__mf,S=M.S;S.imp=[];S.acc=[{id:'h',n:'Zicht',t:'Zichtrekening',s:0}];S.tx=[{id:'oud',d:'2018-11-05',a:-5,n:'Oud',ac:'h',c:'',src:'imp'}];for(const m of ['2024-12','2025-01','2025-05'])for(let i=1;i<9;i++)S.tx.push({id:m+i,d:m+'-0'+i,a:-i,n:'x'+m+i,ac:'h',c:'',src:'imp'});M.mark('acc','imp',...new Set(S.tx.map(t=>'tx-'+t.d.slice(0,7))));const g=M.stmtGaps().find(x=>x.ty==='maand');const h=M.gapTxt(g);const e=M.ebNorm([{status:'BOOK',transaction_amount:{amount:'5',currency:'EUR'},credit_debit_indicator:'DBIT',booking_date:'2026-12-10',transaction_date:'2018-11-05',entry_reference:'r'},{status:'BOOK',transaction_amount:{amount:'6',currency:'EUR'},credit_debit_indicator:'DBIT',booking_date:'2026-12-10',transaction_date:'2026-12-08',entry_reference:'s'}],'EUR').map(x=>x.d).join();return {h:h.replace(/<[^>]+>/g,' '),e,l:h.includes('data-srl="oud"')}})()""")
+    check('ontbrekende uittreksels: losse oude verrichting apart, maanden als periode', 'los van de rest' in r['h'] and '2019' not in r['h'] and 'tot en met' in r['h'] and r['l'], str(r))
+    check('bank: betaaldatum jaren voor de boeking wordt niet gebruikt', r['e']=='2026-12-10,2026-12-08', str(r))
+    check('geen js-fouten (subrekeningen)', not errs_s, '; '.join(errs_s)[:400])
+    ps.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

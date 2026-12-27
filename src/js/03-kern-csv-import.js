@@ -249,12 +249,14 @@ function stmtGaps(){const out=[],N=S.cfg.gapNo||{},td=today();const addDy=(d,n)=
    // 4. nog niet bijgewerkt
    const last=[...T.map(t=>t.d),...L.map(e=>e.to)].sort().pop();const age=(pd(td)-pd(last))/864e5;const dens=T.filter(t=>t.d>=addDy(last,-180)).length/6;if(span>=2&&age>40&&dens>=2)push(a.id+'|o|'+last.slice(0,7),{ty:'oud',last})}});
  return out}
+/* opeenvolgende maanden als één periode */
+const gapRng=L=>{const o=[];[...L].sort().forEach(m=>{const l=o[o.length-1];if(l&&addM(l[1],1)===m)l[1]=m;else o.push([m,m])});return o};
 function gapTxt(g){const n=esc(accLbl(g.a));const ML=m=>esc(mLbl(m));const D=d=>esc(pd(d).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'}));const Z=(a,b)=>`<br><small class="hint">🔎 Zoek in je bankapp: ${D(a)} – ${D(b)}</small>`;
  const lastDay=m=>ymd(new Date(+m.slice(0,4),+m.slice(5,7),0));
  if(g.ty==='saldo'){const a=ymd(new Date(pd(g.from).getTime()+864e5)),b=ymd(new Date(pd(g.to).getTime()-864e5));return`<b>${n}</b>: tussen ${esc(dLbl(g.from))} en ${esc(dLbl(g.to))} ontbreken ${g.diff<0?'uitgaven':'inkomsten'} voor ${esc(f2(Math.abs(g.diff)))} (netto). Het saldo sluit daar niet aan.`+(a<=b?Z(a,b):Z(g.from,g.to))}
  if(g.ty==='stand'){const a=ymd(new Date(pd(g.from).getTime()+864e5)),b=ymd(new Date(pd(g.to).getTime()-864e5));return`<b>${n}</b>: het vorige uittreksel eindigde op ${esc(f2(g.pb))}, het volgende begint op ${esc(f2(g.cb))}. Daartussen ontbreken ${g.diff<0?'uitgaven':'inkomsten'} voor ${esc(f2(Math.abs(g.diff)))} (netto).`+(a<=b?Z(a,b):Z(g.from,g.to))}
  if(g.ty==='nr')return`<b>${n}</b>: uittreksel ${g.miss.join(', ')}${g.yr?' van '+esc(g.yr):''} ${g.miss.length===1?'ontbreekt':'ontbreken'}.`+(g.est||[]).filter(x=>x.from).map(x=>`<br><small class="hint">🔎 Uittreksel ${x.nr}: ongeveer ${D(x.from)} – ${D(x.to)}</small>`).join('');
- if(g.ty==='maand')return`<b>${n}</b>: geen verrichtingen in ${g.miss.map(ML).join(', ')}. Afschrift vergeten?`+g.miss.map(m=>Z(m+'-01',lastDay(m))).join('');
+ if(g.ty==='maand')return`<b>${n}</b>: geen verrichtingen in ${gapRng(g.miss).map(([p,q])=>p===q?ML(p):addM(p,1)===q?ML(p)+' en '+ML(q):ML(p)+' tot en met '+ML(q)).join(', ')}. Afschrift vergeten?`+gapRng(g.miss).map(([p,q])=>Z(p+'-01',lastDay(q))).join('');
  const a=ymd(new Date(pd(g.last).getTime()+864e5));return`<b>${n}</b>: ingelezen tot ${esc(dLbl(g.last))}. De afschriften daarna ontbreken nog.`+Z(a,today())}
 function rGaps(el,max){const G=stmtGaps();el.hidden=!G.length;if(!G.length){el.innerHTML='';return}
  el.innerHTML=`<h3>Ontbrekende uittreksels <a href="#verrichtingen" data-openimp="1">Importeren</a></h3>`+G.slice(0,max||8).map((g,i)=>`<div class="gap"><p>${gapTxt(g)}</p><button class="lnk" data-gapno="${esc(g.k)}">Klopt, negeren</button></div>`).join('')+(G.length>(max||8)?`<p class="mut" style="font-size:13px">en nog ${G.length-(max||8)} andere.</p>`:'')}

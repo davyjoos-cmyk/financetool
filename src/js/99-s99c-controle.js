@@ -4,7 +4,7 @@
 const skC=v=>Math.round(v*100),skAmt=t=>skC(t.oa??+t.a);
 function skAnchors(a){const M={},add=(d,v,p)=>{if(!d||v==null||v===''||isNaN(+v))return;const o=M[d]=M[d]||{};(o[p]=o[p]||new Set()).add(skC(+v))};
  S.imp.forEach(e=>{if(e.ac!==a.id)return;if(e.b1!=null)add(e.b1d||e.to,e.b1,1);if(e.b0!=null&&e.from)add(xAddD(e.from,-1),e.b0,1)});
- (S.cfg.skM?.[a.id]||[]).forEach(x=>add(x.d,x.a,3));if(typeof dqA!=='undefined')Object.values(dqA).forEach(q=>{if(q.bh&&dqAcc(q)===a.id)Object.entries(q.bh).forEach(([d,v])=>add(d,v,2))});
+ (S.cfg.skM?.[a.id]||[]).forEach(x=>add(x.d,x.a,3));if(typeof dqA!=='undefined'){const G=dqMates(a.id);if(G.length&&G.every(q=>q.bh))Object.keys(G[0].bh).forEach(d=>{if(G.every(q=>q.bh[d]!=null))add(d,sum(G,q=>+q.bh[d]),2)})}
  /* twee verschillende saldi op één dag uit dezelfde bron: niet te gebruiken */
  return Object.entries(M).map(([d,o])=>{for(const p of[1,2,3])if(o[p]&&o[p].size===1)return{d,a:[...o[p]][0],p};return null}).filter(Boolean).sort((x,y)=>x.d<y.d?-1:1)}
 /* verschil dat enkel komt door betalingen rond die dag die de bank vroeger of later boekte */
