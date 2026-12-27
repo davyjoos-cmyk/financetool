@@ -1718,6 +1718,18 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       out.zk=Array.isArray(M.zkScore());
       return out})()""")
     check('TODO-punten: te verwerken, IBAN, vage betalingen, regels, wat-als, zekerheid', all(r.values()), str(r))
+    # kerncijfers: rekentests op een lege app
+    kc, errs_kc = fresh(b)
+    r = kc.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.length=0;S.debt.length=0;S.px=S.px||{};S.px.TESTC={p:10,d:''};M.mark('acc');const out={};const n0=M.netW();out.leeg=n0;
+      S.acc.push({id:'k1',n:'Zicht test',t:'Zichtrekening',s:1000},{id:'k2',n:'Spaar test',t:'Spaarrekening',s:2500.5},{id:'k3',n:'Potje',t:'Spaarrekening',s:200,sub:'k2'},{id:'k4',n:'Kind',t:'Kindrekening',s:500},{id:'k5',n:'Apart',t:'Spaarrekening',s:300,ap:true},{id:'k6',n:'Beleg',t:'Crypto',s:0,h:[{id:'h1',c:'TESTC',q:3,k:20}]},{id:'k7',n:'Pensioen test',t:'Pensioensparen',s:1200});
+      S.debt.push({id:'d1',n:'Autolening',s:4000,r:0,m:0});M.mark('acc');
+      out.net=M.netW();out.assets=M.assets();out.debt=M.debtTot();const B=M.kcBreak();out.bnet=B.net;out.zicht=B.G.zicht.v;out.spaar=B.G.spaar.v;out.belegd=B.G.belegd.v;out.kind=B.G.kind.v;out.apart=B.G.apart.v;out.dup0=M.kcDup().length;
+      S.acc.push({id:'k8',n:'Zicht test',t:'Zichtrekening',s:1000});S.acc.push({id:'k9',n:'Autolening',t:'Zichtrekening',s:-4000});out.dup=M.kcDup().map(x=>x.key.split('|')[0]).sort();return out})()""")
+    check('kerncijfers: lege app heeft nettovermogen 0', r['leeg']==0, str(r))
+    check('kerncijfers: nettovermogen = bezittingen - schulden (kind en apart niet mee)', abs(r['assets']-(1000+2500.5+200+30+1200))<0.001 and r['debt']==4000 and abs(r['net']-(4930.5-4000))<0.001, str(r))
+    check('kerncijfers: uitsplitsing klopt met nettovermogen', abs(r['bnet']-r['net'])<0.001 and r['zicht']==1000 and abs(r['spaar']-2700.5)<0.001 and r['belegd']==30 and r['kind']==500 and r['apart']==300, str(r))
+    check('kerncijfers: dubbeltellingen gevonden met reden', r['dup0']==0 and 'nm' in r['dup'] and 'neg' in r['dup'], str(r))
+    check('geen js-fouten (kerncijfers)', not errs_kc, str(errs_kc))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
