@@ -87,7 +87,7 @@ function x9FineCard(){const L=S.tx.filter(t=>+t.a<0&&x9Re(t,X9FINE));if(!L.lengt
  return x2Card('🅿️ Boetes en parkeren',`<div class="scroll"><table class="pv"><tr><th>Jaar</th><th style="text-align:right">Boetes</th><th style="text-align:right">Parkeren</th></tr>${Object.keys(Y).sort().reverse().map(y=>`<tr><td>${y}</td><td style="text-align:right">${Y[y].b?esc(f2(Y[y].b)):'·'}</td><td style="text-align:right">${Y[y].p?esc(f2(Y[y].p)):'·'}</td></tr>`).join('')}</table></div>`)}
 
 /* --- loon: nieuwe loonbrief vergelijken, mogelijke fouten, premies vooraf --- */
-const x9Lb=()=>S.lb.filter(l=>l.per&&l.soort==='maandloon').sort((a,b)=>a.per<b.per?-1:1);
+/* maandloonbrieven zonder het loonvoorschot (die brief heeft enkel de storting) */const x9Lb=()=>S.lb.filter(l=>l.per&&/^(maandloon|afrekening)$/.test(l.soort||'maandloon')&&(typeof lbKind!=='function'||lbKind(l)!=='voorschot')).sort((a,b)=>a.per<b.per?-1:1);
 function x9LbDiff(){const L=x9Lb();if(L.length<2)return null;const a=L[L.length-1],b=L[L.length-2];const lines=l=>{const o={};(l.L||[]).forEach(x=>{if(!x.o)return;const k=normN(x.o);o[k]={o:x.o,a:(o[k]?.a||0)+(+x.a||0)}});return o};const A=lines(a),B=lines(b);const ch=[];
  Object.keys({...A,...B}).forEach(k=>{const x=A[k]?.a||0,y=B[k]?.a||0;if(Math.abs(x-y)>=1)ch.push({o:(A[k]||B[k]).o,x,y,d:x-y})});ch.sort((p,q)=>Math.abs(q.d)-Math.abs(p.d));
  const prev3=L.slice(-4,-1);const miss=prev3.length===3?Object.keys(lines(prev3[0])).filter(k=>prev3.every(l=>lines(l)[k])&&!A[k]&&Math.abs(B[k]?.a||0)>=5).map(k=>B[k].o):[];
