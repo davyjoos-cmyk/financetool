@@ -1702,6 +1702,8 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;const y=new Date().getFullYear()-1;['01','02','03'].forEach((m,i)=>S.tx.push({id:'vsT'+i,d:y+'-'+m+'-15',a:500,n:'TESTWERKGEVER NV',c:'inc'}));M.mark('tx');
       return {vs:M.lbIsVs({d:y+'-12-15',a:510,n:'TESTWERKGEVER NV'},['testwerkgever']),ej:M.lbIsVs({d:y+'-12-16',a:1500,n:'TESTWERKGEVER NV'},['testwerkgever'])}})()""")
     check('voorschot half december blijft loon, premie niet', r['vs'] and not r['ej'], str(r))
+    r = pk.evaluate("""(async()=>{window.__nvgLong=1;location.hash='planner';await new Promise(r=>setTimeout(r,500));const C=document.querySelectorAll('#v-planner .card').length,X=document.querySelectorAll('#v-planner .card.nvgX').length;const b=document.querySelector('#nvgJ [data-nvgall]');b&&b.click();const X2=document.querySelectorAll('#v-planner .card.nvgX').length;window.__nvgLong=0;return {C,X,b:!!b,X2}})()""")
+    check('lange schermen ingeklapt, alles open/dicht', r['C']<12 or (r['X']>0 and r['b'] and r['X2']==0), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))

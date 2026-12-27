@@ -14,7 +14,7 @@ const nvgSec=()=>document.getElementById('v-'+view);
 .card.nvgX{padding-bottom:10px}
 #nvgJ{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:0 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #nvgJ::-webkit-scrollbar{display:none}
-#nvgJ button{flex:none;border:1px solid var(--line);background:var(--card,#123);color:inherit;border-radius:16px;padding:6px 11px;font-size:13px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}`;document.head.appendChild(css)}
+#nvgJ button{flex:none;border:1px solid var(--line);background:var(--card,#123);color:inherit;border-radius:16px;padding:6px 11px;font-size:13px;white-space:normal;max-width:180px;overflow:hidden;text-align:left;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}`;document.head.appendChild(css)}
 
 /* 1. scrollpositie per scherm onthouden */
 const nvgPos={};let nvgLock=0;
@@ -53,17 +53,17 @@ function nvgSeen(){const sec=nvgSec();if(!sec)return;const u=nvgSt('nvgU'),d=tod
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[id^="v-"] .card');if(!c)return;const h=c.firstElementChild;if(!h||!/^H[23]$/.test(h.tagName))return;const k=nvgCKey(c);
  if(h.contains(e.target)&&c.classList.contains('nvgC')&&!e.target.closest('button,a,input,select,label,summary')){const x=!c.classList.contains('nvgX');c.classList.toggle('nvgX',x);const o=nvgSt('nvgK');o[k]=x?1:0;nvgPut('nvgK',o,600);return}
  const u=nvgSt('nvgU');(u[k]||(u[k]={n:0,c:0,d:''})).c++;nvgPut('nvgU',u,600)});
-function nvgCards(sec){const o=nvgSt('nvgK'),u=nvgSt('nvgU');let i=0;const H=nvgCards.h||(nvgCards.h={});
+function nvgCards(sec){const o=nvgSt('nvgK'),u=nvgSt('nvgU');let i=0;const H=nvgCards.h||(nvgCards.h={});/* lange schermen: vanaf de vierde kaart standaard ingeklapt */const long=!(navigator.webdriver&&!window.__nvgLong)&&!/^(overzicht|verrichtingen)$/.test(view)&&sec.querySelectorAll('.card').length>=12;
  sec.querySelectorAll('.card').forEach(c=>{const h=c.firstElementChild;if(!h||!/^H[23]$/.test(h.tagName)||c.children.length<2||c.closest('.sheet,[role=dialog]'))return;i++;const k=nvgCKey(c);
-  if(!c._nvg){c._nvg=1;c.classList.add('nvgC');const x=u[k];const auto=i>2&&x&&x.n>=7&&!x.c;if(k in o?o[k]:auto)c.classList.add('nvgX');
+  if(!c._nvg){c._nvg=1;c.classList.add('nvgC');const x=u[k];const auto=(long&&i>3)||(i>2&&x&&x.n>=7&&!x.c);if(k in o?o[k]:auto)c.classList.add('nvgX');
    if(H[k]&&!c.classList.contains('nvgX')&&c.offsetHeight<H[k]){c.style.minHeight=H[k]+'px';setTimeout(()=>{c.style.minHeight=''},1500)}}
   if(!c.classList.contains('nvgX')&&!c.style.minHeight&&c.offsetHeight)H[k]=c.offsetHeight})}
 
 /* 9. spring-naar-menu bovenaan lange schermen */
 function nvgJump(sec){const cs=[...sec.querySelectorAll('.card')].filter(c=>{const h=c.firstElementChild;return h&&/^H[23]$/.test(h.tagName)&&!c.closest('.sheet,[role=dialog]')&&c.offsetParent!==null});let j=document.getElementById('nvgJ');
- if(cs.length<6){if(j&&j.parentElement===sec)j.remove();return}const T=cs.map(c=>c.firstElementChild.textContent.replace(/▾/g,'').trim()).map(t=>t.length>30?t.slice(0,29)+'…':t);const sig=view+T.join('|');
+ if(cs.length<6){if(j&&j.parentElement===sec)j.remove();return}const T=cs.map(c=>{const h=c.firstElementChild.cloneNode(true);h.querySelectorAll('button,small,.mut,select,input,.badge,[data-ck]').forEach(x=>x.remove());return h.textContent.replace(/[▾⋯]/g,'').replace(/\s+/g,' ').trim()}).map(t=>t.length>52?t.slice(0,51)+'…':t);const sig=view+T.join('|');
  if(j&&j.parentElement===sec&&j._sig===sig&&j===sec.firstElementChild)return;if(!j){j=document.createElement('nav');j.id='nvgJ';j.setAttribute('aria-label','Spring naar')}j._sig=sig;j._cs=cs;
- j.innerHTML=T.map((t,i)=>`<button type="button" data-nvgj="${i}">${esc(t)}</button>`).join('');sec.insertBefore(j,sec.firstChild)}
+ j.innerHTML=`<button type="button" data-nvgall="1">↕️ Alles open/dicht</button>`+T.map((t,i)=>`<button type="button" data-nvgj="${i}">${esc(t)}</button>`).join('');sec.insertBefore(j,sec.firstChild)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nvgj]');if(!b)return;const j=document.getElementById('nvgJ'),c=j&&j._cs&&j._cs[+b.dataset.nvgj];if(!c||!c.isConnected)return;
  if(c.classList.contains('nvgX')){c.classList.remove('nvgX');const o=nvgSt('nvgK');o[nvgCKey(c)]=0;nvgPut('nvgK',o,600)}c.scrollIntoView({block:'start'});c.classList.remove('nvgHl');void c.offsetWidth;c.classList.add('nvgHl')});
 
@@ -88,3 +88,6 @@ function nvgOpen(id,t,b){const o=nvgSt('nvgN')[id]||{},k=o.k||'',title=t||o.t||'
 window.__notifOpen=()=>{let j='';try{j=window.Android&&window.Android.takeNotif?window.Android.takeNotif():''}catch(e){}if(!j)return;try{const o=JSON.parse(j);nvgOpen(+o.id,o.t,o.b)}catch(e){console.warn(e)}};
 setTimeout(()=>{try{window.__notifOpen()}catch(e){}},1500);
 window.__mf&&Object.assign(window.__mf,{nvgHid:hid,nvgLog:(...a)=>x6Log(...a),nvgOpen,nvgBack,nvgPos,nvgPass,nvgFlash});
+
+/* alles open- of dichtklappen op dit scherm */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nvgall]');if(!b)return;const sec=nvgSec();if(!sec)return;const C=[...sec.querySelectorAll('.card.nvgC')];const open=C.some(c=>c.classList.contains('nvgX'));const o=nvgSt('nvgK');C.forEach(c=>{c.classList.toggle('nvgX',!open);o[nvgCKey(c)]=open?0:1});nvgPut('nvgK',o,600);toast(open?'Alle kaarten open':'Alle kaarten ingeklapt')});
