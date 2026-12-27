@@ -1863,6 +1863,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;const ac=S.acc[0].id;const mk=(id,v)=>({id,d:'2025-02-06',a:-6.4,n:'Testbakker Aalst',ac,c:'ov',src:'imp',x:{'Uittreksel':'2','Volgnummer':v}});
       S.tx.push(mk('cdv1','14'),mk('cdv2','15'),mk('cdv3','20'),mk('cdv4','20'));const L=M.clDup2?M.clDup2():[];const ids=L.filter(x=>/^cdv/.test(x.a.id)).map(x=>[x.a.id,x.b.id,x.sameId]);S.tx=S.tx.filter(t=>!/^cdv/.test(t.id));return ids})()""")
     check('dubbels: verschillend volgnummer is geen dubbel, zelfde volgnummer wel', r == [['cdv3','cdv4',True]], str(r))
+    r = nv.evaluate("""(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));S.acc.push({id:'exc1',n:'Testexchange',t:'Crypto',s:0,inst:'Testexchange',h:[]});M.mark('acc');location.hash='vermogen';M.renderAll();await w(500);
+      const i=document.querySelector('input[data-k="acc"][data-id="exc1"][data-f="nr"]');const r={has:!!i,ph:i?.placeholder||''};S.acc=S.acc.filter(a=>a.id!=='exc1');M.mark('acc');return r})()""")
+    check('exchange: stortings-IBAN invullen kan', r['has'] and 'stortings' in r['ph'], str(r))
     r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;const ac=S.acc.find(a=>a.t==='Zichtrekening')||S.acc[0];const keep=S.cfg.ownN;S.cfg.ownN='Piet Testman';
       S.tx.push({id:'en1',d:'2026-12-01',a:-50,n:'Overschrijving',ac:ac.id,c:'tr',tr1:1,pc:'ov',fr:ac.id,to:'',x:{'Tegenpartij':'ANNA TESTMAN'}},{id:'en2',d:'2026-12-02',a:-60,n:'Overschrijving',ac:ac.id,c:'tr',tr1:1,pc:'',fr:ac.id,to:'',x:{'Tegenpartij':'DHR. PIET TESTMAN'}});
       const N=M.enNames(),D=M.enDoubt().map(t=>t.id);M.enRestore(M.enDoubt().filter(t=>t.id==='en1'));const c1=S.tx.find(t=>t.id==='en1').c;S.tx=S.tx.filter(t=>!/^en\d$/.test(t.id));S.cfg.ownN=keep;return {anna:N.some(n=>/ANNA/i.test(n)),D,c1}})()""")
