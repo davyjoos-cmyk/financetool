@@ -53,7 +53,7 @@ function nvgSeen(){const sec=nvgSec();if(!sec)return;const u=nvgSt('nvgU'),d=tod
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[id^="v-"] .card');if(!c)return;const h=c.firstElementChild;if(!h||!/^H[23]$/.test(h.tagName))return;const k=nvgCKey(c);
  if(h.contains(e.target)&&c.classList.contains('nvgC')&&!e.target.closest('button,a,input,select,label,summary')){const x=!c.classList.contains('nvgX');c.classList.toggle('nvgX',x);const o=nvgSt('nvgK');o[k]=x?1:0;nvgPut('nvgK',o,600);return}
  const u=nvgSt('nvgU');(u[k]||(u[k]={n:0,c:0,d:''})).c++;nvgPut('nvgU',u,600)});
-function nvgCards(sec){const o=nvgSt('nvgK'),u=nvgSt('nvgU');let i=0;const H=nvgCards.h||(nvgCards.h={});/* lange schermen: vanaf de vierde kaart standaard ingeklapt */const long=!(navigator.webdriver&&!window.__nvgLong)&&!/^(overzicht|verrichtingen)$/.test(view)&&sec.querySelectorAll('.card').length>=12;
+function nvgCards(sec){const o=nvgSt('nvgK'),u=nvgSt('nvgU');let i=0;const H=nvgCards.h||(nvgCards.h={});/* lange schermen: vanaf de vierde kaart standaard ingeklapt */const long=!(navigator.webdriver&&!window.__nvgLong)&&!/^(verrichtingen)$/.test(view)&&sec.querySelectorAll('.card').length>=12;
  sec.querySelectorAll('.card').forEach(c=>{const h=c.firstElementChild;if(!h||!/^H[23]$/.test(h.tagName)||c.children.length<2||c.closest('.sheet,[role=dialog]'))return;i++;const k=nvgCKey(c);
   if(!c._nvg){c._nvg=1;c.classList.add('nvgC');const x=u[k];const auto=(long&&i>3)||(i>2&&x&&x.n>=7&&!x.c);if(k in o?o[k]:auto)c.classList.add('nvgX');
    if(H[k]&&!c.classList.contains('nvgX')&&c.offsetHeight<H[k]){c.style.minHeight=H[k]+'px';setTimeout(()=>{c.style.minHeight=''},1500)}}
