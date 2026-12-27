@@ -1704,6 +1704,20 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('voorschot half december blijft loon, premie niet', r['vs'] and not r['ej'], str(r))
     r = pk.evaluate("""(async()=>{window.__nvgLong=1;location.hash='planner';await new Promise(r=>setTimeout(r,500));const C=document.querySelectorAll('#v-planner .card').length,X=document.querySelectorAll('#v-planner .card.nvgX').length;const b=document.querySelector('#nvgJ [data-nvgall]');b&&b.click();const X2=document.querySelectorAll('#v-planner .card.nvgX').length;window.__nvgLong=0;return {C,X,b:!!b,X2}})()""")
     check('lange schermen ingeklapt, alles open/dicht', r['C']<12 or (r['X']>0 and r['b'] and r['X2']==0), str(r))
+    r = pk.evaluate("""(async()=>{const M=window.__mf,S=M.S;const out={};
+      // 1. nog te verwerken
+      await M.ntAdd(new File(['x'],'Scan-2026-0042.pdf',{type:'application/pdf'}),'test');out.nt=(S.cfg.ntL||[]).length>0&&M.ntCard().includes('Nog te verwerken')&&M.ntKey('Scan-2026-0042.pdf')==='scan # #';
+      // 4. IBAN aanvullen
+      S.tx.push({id:'ibf001',d:'2026-03-01',a:-49.99,n:'TESTENERGIE NV',c:'',x:{'IBAN tegenpartij':'BE73735012345660','Mededeling':'+++123/4567/89002+++'}},{id:'ibf002',d:'2026-04-01',a:-49.99,n:'TESTENERGIE NV',c:'',x:{'Mededeling':'+++123/4567/89002+++'}});M.mark('tx');const nf=M.ibFill();const t2=S.tx.find(t=>t.id==='ibf002');out.ib=t2.x['IBAN tegenpartij']==='BE73735012345660';// 5. vage kaartbetalingen
+      S.tx.push({id:'vgx001',d:'2026-05-01',a:-4.5,n:'SUMUP *TESTBAKKER',c:''},{id:'vgx002',d:'2026-05-08',a:-3.2,n:'SUMUP *TESTBAKKER',c:''});M.mark('tx');out.vg1=M.vgList().some(x=>x.k==='SUMUP *TESTBAKKER'&&x.n===2);S.cfg.vgMap={'SUMUP *TESTBAKKER':{n:'Testbakker Gent',c:''}};out.vg2=M.vgApply()===2&&S.tx.find(t=>t.id==='vgx001').n==='Testbakker Gent';
+      // 7. regels
+      S.rules.push({id:'ror1',k:'testshopxyz',min:'',max:'',c:S.cats[0].id},{id:'ror2',k:'testshopxyz',min:'',max:'',c:S.cats[1].id});const R=M.roList();out.ro=R.some(x=>x.ty==='tegen'&&x.b.id==='ror2');
+      // 3. wat-als
+      out.wa=typeof M.waCalc==='function';
+      // 6. zekerheid
+      out.zk=Array.isArray(M.zkScore());
+      return out})()""")
+    check('TODO-punten: te verwerken, IBAN, vage betalingen, regels, wat-als, zekerheid', all(r.values()), str(r))
     check('geen js-fouten (inzichten)', not errs_k, '; '.join(errs_k)[:300])
     pk.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
