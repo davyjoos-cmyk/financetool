@@ -10,12 +10,12 @@ const DHCAT=['Banken en betalen','Beleggen','Crypto','Overheid','Energie en tele
 /* id, naam, categorie, status zonder verbinding, gegevens, type, API (1/0), authenticatie, automatisch (1/0), kosten en beperkingen, België, alternatief of uitleg */
 const DHC=[
 ['bnp','BNP Paribas Fortis',0,'hm','Saldo en verrichtingen','PDF-afschrift',1,'itsme of kaartlezer, via Enable Banking',0,'Rechtstreekse koppeling via Enable Banking is gepland; toestemming geldt meestal hoogstens 180 dagen','Ja','Deel je afschrift als pdf met de app'],
-['revolut','Revolut',0,'hm','Verrichtingen per rekening','CSV, Excel of pdf',1,'In de Revolut-app, via Enable Banking',0,'Koppeling gepland, Belgische dekking nog na te kijken','Ja','Deel je afschrift met de app'],
-['keytrade','Keytrade Bank',0,'hm','Verrichtingen en effecten','PDF of CSV',1,'Via Enable Banking',0,'Koppeling gepland, Belgische dekking nog na te kijken','Ja','Deel je afschrift met de app'],
+['revolut','Revolut',0,'hm','Verrichtingen per rekening','CSV, Excel of pdf',1,'In de Revolut-app, via Enable Banking',0,'Per munt een aparte rekening; alleen euro wordt ingelezen','Ja','Deel je afschrift met de app'],
+['keytrade','Keytrade Bank',0,'hm','Verrichtingen en effecten','PDF of CSV',1,'Via Enable Banking',0,'Je effecten zitten niet in de bankkoppeling','Ja','Deel je afschrift met de app'],
 ['banken','KBC, Belfius, ING, Argenta, Crelan',0,'hm','Saldo en verrichtingen','CSV of pdf',1,'Via Enable Banking',0,'Koppeling gepland; KBC en Crelan geven geen kredietkaarten door','Ja','Importeer een CSV of pdf'],
 ['notif','Bankmeldingen op je gsm',0,'av','Betalingen zodra je bank-app ze meldt','Meldingen van Android',0,'Toestemming in Android',1,'Gratis; alleen wat in de melding staat','Ja','Aan te zetten bij Instellingen'],
 ['wise','Wise',0,'hm','Verrichtingen','CSV',1,'Via Enable Banking',0,'Volledige historiek alleen kort na de toestemming','Ja','Importeer een CSV'],
-['paypal','PayPal',0,'hm','Verrichtingen','CSV',0,'Niet van toepassing',0,'API is gericht op zakelijke rekeningen, nog na te kijken','Ja','Importeer een CSV'],
+['paypal','PayPal',0,'hm','Verrichtingen','CSV',1,'Via Enable Banking',0,'Toestemming geldt hoogstens 180 dagen','Ja','Importeer een CSV'],
 ['gocardless','GoCardless Bank Account Data',0,'no','Bankrekeningen','API',1,'Niet van toepassing',0,'Neemt geen nieuwe gebruikers meer aan','Ja','Enable Banking'],
 ['bux','BUX',1,'hm','Posities, orders en dividend','PDF-overzicht of CSV',0,'Niet van toepassing',0,'Geen publieke API gevonden','Ja','Het maandoverzicht wordt herkend, ook uit je mail'],
 ['degiro','DEGIRO',1,'hm','Transacties','CSV',0,'Niet van toepassing',0,'Geen officiële publieke API','Ja','Importeer een CSV bij Beleggingen'],

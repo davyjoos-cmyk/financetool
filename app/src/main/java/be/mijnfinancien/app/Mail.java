@@ -67,6 +67,25 @@ public class Mail extends BroadcastReceiver {
         out.put(o);
     }
 
+    /** Elektronische facturen (UBL) als bijlage. */
+    static void xmls(Part p, JSONArray out, int depth) throws Exception {
+        if (depth > 5 || out.length() >= 3) return;
+        if (p.isMimeType("multipart/*")) {
+            Multipart mp = (Multipart) p.getContent();
+            for (int i = 0; i < mp.getCount() && out.length() < 3; i++) xmls(mp.getBodyPart(i), out, depth + 1);
+            return;
+        }
+        String fn = p.getFileName() == null ? "" : p.getFileName();
+        if (!fn.toLowerCase(java.util.Locale.ROOT).endsWith(".xml") || p.getSize() > 6_000_000) return;
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream in = p.getInputStream()) {
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 4_000_000) return; }
+        }
+        out.put(new JSONObject().put("n", fn).put("b", android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP)));
+    }
+
     static final Pattern KEEP = Pattern.compile("bestel|order|factuur|invoice|rekening|ontvangstbewijs|receipt|betaling|verzonden|onderweg|geleverd|bezorgd|levering|pakket|track|douane|invoerrecht|loterij|lotto|euromillions|vinted|doccle|aanrekening|afrekening|voorschot|vervaldag|herinnering|aanmaning|domicili|overschrijving|betaalbevestiging|creditnota|terugbetaling|refund|rembours|facture|paiement|[e\\u00e9]ch[e\\u00e9]ance|rappel|payment|billing|statement|abonnement|subscription|lidmaatschap|verlenging|renewal|proefperiode|trial|prijswijziging|tariefwijziging|indexering|aankoop|purchase|bevestiging|confirmation|besteld|bpost|postnl|dhl|coolblue|amazon|temu|aliexpress|afhaalpunt|pakketautomaat|retour|energie|elektriciteit|meterstand|jaarafrekening|verzekering|polis|premie|schade|belasting|aanslagbiljet|fod financi|myminfin|ziekenfonds|mutualiteit|loonbrief|attest|reservatie|boeking|booking|tankbeurt|laadsessie|parkeren|\\b(?:due|gas|water|gls|dpd|ups|bol|fiche|ticket|4411|bux)\\b", Pattern.CASE_INSENSITIVE);
 
     static boolean has(Context c) { return Vault.has(c, "mail_user") && Vault.has(c, "mail_pass"); }
@@ -194,6 +213,7 @@ public class Mail extends BroadcastReceiver {
                         o.put("subj", subj);
                         o.put("date", d != null ? new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(d) : "");
                         o.put("text", body);
+                        try { JSONArray xa = new JSONArray(); xmls(m, xa, 0); if (xa.length() > 0) o.put("xml", xa); } catch (Exception e) { if (isConn(e)) throw e; }
                         if (PDFS.matcher(subj + " " + fr).find()) {
                             try { JSONArray pa = new JSONArray(); pdfs(m, pa, 0); if (pa.length() > 0) o.put("pdf", pa); } catch (Exception e) { if (isConn(e)) throw e; }
                         }

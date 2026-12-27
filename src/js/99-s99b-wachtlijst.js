@@ -86,7 +86,7 @@ const ebCall=(m,p,b)=>new Promise((res,rej)=>{const id='e'+(++ebI);const to=setT
 /* één verrichting van de bank naar het gemeenschappelijke model */
 function ebNorm(L,cur){const seen={};return L.filter(t=>t&&(!t.status||t.status==='BOOK')).map(t=>{const m=t.transaction_amount||{};if((m.currency||cur||'EUR')!=='EUR')return null;const v=Math.abs(+m.amount||0),out=t.credit_debit_indicator==='DBIT'||(!t.credit_debit_indicator&&+m.amount<0),a=Math.round((out?-v:v)*100)/100;
   const bd=t.booking_date||t.value_date||t.transaction_date||'',p=out?t.creditor:t.debtor,pa=out?t.creditor_account:t.debtor_account,md=[].concat(t.remittance_information||[]).map(x=>String(x||'').trim()).filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,300),cp=String(p&&p.name||'').replace(/\s+/g,' ').trim().slice(0,100);
-  const ref=String(t.entry_reference||t.transaction_id||''),ib=String(pa&&pa.iban||''),n=(cp||md||String((t.bank_transaction_code||{}).description||'')||'Verrichting').slice(0,140);
+  /* alleen entry_reference is blijvend; transaction_id kan bij elke ophaling anders zijn */const ref=String(t.entry_reference||''),ib=String(pa&&pa.iban||''),n=(cp||md||String((t.bank_transaction_code||{}).description||'')||'Verrichting').slice(0,140);
   /* geen vast nummer van de bank: dag, bedrag en tekst, met een volgnummer voor gelijke verrichtingen */
   let k=[ref||'~',bd,a.toFixed(2),ref?'':(ib+cp+md).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80)].join('|');const c=seen[k]=(seen[k]||0)+1;if(c>1)k+='#'+c;
   return{k,d:t.transaction_date&&t.transaction_date<=bd?t.transaction_date:bd,a,n,cp,ib,md,ref:String(t.reference_number||t.entry_reference||''),raw:t}}).filter(x=>x&&x.d&&x.a)}
@@ -103,6 +103,10 @@ async function ebSync(man){if(!dhS.eb.length||dhIsBusy('eb'))return;dhBusy('eb')
 /* koppelen */
 const ebErr=m=>{const el=$('ebMsg');if(el){el.textContent=m;el.hidden=!m}else toast(m)};
 let ebBanks=null;
+/* Revolut en PayPal werken in België vanuit een ander land; staan ze niet in de Belgische lijst, dan daar halen */
+async function ebList(){const get=async c=>((await ebCall('GET','/aspsps?country='+c)).aspsps||[]).filter(x=>!x.psu_types||x.psu_types.includes('personal')).map(x=>({...x,country:x.country||c}));const L=await get('BE');
+ for(const[re,c]of[[/^revolut/i,'LT'],[/^paypal/i,'LU']])if(!L.some(x=>re.test(x.name)))try{L.push(...(await get(c)).filter(x=>re.test(x.name)))}catch(e){}
+ return L.sort((x,y)=>x.name.localeCompare(y.name))}
 async function ebSave(){const f=$('ebF')?.files?.[0],id=($('ebA')?.value||'').trim().toLowerCase();if(!f||!/^[0-9a-f-]{36}$/.test(id)){ebErr('Kies het sleutelbestand en vul de Application ID in.');return}const pem=await f.text();$('ebF').value='';if(!dhTry(()=>window.Android.ebSave(id,pem),false)){ebErr('Dit is geen geldig sleutelbestand (.pem).');return}
  ebErr('Controleren…');try{const j=await ebCall('GET','/application');if(j.active===false){ebErr('De sleutel klopt, maar je toepassing is nog niet actief. Koppel eerst je rekeningen bij Enable Banking (stap 3) en probeer opnieuw.');return}const U=j.redirect_urls||[];if(U.length&&!U.includes(EB_URL)){ebErr('Het terugkeeradres bij Enable Banking is anders. Zet daar precies het adres uit stap 2.');return}}catch(e){if(e.auth){window.Android.ebDel();ebErr('Enable Banking herkent deze sleutel niet. Hij is niet bewaard.')}else ebErr('Controle lukte niet: '+e.msg);return}
  dhDetail('eb')}
@@ -127,7 +131,7 @@ function ebForm(){if(!ebOk())return'<p class="mut">Je bank koppelen kan alleen i
   <details style="margin-top:12px"><summary>Kwam je niet terug in de app?</summary><label>Plak het adres van de pagina<input id="ebP" autocomplete="off"></label><div class="btns">${dhBtn('ebp|','Verder')}${dhBtn('ebz|','Sleutel wissen')}</div></details>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dh^="eb"]');if(!b)return;const[c,v]=b.dataset.dh.split('|');
  if(c==='ebu'){navigator.clipboard?.writeText(EB_URL).then(()=>toast('Adres gekopieerd'),()=>toast('Kopiëren lukte niet'))}else if(c==='ebk')ebSave();else if(c==='ebg')ebStart();
- else if(c==='ebl'){b.disabled=true;ebCall('GET','/aspsps?country=BE').then(j=>{ebBanks=(j.aspsps||[]).filter(x=>!x.psu_types||x.psu_types.includes('personal')).sort((x,y)=>x.name.localeCompare(y.name));if(dhOpen==='eb')dhDetail('eb',1)}).catch(x=>{b.disabled=false;ebErr('Lukte niet: '+x.msg)})}
+ else if(c==='ebl'){b.disabled=true;ebList().then(L=>{ebBanks=L;if(dhOpen==='eb')dhDetail('eb',1)}).catch(x=>{b.disabled=false;ebErr('Lukte niet: '+x.msg)})}
  else if(c==='ebp'){const q=$('ebP').value.trim();if(!/[?&](code|error)=/.test(q)){ebErr('In dit adres zit geen antwoord van je bank.');return}ebBack(q)}
  else if(c==='ebr')dqRedo(v);
  else if(c==='ebz')twice(b,'Sleutel wissen',()=>{if(dhS.eb.length){toast('Ontkoppel eerst je banken');return}window.Android.ebDel();dhDetail('eb')});
@@ -135,10 +139,10 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  else if(c==='eby')ebCut(+v,0);else if(c==='ebw')ebCut(+v,1)});
 
 /* ---- inpassen in het register ---- */
-DHC.unshift({id:'eb',n:'Je bank, via Enable Banking',cat:0,st:'av',data:'Saldo en verrichtingen',type:'API',api:1,auth:'itsme of je bank-app, in je browser',auto:1,cost:'Gratis voor je eigen rekeningen; toestemming om de 180 dagen vernieuwen',be:'BNP Paribas Fortis, KBC, Belfius, ING, Argenta, Crelan en andere',alt:'Deel je afschrift als pdf met de app'});
+DHC.unshift({id:'eb',n:'Je bank, via Enable Banking',cat:0,st:'av',data:'Saldo en verrichtingen',type:'API',api:1,auth:'itsme of je bank-app, in je browser',auto:1,cost:'Gratis voor je eigen rekeningen; toestemming om de 180 dagen vernieuwen',be:'BNP Paribas Fortis, Keytrade, Revolut, KBC, Belfius, ING, Argenta, Crelan, Beobank, vdk, PayPal en andere',alt:'Deel je afschrift als pdf met de app'});
 DHA.eb={has:()=>ebKey()&&dhS.eb.length>0,last:()=>dhS.ok.eb||0,sync:()=>ebSync(1),freq:1,def:12,pause:1,form:ebForm};
 const ebOf=re=>()=>dhS.eb.some(s=>re.test(s.b))&&ebKey();
-[['bnp',/bnp|fortis/i],['revolut',/revolut/i],['keytrade',/keytrade/i],['banken',/kbc|belfius|^ing\b|argenta|crelan|cbc/i],['wise',/wise/i]].forEach(([id,re])=>{const c=dhC(id);c.cost=c.cost.replace(/(Rechtstreekse )?[Kk]oppeling (via Enable Banking is )?gepland[;,] ?/,'').replace(/^./,x=>x.toUpperCase());DHA[id]={via:'eb',on:ebOf(re)}});
+[['bnp',/bnp|fortis/i],['revolut',/revolut/i],['keytrade',/keytrade/i],['banken',/kbc|belfius|^ing\b|argenta|crelan|cbc/i],['wise',/wise/i],['paypal',/paypal/i]].forEach(([id,re])=>{const c=dhC(id);c.cost=c.cost.replace(/(Rechtstreekse )?[Kk]oppeling (via Enable Banking is )?gepland[;,] ?/,'').replace(/^./,x=>x.toUpperCase());DHA[id]={via:'eb',on:ebOf(re)}});
 
 /* ---------- kostprijs van Bitvavo uit de volledige geschiedenis ---------- */
 function bvCost(H){const C={},g=c=>C[c]=C[c]||{c,q:0,k:0,n:0,vr:0};H.slice().sort((a,b)=>String(a.executedAt)<String(b.executedAt)?-1:1).forEach(x=>{const rc=up(x.receivedCurrency),sc=up(x.sentCurrency),ra=+x.receivedAmount||0,sa=+x.sentAmount||0,ty=x.type;
@@ -178,6 +182,9 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id!=='csvFile'||!t.
 {const _om=onMulti;onMulti=async function(files){const L=[...files||[]],X=L.filter(ublIs);if(!X.length)return _om.call(this,L);await ublFiles(X);const R=L.filter(f=>!ublIs(f));if(!R.length){mfRes=[];return}return _om.call(this,R)}}
 {const i=$('csvFile');if(i&&!/xml/.test(i.accept))i.accept+=',.xml,text/xml,application/xml';const c=dhC('peppol');Object.assign(c,{n:'Elektronische facturen (UBL en Peppol)',st:'hm',cost:'Gratis. Peppol zelf loopt tussen ondernemingen; je opent het bestand dat je kreeg',alt:'Deel de pdf met de app'});DHA.peppol={go:['verrichtingen','import']}}
 
+/* xml-facturen als bijlage in de mail: eerst het exacte bestand, dan pas de tekst van de mail */
+{const _mi=x3MailIngest;x3MailIngest=function(list){let n=0;try{(Array.isArray(list)?list:[]).forEach(m=>{const X=m&&m.xml;if(!X||!X.length)return;delete m.xml;const seen=S.cfg.xmlSeen=S.cfg.xmlSeen||[];X.forEach(p=>{const k=(m.id||'')+'|'+p.n;if(seen.includes(k))return;let o=null;try{o=ublParse(new TextDecoder().decode(Uint8Array.from(atob(p.b),c=>c.charCodeAt(0))))}catch(e){}seen.push(k);if(!o||!o.a||o.cur!=='EUR')return;const r=invSave(o,'ubl');if(r&&!r.dup){n++;if(o.paid&&r.inv.st!=='paid'){r.inv.st='paid';r.inv.pd=o.d}}});if(seen.length>300)S.cfg.xmlSeen=seen.slice(-300);mark('cfg','pl')})}catch(e){console.warn(e)}const r=_mi.apply(this,arguments);if(r&&typeof r==='object'&&n){r.n=(+r.n||0)+n;r.inv=(+r.inv||0)+n}return r}}
+
 /* ---- planning van bank en adressen, en verwittigen voor de toestemming vervalt ---- */
 const dqDue=id=>{const e=dhS.e[id];if(dhS.p[id]||!dhHas(id)||(e&&e.auth))return false;return e?Date.now()-e.at>=dhWait(e.n):Date.now()-(dhS.ok[id]||0)>=dhFreq(id)*3600e3};
 {const _t=dhTick;dhTick=function(){_t();if(document.hidden||S.demo)return;if(dqDue('eb'))ebSync();if(dqDue('btc'))btSync();dhS.eb.forEach(s=>{const d=ebDays(s);if(d<=14)try{x2Notify('hubt'+s.id+(d<0?'x':''),`${s.b}: toestemming ${d<0?'vervallen':'vervalt binnen '+d+' dagen'}`,'Vernieuw ze in de Data Hub.')}catch(e){}})}}
@@ -187,4 +194,4 @@ if(dhApk())setTimeout(dhTick,9000);
 .dqr input{width:22px;height:22px;min-height:22px;accent-color:var(--sky)}.dqr b,.dqm b{overflow-wrap:anywhere}.dqr small,.dqm small{display:block;font-size:13px}
 .dqm{border-top:1px solid var(--line);padding:10px 0}.dqb{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));background:var(--bg2);padding:10px 0}
 .ebs{margin:0 0 12px;padding-left:20px}.ebs li{margin:6px 0}.ebs code{overflow-wrap:anywhere;font-size:13px}`;document.head.appendChild(s)}
-Object.assign(window.__mf,{dhTick:()=>dhTick(),dqA,dqIngest,dqRows,dqAdd,dqSkip,dqRedo,dqSettle,dqN,ebNorm,ebBack,ebSync,ebCut,bvCost,btSync,ublParse,ublFiles,dqReady});
+Object.assign(window.__mf,{dhTick:()=>dhTick(),dqA,dqIngest,dqRows,dqAdd,dqSkip,dqRedo,dqSettle,dqN,ebNorm,ebBack,ebSync,ebCut,bvCost,btSync,ublParse,ublFiles,ebList,mailIn:l=>x3MailIngest(l),dqReady});
