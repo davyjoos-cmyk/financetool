@@ -1105,12 +1105,12 @@ function rOverzicht(){autoSnap();try{rGaps($('oGaps'),5)}catch(e){}try{rRises($(
  else if(left>=0)h.innerHTML=`Je houdt in ${esc(mLbl(cur,{month:'long'}))} <em>${f(left)}</em> over`;
  else h.innerHTML=`Je gaf in ${esc(mLbl(cur,{month:'long'}))} <em class="neg">${f(-left)}</em> meer uit dan er binnenkwam`;
  $('demoNote').hidden=!S.demo;
- const liquid=sum(S.acc.filter(a=>own(a)&&(a.t==='Zichtrekening'||a.t==='Spaarrekening')),accVal);
- const monthly=budExp+debtPay();const nf=monthly?liquid/monthly:0;
+ const liquid=kcBufVal();
+ const avgX=x9Avg(6),monthly=avgX>0?avgX:budExp+debtPay();const nf=monthly?liquid/monthly:0;
  const last=[...S.hist].sort((a,b)=>a.m<b.m?-1:1).filter(x=>x.m<ym(new Date())).pop();
  const dNet=last?netW()-last.net:null;
  const K=[['Inkomsten',f(st.inc),`gepland ${f(pl.inc)}`],['Uitgaven',f(st.exp),`budget ${f(budExp)}`],['Gespaard en belegd',f(st.sav),(st.inc?Math.round(st.sav/st.inc*100)+'% van je inkomen':'')+(st.trs?` · ${f(st.trs)} via overboekingen`:'')],
-  ['Nettovermogen',f(netW()),dNet==null?'':(dNet>=0?'+':'')+f(dNet)+' sinds '+mLbl(last.m,{month:'short'})],['Noodbuffer',nf?nf.toFixed(1).replace('.',',')+' mnd':'–',`${f(liquid)} op zicht en spaar`]];
+  ['Nettovermogen',f(netW()),dNet==null?'':(dNet>=0?'+':'')+f(dNet)+' sinds '+mLbl(last.m,{month:'short'})],['Noodbuffer',nf?nf.toFixed(1).replace('.',',')+' mnd':'–',`${f(liquid)} op zicht en spaar${avgX>0?'':' (op basis van je budget)'}`]];
  $('oKpi').innerHTML=K.map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${esc(c)}</small></div>`).join('');
  const rows=S.cats.filter(c=>!c.p&&c.g!=='spaar').map(c=>({c,s:st.by[c.id]||0,b:budOf(c)})).filter(r=>r.s||r.b).sort((a,b)=>b.s-a.s);
  const mx=Math.max(1,...rows.map(r=>Math.max(r.s,r.b)));
@@ -3090,7 +3090,7 @@ const xCb=(id,on,lbl)=>`<label class="chk" style="display:flex;gap:8px;align-ite
 function xSp(from,to){const o=[];S.tx.forEach(t=>{if(t.d<from||t.d>to)return;parts(t).forEach(x=>{if(x.c==='inc'||x.c==='div'||catG(x.c)==='spaar')return;o.push({t,c:x.c,p:xPof(x.c),a:-x.a,d:t.d})})});return o}
 function xIncome(from,to){let s=0;S.tx.forEach(t=>{if(t.d<from||t.d>to)return;parts(t).forEach(x=>{if(x.c==='inc'||x.c==='div')s+=x.a})});return s}
 function xSaved(from,to){let s=0;S.tx.forEach(t=>{if(t.d<from||t.d>to)return;parts(t).forEach(x=>{if(catG(x.c)==='spaar')s+=-x.a})});return s}
-const xCur=()=>S.acc.filter(a=>own(a)&&(a.t==='Zichtrekening'||!a.t));
+const xCur=()=>kcNowAcc();
 function xBal(a){let b=+a.s||0;if(a.sd)S.tx.forEach(t=>{if(t.ac===a.id&&t.d>a.sd&&t.c!=='set')b+=+t.a||0});return b}
 const xTg=s=>[...new Set(String(s||'').split(/[,;]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))].slice(0,8);
 const xTags=()=>{const m={};S.tx.forEach(t=>(t.tg||[]).forEach(g=>m[g]=(m[g]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
@@ -4075,7 +4075,7 @@ const x4M=d=>d.slice(0,7);
 const x4Mons=n=>{const o=[];for(let i=n;i>=1;i--)o.push(addM(curPer(),-i));return o};
 const x4Exp=t=>+t.a<0&&t.c!=='tr'&&t.c!=='set'&&catG(t.c)!=='spaar';
 const x4Own=()=>new Set(S.acc.flatMap(a=>[a.nr,...(a.nrs||[])]).map(x=>ibanN(x||'')).filter(Boolean));
-const x4Liq=()=>S.acc.filter(a=>own(a)&&['Zichtrekening','Gezamenlijke rekening'].includes(a.t));
+const x4Liq=()=>kcNowAcc();
 const x4Sal=()=>S.tx.filter(t=>t.c==='inc'&&+t.a>0&&(/loon|salaris|wedde|bezoldiging/i.test(x2Txt(t))||t.x?.['Soort inkomen']==='Loon')).sort((a,b)=>a.d<b.d?-1:1);
 function x4NextSal(){const L=x4Sal();if(!L.length)return null;const days=L.slice(-6).map(t=>+t.d.slice(8,10)).sort((a,b)=>a-b);const dd=days[Math.floor(days.length/2)];const td=today();let m=td.slice(0,7);let d=`${m}-${String(Math.min(dd,28)).padStart(2,'0')}`;if(d<=td||L.some(t=>t.d.slice(0,7)===m&&t.d<=td&&+t.d.slice(8,10)>=dd-5)){m=addM(m,1);d=`${m}-${String(Math.min(dd,28)).padStart(2,'0')}`}const a=sum(L.slice(-3),t=>+t.a)/Math.min(3,L.length);return{d,a}}
 function x4SubDates(fr,to){const out=[];S.sub.forEach(s=>{if(!s.nx||!+s.a)return;let d=s.nx;const st={m:1,k:3,j:12,w:0}[s.f]??1;let n=0;while(d<fr&&n++<400)d=st?xAddMo(d,st):xAddD(d,7);n=0;while(d<=to&&n++<60){out.push({d,a:-Math.abs(+s.a),n:s.n,k:'sub'});d=st?xAddMo(d,st):xAddD(d,7)}});return out}
@@ -4846,9 +4846,9 @@ function x9BikeCard(){let km=0;const y=x9Y();S.lb.filter(l=>String(l.per).starts
 document.addEventListener('change',e=>{if(e.target.id==='x9BkKm'){S.cfg.bikeKm=+num(e.target.value)||0;mark('cfg');R.loon()}if(e.target.id==='x9CarKm'){S.cfg.carKm=+num(e.target.value)||0.3;mark('cfg');R.loon()}});
 
 /* --- noodfonds en vermogen in maanden --- */
-function x9Runway(){const avg=x9Avg(6);const cash=sum(S.acc.filter(a=>own(a)&&x9Kind(a)==='cash'),accVal);const all=netW();return{avg,cash,all,mc:avg?cash/avg:0,ma:avg?all/avg:0}}
+function x9Runway(){const avg=x9Avg(6);const cash=kcBufVal();const all=cash+kcInvVal();return{avg,cash,all,mc:avg?cash/avg:0,ma:avg?all/avg:0}}
 function x9RunCard(){const r=x9Runway();if(!r.avg)return'';const col=r.mc>=6?'pos':r.mc>=3?'':'neg';const pct=Math.min(100,r.mc/6*100);
- return x2Card('🛟 Noodfonds',`<div class="kpis">${xk([['Cash',f(r.cash),`<b class="${col}">${Math.floor(r.mc*10)/10} maanden</b> zonder inkomen`],['Heel je vermogen',f(r.all),`${Math.floor(r.ma)} maanden (${Math.floor(r.ma/12*10)/10} jaar)`],['Je geeft gemiddeld uit',f(r.avg),'per maand, laatste 6 maanden']])}</div><p style="margin:8px 0 2px;font-size:13px">Naar een buffer van 6 maanden (${f(r.avg*6)})</p><span style="display:block;height:10px;border-radius:5px;background:var(--bg3)"><span style="display:block;height:10px;border-radius:5px;width:${pct}%;background:var(--${col||'sky'})"></span></span><p class="mut" style="font-size:13px">Een vaak gebruikte richtlijn is 3 tot 6 maanden uitgaven in cash. Beleggingen en crypto tellen alleen mee in "heel je vermogen", omdat hun waarde schommelt.</p>`)}
+ return x2Card('🛟 Noodfonds',`<div class="kpis">${xk([['Cash',f(r.cash),`<b class="${col}">${Math.floor(r.mc*10)/10} maanden</b> zonder inkomen`],['Met beleggingen erbij',f(r.all),`${Math.floor(r.ma)} maanden (${Math.floor(r.ma/12*10)/10} jaar)`],['Je geeft gemiddeld uit',f(r.avg),'per maand, laatste 6 maanden']])}</div><p style="margin:8px 0 2px;font-size:13px">Naar een buffer van 6 maanden (${f(r.avg*6)})</p><span style="display:block;height:10px;border-radius:5px;background:var(--bg3)"><span style="display:block;height:10px;border-radius:5px;width:${pct}%;background:var(--${col||'sky'})"></span></span><p class="mut" style="font-size:13px">Een vaak gebruikte richtlijn is 3 tot 6 maanden uitgaven in cash. Cash is zicht, spaar en contant. Beleggingen en crypto tellen alleen mee in "met beleggingen erbij", omdat hun waarde schommelt; pensioen en ander bezit (zoals je auto) tellen hier niet mee. <button class="lnk" data-kcliq="1">Hoe berekend?</button></p>`)}
 
 /* --- bitcoin: dagelijkse aankopen tegenover de koers --- */
 function x9BtcCard(){const T=(S.cfg.rxTr||[]).filter(t=>t.c==='BTC'&&t.s!=='sell').sort((a,b)=>a.d<b.d?-1:1);if(T.length<2)return'';const days={};T.forEach(t=>{const d=t.d;days[d]=days[d]||{q:0,e:0};days[d].q+= +t.q;days[d].e+= t.q*t.p});const D=Object.entries(days).slice(-120);let cq=0,ce=0;const pts=D.map(([d,o])=>{cq+=o.q;ce+=o.e;return{d,p:o.e/o.q,avg:ce/cq}});
@@ -7580,6 +7580,26 @@ x3W('overzicht',()=>{const k=[...document.querySelectorAll('#oKpi>div')].find(d=
 x3W('vermogen',()=>{const el=x2Box('vermogen','kcV');if(!el)return;const B=kcBreak(),n=kcDup().length;
  el.innerHTML=x2Card('🧮 Nettovermogen',`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:22px">${f2(B.net)}</b><button class="btn ${n?'':'ghost'}" data-kcopen="1" style="min-height:36px">${n?`⚠️ ${n} mogelijk dubbel`:'Hoe berekend?'}</button></div><small class="mut">${f2(B.assets)} bezittingen − ${f2(B.debt)} schulden</small>`)});
 window.__mf&&Object.assign(window.__mf,{kcBreak,kcDup,kcKind,netW:()=>netW(),assets:()=>assets(),debtTot:()=>debtTot()});
+
+/* ---------- één definitie van beschikbaar geld ----------
+   direct beschikbaar = zicht + contant (veilig tot je loon, vooruitblik, widget)
+   buffer = zicht + spaar + contant, gedeeld door je echte uitgaven (noodbuffer, noodfonds)
+   pensioen, beleggingen en ander bezit tellen alleen mee in het nettovermogen */
+function kcNowAcc(){return S.acc.filter(a=>own(a)&&(a.t==='Zichtrekening'||a.t==='Contant'||!a.t))}
+function kcBufAcc(){return S.acc.filter(a=>own(a)&&(a.t==='Zichtrekening'||a.t==='Contant'||a.t==='Spaarrekening'||!a.t))}
+function kcBufVal(){return sum(kcBufAcc(),accVal)}
+function kcInvVal(){return sum(S.acc.filter(a=>own(a)&&HOLD_T.includes(a.t)),accVal)}
+function kcLiqSheet(){const now=kcNowAcc(),buf=kcBufAcc().filter(a=>!now.includes(a)),avg=x9Avg(6),bv=kcBufVal();
+ const L=A=>A.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 0 2px 10px"><span>${esc(a.n)}</span><span>${f2(accVal(a))}</span></div>`).join('')||'<p class="mut" style="margin:0 0 0 10px;font-size:14px">geen</p>';
+ x32Sheet('Hoe je beschikbare geld berekend wordt',`<p class="mut" style="margin:0 0 6px;font-size:13px">Overal in de app gelden dezelfde twee definities.</p>
+ <div style="display:flex;justify-content:space-between"><b>Direct beschikbaar</b><b>${f2(sum(now,accVal))}</b></div><small class="mut">Zichtrekeningen en contant. Gebruikt voor "veilig tot je loon", de vooruitblik en de widget.</small>${L(now)}
+ <div style="display:flex;justify-content:space-between;margin-top:10px"><b>Buffer</b><b>${f2(bv)}</b></div><small class="mut">Direct beschikbaar plus spaarrekeningen:</small>${L(buf)}
+ <div style="display:flex;justify-content:space-between;margin-top:10px"><b>Je geeft gemiddeld uit</b><b>${avg>0?f2(avg):'–'}</b></div><small class="mut">Per maand, echte uitgaven van de laatste 6 volledige maanden, zonder overboekingen tussen je rekeningen en zonder sparen.</small>
+ <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:17px"><b>Noodbuffer</b><b>${avg>0?(Math.floor(bv/avg*10)/10).toString().replace('.',',')+' maanden':'–'}</b></div>
+ <p class="mut" style="font-size:12px;margin:8px 0 0">Niet meegeteld: beleggingen en crypto (waarde schommelt), pensioen, ander bezit zoals je auto, kindrekeningen en rekeningen die je apart houdt.</p>`)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-kcliq]')){kcLiqSheet();return}const k=e.target.closest&&e.target.closest('#oKpi>div');if(k&&/Noodbuffer/.test(k.querySelector('span')?.textContent||''))kcLiqSheet()});
+x3W('overzicht',()=>{const k=[...document.querySelectorAll('#oKpi>div')].find(d=>/Noodbuffer/.test(d.querySelector('span')?.textContent||''));if(k){k.style.cursor='pointer';k.setAttribute('role','button');k.setAttribute('tabindex','0');k.title='Hoe berekend?'}});
+window.__mf&&Object.assign(window.__mf,{kcNowAcc,kcBufVal,kcInvVal,x9Runway:()=>x9Runway(),xSafeAcc:()=>xCur(),x4Liq:()=>x4Liq(),x9Avg:m=>x9Avg(m)});
 /* ---------- Vermogen: per rekening (en per instelling) inklappen ---------- */
 {const css=document.createElement('style');css.textContent=`.r-acc.accX>*:not(:nth-child(-n+4)):not(.accT){display:none!important}.accT{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--sky,#8fd3ff);font:inherit;font-size:13px;padding:2px 0;cursor:pointer;min-height:28px}h3.grp{cursor:pointer}h3.grp::before{content:'▾ ';opacity:.6}h3.grp.accGX::before{content:'▸ '}`;document.head.appendChild(css)}
 function axApply(){const box=$('L-acc');if(!box)return;const X=S.cfg.accX||{};box.querySelectorAll('.r-acc').forEach(r=>{const inp=r.querySelector('[data-k="acc"][data-id]');if(!inp)return;const id=inp.dataset.id;r.dataset.axid=id;r.classList.toggle('accX',!!X[id]);let b=r.querySelector(':scope>.accT');if(!b){b=document.createElement('button');b.type='button';b.className='accT';r.appendChild(b)}b.textContent=X[id]?'▸ Details tonen':'▾ Inklappen';b.dataset.axt=id});

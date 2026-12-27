@@ -311,12 +311,12 @@ function rOverzicht(){autoSnap();try{rGaps($('oGaps'),5)}catch(e){}try{rRises($(
  else if(left>=0)h.innerHTML=`Je houdt in ${esc(mLbl(cur,{month:'long'}))} <em>${f(left)}</em> over`;
  else h.innerHTML=`Je gaf in ${esc(mLbl(cur,{month:'long'}))} <em class="neg">${f(-left)}</em> meer uit dan er binnenkwam`;
  $('demoNote').hidden=!S.demo;
- const liquid=sum(S.acc.filter(a=>own(a)&&(a.t==='Zichtrekening'||a.t==='Spaarrekening')),accVal);
- const monthly=budExp+debtPay();const nf=monthly?liquid/monthly:0;
+ const liquid=kcBufVal();
+ const avgX=x9Avg(6),monthly=avgX>0?avgX:budExp+debtPay();const nf=monthly?liquid/monthly:0;
  const last=[...S.hist].sort((a,b)=>a.m<b.m?-1:1).filter(x=>x.m<ym(new Date())).pop();
  const dNet=last?netW()-last.net:null;
  const K=[['Inkomsten',f(st.inc),`gepland ${f(pl.inc)}`],['Uitgaven',f(st.exp),`budget ${f(budExp)}`],['Gespaard en belegd',f(st.sav),(st.inc?Math.round(st.sav/st.inc*100)+'% van je inkomen':'')+(st.trs?` · ${f(st.trs)} via overboekingen`:'')],
-  ['Nettovermogen',f(netW()),dNet==null?'':(dNet>=0?'+':'')+f(dNet)+' sinds '+mLbl(last.m,{month:'short'})],['Noodbuffer',nf?nf.toFixed(1).replace('.',',')+' mnd':'–',`${f(liquid)} op zicht en spaar`]];
+  ['Nettovermogen',f(netW()),dNet==null?'':(dNet>=0?'+':'')+f(dNet)+' sinds '+mLbl(last.m,{month:'short'})],['Noodbuffer',nf?nf.toFixed(1).replace('.',',')+' mnd':'–',`${f(liquid)} op zicht en spaar${avgX>0?'':' (op basis van je budget)'}`]];
  $('oKpi').innerHTML=K.map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${esc(c)}</small></div>`).join('');
  const rows=S.cats.filter(c=>!c.p&&c.g!=='spaar').map(c=>({c,s:st.by[c.id]||0,b:budOf(c)})).filter(r=>r.s||r.b).sort((a,b)=>b.s-a.s);
  const mx=Math.max(1,...rows.map(r=>Math.max(r.s,r.b)));
