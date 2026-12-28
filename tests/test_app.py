@@ -2237,6 +2237,17 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('overboeking: volgorde en werkdagen tellen, uitvoeringsdatum telt, juiste kant gekozen', all(r.values()), str(r))
     po_.close()
 
+    pv_ = fresh(b); pv_ = pv_[0] if isinstance(pv_, tuple) else pv_
+    r = pv_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),$=i=>document.getElementById(i),o={};
+      S.acc=S.acc.filter(a=>!/kraken/i.test(a.n+a.inst));S.acc.push({id:'dk1',n:'Kraken',inst:'Kraken',t:'Crypto',s:0,h:[{id:'a',c:'BTC',q:2,k:200},{id:'b',c:'ETH',q:1,k:50},{id:'c',c:'ADA',q:9,k:9}]});
+      S.cfg.exa=S.cfg.exa||{};delete S.cfg.exa.kraken;await M.exResult({n:'kraken',ok:true,bal:{BTC:3}});const K=S.acc.filter(a=>/kraken/i.test(a.n));o.geenDubbel=K.length===1&&K[0].h[0].q===3&&K[0].h[0].k===200&&S.cfg.exa.kraken==='dk1';
+      const d=K[0];d.h=[{id:'a',c:'BTC',q:2,k:200},{id:'b',c:'ETH',q:1,k:50},{id:'c',c:'ADA',q:9,k:9}];S.acc.push({id:'dk2',n:'Kraken',inst:'Kraken',t:'Crypto',s:0,h:[{id:'e',c:'BTC',q:1,k:''},{id:'f',c:'ETH',q:1,k:''}]});S.cfg.exa.kraken='dk2';S.cfg.exd=S.cfg.exd||{};S.cfg.exd.kraken=1;S.tx.push({id:'dkt',d:'2026-05-05',a:-5,n:'x',c:'tr',ac:S.acc[0].id,fr:S.acc[0].id,to:'dk1'});M.mark('acc');
+      location.hash='overzicht';await w(300);location.hash='vermogen';await w(700);const L=M.x3SameInst().findIndex(L=>L.some(a=>a.id==='dk1'));const sel=document.querySelector(`#v-vermogen [data-x3mt="${L}"]`);o.kiest=sel&&sel.value==='dk2';document.querySelector(`#v-vermogen [data-x3td="${L}"]`).click();o.vraag=$('x32W').textContent.includes('9 ADA')&&S.acc.some(a=>a.id==='dk1');
+      $('x3DupY').click();const a=S.acc.find(a=>a.id==='dk2');o.weg=!S.acc.some(a=>a.id==='dk1');o.aantal=a.h.find(x=>x.c==='BTC').q===1&&a.h.length===2;o.kost=a.h.find(x=>x.c==='BTC').k===100&&a.h.find(x=>x.c==='ETH').k===50;o.tx=S.tx.find(t=>t.id==='dkt').to==='dk2';
+      $('toastU').click();o.terug=S.acc.some(a=>a.id==='dk1')&&S.tx.find(t=>t.id==='dkt').to==='dk1'&&S.acc.find(a=>a.id==='dk2').h[0].k==='';return o})()''')
+    check('beurs koppelen: geen tweede rekening, dubbele veilig weghalen met kostprijs en ongedaan', all(r.values()), str(r))
+    pv_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
