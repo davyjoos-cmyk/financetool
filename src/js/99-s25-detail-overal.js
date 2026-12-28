@@ -16,3 +16,6 @@ function dlDecorate(sec){if(!sec)return;const acc=new Map(S.acc.map(a=>[normN(a.
 x3W('inzichten',()=>{const sec=$('v-inzichten');const card=[...sec.querySelectorAll('.card')].find(c=>/Jaaroverzicht/.test(c.querySelector('h3')?.textContent||''));if(card){const y=(card.querySelector('h3').textContent.match(/20\d\d/)||[x2Y()])[0];card.querySelectorAll('.hb,.hbars .r').forEach(r=>{const l=dlLabel(r);const c=S.cats.find(c=>c.n===l&&!c.p);if(c)dlMark(r,'catyr|'+c.id+'|'+y)})}dlDecorate(sec)});
 ['overzicht','abonnementen','schulden','vermogen','cashflow','beleggingen','analyse','bonnetjes','loon','belasting','gedeeld','archief','planner','opschonen'].forEach(v=>x3W(v,()=>{try{dlDecorate($('v-'+v))}catch(e){console.warn(e)}}));
 window.__mf&&Object.assign(window.__mf,{dlDecorate});
+
+/* niet ingedeeld: een groep openen om de verrichtingen te zien en apart in te delen */
+DL.q.uncat=k=>{const g=clUncat().find(g=>g.k===k);return{t:(g?g.ttl:'Niet ingedeeld')+' · niet ingedeeld',L:g?g.L:[]}};
