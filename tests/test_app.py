@@ -1863,6 +1863,9 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;const ac=S.acc[0].id;const mk=(id,v)=>({id,d:'2025-02-06',a:-6.4,n:'Testbakker Aalst',ac,c:'ov',src:'imp',x:{'Uittreksel':'2','Volgnummer':v}});
       S.tx.push(mk('cdv1','14'),mk('cdv2','15'),mk('cdv3','20'),mk('cdv4','20'));const L=M.clDup2?M.clDup2():[];const ids=L.filter(x=>/^cdv/.test(x.a.id)).map(x=>[x.a.id,x.b.id,x.sameId]);S.tx=S.tx.filter(t=>!/^cdv/.test(t.id));return ids})()""")
     check('dubbels: verschillend volgnummer is geen dubbel, zelfde volgnummer wel', r == [['cdv3','cdv4',True]], str(r))
+    r = nv.evaluate("""(()=>{const M=window.__mf,S=M.S;const ac=S.acc[0].id;const mk=(id,x)=>({id,d:'2026-01-21',a:-0.5,n:'Testkoffie Werk',ac,c:'ov',src:'imp',x});
+      S.tx.push(mk('cdr1',{'Referentie':'A1'}),mk('cdr2',{'Referentie':'A2'}),mk('cdr3',{}),mk('cdr4',{}));const f=()=>M.clDup2().filter(x=>/^cdr/.test(x.a.id)).map(x=>[x.a.id,x.b.id]);const r1=f();S.cfg.dupOkN={[M.normN?M.normN('Testkoffie Werk'):'testkoffie werk']:1};const r2=f();delete S.cfg.dupOkN;S.tx=S.tx.filter(t=>!/^cdr/.test(t.id));return {r1,r2}})()""")
+    check('dubbels: andere referentie of tegenpartij met vaak meerdere betalingen', len(r['r1']) >= 1 and ['cdr1','cdr2'] not in [sorted(x) for x in r['r1']] and r['r2'] == [], str(r))
     r = nv.evaluate("""(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));S.acc.push({id:'exc1',n:'Testexchange',t:'Crypto',s:0,inst:'Testexchange',h:[]});M.mark('acc');location.hash='vermogen';M.renderAll();await w(500);
       const i=document.querySelector('input[data-k="acc"][data-id="exc1"][data-f="nr"]');const r={has:!!i,ph:i?.placeholder||''};S.acc=S.acc.filter(a=>a.id!=='exc1');M.mark('acc');return r})()""")
     check('exchange: stortings-IBAN invullen kan', r['has'] and 'stortings' in r['ph'], str(r))
