@@ -114,10 +114,10 @@ function mfBuild(){const all=[];mfRes.forEach(r=>{const cnt={};r.tx.forEach(t=>{
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 async function pdfLib(){if(window.pdfjsLib)return window.pdfjsLib;await loadJs(PDFJS+'pdf.worker.min.js');await loadJs(PDFJS+'pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return window.pdfjsLib}
-async function pdfLines(buf){const L=await pdfLib();const doc=await L.getDocument({data:buf,isEvalSupported:false}).promise;const out=[];
+async function pdfLines(buf){const L=await pdfLib();const doc=await L.getDocument({data:buf,isEvalSupported:false}).promise;const out=[];/* per regel ook de kolommen met hun plaats op het blad */out.cols=[];
  for(let p=1;p<=doc.numPages;p++){if(doc.numPages>5&&p%5===1)$('impMsg').textContent=`PDF lezen… pagina ${p} van ${doc.numPages}`;const pg=await doc.getPage(p);const tc=await pg.getTextContent();const rows=[];
   tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,it:[]};rows.push(r)}r.it.push({x,s:it.str,w:it.width||0})});
-  rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);let line='',end=null;r.it.forEach(i=>{if(end!=null&&i.x-end>12)line+='   ';else if(end!=null&&i.x-end>1.5)line+=' ';line+=i.s;end=i.x+i.w});if(line.trim())out.push(line.trim())});
+  rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);let line='',end=null;const co=[];r.it.forEach(i=>{const g=end==null||i.x-end>12;if(end!=null&&g)line+='   ';else if(end!=null&&i.x-end>1.5){line+=' ';co[co.length-1].s+=' '}line+=i.s;if(g)co.push({x:i.x,s:i.s});else co[co.length-1].s+=i.s;end=i.x+i.w});if(line.trim()){out.cols[out.length]=co;out.push(line.trim())}});
   out.push('<<pagina>>')}
  return out}
 const P_AMT=/([+-]?\s?(?:€\s?)?[+-]?(?:\d{1,3}(?:[.,\u202f\u00a0 ]\d{3})+|\d+)[.,]\d{2})(\s?[+-])?(?:\s*(?:EUR|€))?\s*$/;
@@ -144,7 +144,7 @@ function parsePdf(lines){lines=lines.map(amtNorm);const all=lines.join(' ');cons
    if(bal!=null)prevBal=bal;
    cur={d,a:neg?-a.v:a.v,n,x:0,s:neg||pos,raw:l.replace(/\s+/g,' ').trim(),dr:(l.slice(0,cut)+' '+l.slice(m1.index+m1[0].length)).replace(/\s+/g,' ').trim(),bal};tx.push(cur);continue}
   const sb=l.match(/(?:saldo|balance)[^0-9€-]*([+-]?\s?€?\s?\d{1,3}(?:[.,\u202f\u00a0 ]\d{3})*[.,]\d{2})/i);if(sb){const v=+num(sb[1].replace(/[\s€\u202f\u00a0]/g,''));if(!isNaN(v))prevBal=/-/.test(sb[1])?-Math.abs(v):v}
-  if(/nieuw(e)? (saldo|stand)|eindsaldo|slotsaldo|saldo op het einde|garantie(stelsel|fonds)|garantiedesdepots|\b(rpr|btw|bic|ondernemingsnummer)\b.*\d|www\.|@[a-z]/i.test(l)){cur=null;continue}
+  if(/nieuw(e)? (saldo|stand)|eindsaldo|slotsaldo|saldo op het einde|garantie(stelsel|fonds)|garantiedesdepots|de deposito.?s komen|depositogarantie|^p\.doc\d|^\.{10,}|\b(rpr|btw|bic|ondernemingsnummer)\b.*\d|www\.|@[a-z]/i.test(l)){cur=null;continue}
   if(cur&&/^\(\s*[+-]?\s?[\d.,]+\s*(eur|€)\s*\)$/i.test(l.trim()))continue;
   if(cur&&cur.x<8&&!skip.test(l)&&!findDate(l.slice(0,14))){if(cur.x<3)cur.n=(cur.n+' '+l.replace(/\s+/g,' ')).trim();cur.raw+=' '+l.replace(/\s+/g,' ').trim();cur.dr+=' '+l.replace(/\s+/g,' ').trim();cur.x++}}
  tx.forEach(t=>{t.xd=mergeX(detailsOf(t.dr||t.raw),t.bal!=null?{'Saldo na verrichting':f2(t.bal)}:{},{'Originele tekst':t.raw});delete t.raw;delete t.dr;delete t.bal;t.n=t.n.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/(betaling|aankoop) met (debet|bancontact|maestro|krediet)?kaart( nummer)?[\s\dX*]*/i,'').replace(/\bom \d{1,2}[.:h]\d{2}( uur)?/i,'').replace(/\bkaart(nummer)? [\dX* ]{6,}/i,'').replace(/\s+/g,' ').trim().slice(0,140)||'Verrichting';if(!t.s&&P_IN.test(t.n)&&t.a<0)t.a=-t.a;delete t.s});

@@ -2275,6 +2275,24 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('nummers uit banktekst, factuur op nummer, saldo per dag en laagste stand', all(r.values()), str(r))
     pn_.close()
 
+    pb_ = fresh(b); pb_ = pb_[0] if isinstance(pb_, tuple) else pb_
+    r = pb_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      const mk=()=>{const L=[];L.cols=[];const p=(...c)=>{L.cols[L.length]=c.map(([x,s])=>({x,s}));L.push(c.map(z=>z[1]).join('   '))};
+        p([429,'BE73 7350 1234 5660 EUR']);p([268,'Huidig saldo op 12-10-2026'],[505,'240,00 +']);p([268,'Vorig saldo op 11-10-2026'],[505,'205,00 +']);p([44,'Nr.'],[73,'Type verrichting / omschrijving'],[305,'Tegenpartij'],[442,'Datum'],[500,'Bedrag (EUR)']);
+        p([44,'0002 Uw doorlopende betalingsopdracht'],[305,'BE68 5390 0754 7034'],[442,'12-10'],[527,'5,00 -']);p([73,'Uitvoeringsdatum : 11-10-2026'],[305,'TESTBE22']);p([73,'Geen mededeling'],[305,'Piet Proef']);p([73,'Bankreferentie : 2610120000000002']);p([42,'....................................']);
+        p([44,'0001 Overschrijving in euro'],[305,'BE68 5390 0754 7034'],[442,'12-10'],[527,'40,00+']);p([73,'Referte opdrachtgever : abc123def456'],[305,'TESTBE22']);p([73,'Mededeling : 40 - 123 - PROEF-VOORDEEL - TESTMAN -'],[305,'TESTFONDS PROEVEN']);p([73,'PIET'],[305,'NOORD']);p([73,'Bankreferentie : 2610120000000001'],[305,'PROEFSTRAAT 12']);p([305,'1030 BRUSSEL']);
+        p([42,'De deposito\u2019s komen in aanmerking voor bescherming. Meer informatie']);p([42,'P.DOC1.X'],[175,'BNP Paribas Fortis NV, Teststraat 3']);L.cols[L.length]=null;L.push('<<pagina>>');return L};
+      const T=M.parsePdf(mk()).tx,a=T.find(t=>t.a===40),c=T.find(t=>t.a===-5);o.twee=T.length===2;
+      o.naam=a.xd.Tegenpartij==='TESTFONDS PROEVEN NOORD'&&a.xd.BIC==='TESTBE22'&&a.xd['IBAN tegenpartij'].replace(/ /g,'')==='BE68539007547034';o.med=a.xd.Mededeling==='40 - 123 - PROEF-VOORDEEL - TESTMAN - PIET';o.voet=!/deposito|BRUSSEL|PROEFSTRAAT/i.test(JSON.stringify(a));o.geen=c.xd.Tegenpartij==='Piet Proef'&&!c.xd.Mededeling&&c.xd['Datum betaling']==='2026-10-11'&&c.n==='Piet Proef';
+      S.acc=[{id:'bz',n:'Zicht B',t:'Zichtrekening',s:0,nr:'BE73735012345660'}];const oud='0001 Overschrijving in euro BE68 5390 0754 7034 12-10 40,00+ Referte opdrachtgever : abc123def456 TESTBE22 Mededeling : 40 - 123 - PROEF-VOORDEEL - TESTMAN - TESTFONDS PROEVEN PIET NOORD Bankreferentie : 2610120000000001 PROEFSTRAAT 12 1030 BRUSSEL De deposito\u2019s komen in aanmer';
+      S.tx=[{id:'bo1',d:'2026-10-12',a:40,n:'12-10 40,00+ TESTBE22 BRUSSEL De deposito\u2019s komen in aanmer',on:oud,c:'gez',ac:'bz',src:'imp',x:{'IBAN tegenpartij':'BE68 5390 0754 7034','Mededeling':'40 - 123 TESTFONDS PIET Bankreferentie : 2610120000000001 1030 BRUSSEL De deposito\u2019s komen','Originele tekst':oud,'Eigen veld':'blijft'}}];M.mark('tx','acc');
+      const t=S.tx[0];o.nodig=M.bnNeed(t);location.hash='opschonen';await w(700);o.kaart=!!document.getElementById('bnB');
+      M.pdfToCsv(M.parsePdf(mk()).tx,mk());const A=M.analyse();o.geenDubbel=A.find(x=>+x.a===40).st==='dup'&&A.find(x=>+x.a===-5).st==='new';
+      const R=await M.bnFrom([1],null,async()=>mk());o.hersteld=R.ch.length===1&&R.left===0&&t.x.Tegenpartij==='TESTFONDS PROEVEN NOORD'&&t.x.Mededeling.endsWith('PIET')&&/testfonds proeven noord/i.test(t.n)&&t.c==='gez'&&t.a===40&&t.x['Eigen veld']==='blijft'&&S.tx.length===1;o.klaar=!M.bnNeed(t);
+      M.bnUndo(R.ch)();o.terug=M.bnNeed(t)&&t.n.startsWith('12-10');return o})()''')
+    check('BNP-uittreksel: kolommen apart, geen voettekst, oude verrichtingen hersteld zonder dubbels', all(r.values()), str(r))
+    pb_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
