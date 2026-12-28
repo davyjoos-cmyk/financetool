@@ -6484,7 +6484,7 @@ function y42One(){const K=S.cfg.trKeep||{},M=y42OwnMap();let n=0;S.tx.forEach(t=
  L.forEach(t=>{delete t._dn})}catch(e){console.warn(e)}return out}}
 /* opgesplitste bedragen: één betaling die als twee stortingen aankomt (of omgekeerd) */
 function y42Splits(){const pool=S.acc.filter(a=>!HOLD_T.includes(a.t)).map(a=>a.id),N=S.cfg.trNo||{};const L=S.tx.filter(t=>t.c!=='tr'&&!t.pr&&pool.includes(t.ac)&&+t.a);const out=[];
- L.filter(t=>+t.a<0&&Math.abs(+t.a)>=20).forEach(t=>{const ta=Math.abs(+t.a);const C=L.filter(u=>+u.a>0&&u.ac!==t.ac&&Math.abs(xDays(t.d,u.d))<=3&&+u.a<ta);for(let i=0;i<C.length&&out.length<30;i++)for(let j=i+1;j<C.length;j++){if(C[i].ac!==C[j].ac)continue;if(Math.abs(+C[i].a+ +C[j].a-ta)<0.011&&!N[t.id+'|'+C[i].id]){out.push({t,us:[C[i],C[j]]});return}}});return out}
+ L.filter(t=>+t.a<0&&Math.abs(+t.a)>=20).forEach(t=>{const ta=Math.abs(+t.a);const C=L.filter(u=>+u.a>0&&u.ac!==t.ac&&Math.abs(xDays(t.d,u.d))<=3&&+u.a<ta&&trDay(t,u));for(let i=0;i<C.length&&out.length<30;i++)for(let j=i+1;j<C.length;j++){if(C[i].ac!==C[j].ac)continue;if(Math.abs(+C[i].a+ +C[j].a-ta)<0.011&&!N[t.id+'|'+C[i].id]){out.push({t,us:[C[i],C[j]]});return}}});return out}
 /* 2. rekeningen leren: tegenrekeningen die vaak terugkomen en op een exchange of eigen rekening lijken */
 function y42Learn(){const M=y42OwnMap(),no=S.cfg.notOwn||{},G={};S.tx.forEach(t=>{const ib=y42Cp(t);if(!ib||!ibanOk(ib)||M.has(ib)||no[ib])return;const txt=x2Txt(t);const ex=(txt.match(X42EX)||[])[1];const tw=TRW.test(txt)||P_OWN.test(txt);if(!ex&&!tw)return;const g=G[ib]=G[ib]||{ib,n:0,ex:'',nm:{},out:0,inn:0};g.n++;if(ex)g.ex=ex;const tp=String(t.x?.['Tegenpartij']||'').trim();if(tp)g.nm[tp]=(g.nm[tp]||0)+1;+t.a<0?g.out++:g.inn++});
  return Object.values(G).filter(g=>g.n>=2&&(g.ex||(g.out&&g.inn))).map(g=>({...g,name:g.ex||Object.entries(g.nm).sort((a,b)=>b[1]-a[1])[0]?.[0]||'Eigen rekening'})).sort((a,b)=>b.n-a.n).slice(0,15)}
@@ -8992,6 +8992,18 @@ const srA=id=>S.acc.find(a=>a.id===id),srSame=(p,q)=>kidOf(srA(p))===kidOf(srA(q
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-srl]');if(!b)return;const I=new Set(b.dataset.srl.split(','));dlShow({t:'Los van de rest',L:S.tx.filter(t=>I.has(t.id)),how:'Tik op de verrichting om te zien waar ze vandaan komt of om de datum aan te passen.'})});
 {const s=document.createElement('style');s.textContent='.srh{margin:8px 0}.srh small{display:block;font-size:13px;overflow-wrap:anywhere}';document.head.appendChild(s)}
 Object.assign(window.__mf,{kidOf,own,srGuess,dqMk,stmtGaps,gapTxt,trCands:()=>trCands(),y42Target,ebNorm,dqBal,skAnchors,parts});
+/* ---------- overboekingen: geld komt niet aan voor het vertrokken is ----------
+   Een storting op dezelfde dag of later is normaal. Een storting 'voor' de afname kan alleen omdat een bank soms pas de volgende werkdag boekt. */
+const tdN=d=>Math.round(Date.parse(String(d).slice(0,10)+'T00:00:00Z')/864e5);
+/* staat de echte uitvoeringsdatum in de tekst van de bank, dan telt die (hoogstens een week voor de boeking) */
+function tdReal(t){const b=t.x?.['Datum betaling'];if(b&&/^\d{4}-\d{2}-\d{2}$/.test(b)){const k=tdN(t.d)-tdN(b);if(k>0&&k<=7)return b}return t.d}
+const tdHol={};
+function tdWork(n){return tdHol[n]??(tdHol[n]=!x22BankClosed(new Date(n*864e5).toISOString().slice(0,10)))}
+/* geeft {dd: hoe goed de datums passen (laag is beter), late: de bank boekte later}, of null als het niet kan */
+function trDay(t,u){const a=tdN(tdReal(t)),b=tdN(tdReal(u));if(b>=a)return{dd:b-a,late:false};if(a-b>5)return null;let w=0;for(let n=b+1;n<=a;n++)if(tdWork(n))w++;return w<=1?{dd:1.5,late:true}:null}
+{const _tc=trCands;trCands=function(){const out=_tc.apply(this,arguments);try{return out.map(c=>{const r=trDay(c.t,c.u);if(!r)return null;return{...c,dd:r.dd,late:r.late,sc:c.sc+(r.dd===0&&c.t.d!==c.u.d&&!c.fz?1:0)}}).filter(Boolean)}catch(e){console.warn(e);return out}}}
+{const _r=rTrSug;rTrSug=function(){const r=_r.apply(this,arguments);try{const rows=$('trSugL')?[...$('trSugL').querySelectorAll('.it')]:[];trSug.slice(0,30).forEach((c,i)=>{const el=rows[i],bt=el&&el.querySelector('.bt');if(c.late&&bt)bt.insertAdjacentHTML('beforebegin',`<small class="hint" style="display:block">${esc(accName(c.t.ac))} boekte dit waarschijnlijk een werkdag later. Daarom lijkt het geld eerder aan te komen.</small>`)})}catch(e){}return r}}
+window.__mf&&Object.assign(window.__mf,{trDay,trCands:()=>trCands(),rTrSug:()=>rTrSug()});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();
