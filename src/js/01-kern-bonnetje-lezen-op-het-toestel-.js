@@ -301,10 +301,10 @@ $('anP').onchange=rAnalyse;$('anC').onchange=rAnalyse;
 /* ---------- abonnementen herkennen ---------- */
 const normKey=n=>String(n||'').toLowerCase().replace(/[0-9]+/g,' ').replace(/[^a-zà-ÿ& ]+/g,' ').trim().split(/\s+/).filter(w=>w.length>1).slice(0,3).join(' ');
 function detectSubs(){const from=addM(ym(new Date()),-12)+'-01',G={};
- S.tx.filter(t=>t.d>=from&&+t.a<0&&t.c!=='tr'&&t.c!=='set'&&t.c!=='inc'&&(!t.c||t.c==='ov'||t.c==='sub'||catG(t.c)==='var')).forEach(t=>{const k=normKey(t.n);if(k)(G[k]=G[k]||[]).push(t)});
+ S.tx.filter(t=>t.d>=from&&+t.a<0&&t.c!=='tr'&&t.c!=='set'&&t.c!=='inc'&&(!t.c||t.c==='ov'||t.c==='sub'||catG(t.c)==='var')).forEach(t=>{if(nbOwn(t))return;const k=nbKey(t);if(k)(G[k]=G[k]||[]).push(t)});
  const subWords=S.sub.map(s=>String(s.n).toLowerCase().split(/\s+/).filter(w=>w.length>=4));
  return Object.entries(G).map(([k,L])=>{const months=new Set(L.map(t=>t.d.slice(0,7)));if(months.size<3)return null;const am=L.map(t=>Math.abs(+t.a)).sort((a,b)=>a-b),med=am[am.length>>1];if(am.filter(a=>Math.abs(a-med)<=med*.15).length<3)return null;
-  if(S.cfg.ign.includes(k)||subWords.some(ws=>ws.some(w=>k.includes(w))))return null;const last=L.reduce((a,t)=>t.d>a.d?t:a);const nx=pd(last.d);nx.setMonth(nx.getMonth()+1);return{k,n:last.n,a:Math.round(med*100)/100,nx:ymd(nx),c:months.size}}).filter(Boolean).sort((a,b)=>b.a-a.a)}
+  const ks=[...new Set([k,...L.map(t=>normKey(t.n))])];/* ook wat je vroeger onder de oude naam wegklikte */if(ks.some(x=>x&&S.cfg.ign.includes(x))||subWords.some(ws=>ws.some(w=>k.includes(w))))return null;const last=L.reduce((a,t)=>t.d>a.d?t:a);const nx=pd(last.d);nx.setMonth(nx.getMonth()+1);{const cap=titleOf(last);var nmL=cap===cap.toLowerCase()?cap.replace(/(^|\s)\p{L}/gu,m=>m.toUpperCase()):cap}return{k,ks,n:nmL,a:Math.round(med*100)/100,nx:ymd(nx),c:months.size}}).filter(Boolean).sort((a,b)=>b.a-a.a)}
 function rDetect(){const L=detectSubs();$('sDet').innerHTML=L.map(s=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto"><span>${esc(s.n)}<br><small class="mut">${s.c} maanden · ±${f2(s.a)}</small></span><button class="btn ghost" data-dadd="${esc(s.k)}" style="min-height:36px;padding:4px 10px">Toevoegen</button><button class="del" data-dign="${esc(s.k)}" aria-label="Negeren">×</button></div>`).join('')||'<p class="mut">Niets nieuws gevonden.</p>'}
 
 /* ---------- formulier: splitsen en delen ---------- */

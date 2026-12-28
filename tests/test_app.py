@@ -2300,9 +2300,20 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.sub=[{id:'a1',n:'Xyv Oost Vlaanderen',a:22.52,f:'m',nx:D(3)},{id:'a2',n:lang,a:22.52,f:'m',nx:D(4)},{id:'a3',n:'Ledenbijdrage XYV',a:22.52,f:'m',nx:D(5),c:'sub'},{id:'a4',n:'Netproef',a:22.52,f:'m',nx:D(5)}];M.mark('sub');
       const G=M.sbDups();o.groep=G.length===1&&G[0].length===3;location.hash='meer';await w(200);location.hash='overzicht';await w(700);const li=[...document.querySelectorAll('#oUp li')];o.eenKeer=li.filter(x=>/xyv/i.test(x.textContent)).length===1&&li.length===2&&!/Mandaat/.test($('oUp').textContent);o.breed=li.every(x=>x.scrollWidth<=x.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth;
       document.querySelector('#oUp [data-sbd]').click();o.vraag=S.sub.length===4&&!!$('sbY');$('sbY').click();o.samen=S.sub.length===2&&S.sub.some(x=>x.id==='a3')&&M.sbDups().length===0;$('toastU').click();o.terug=S.sub.length===4;
-      S.sub=[{id:'a3',n:'Ledenbijdrage XYV',a:22.52,f:'m',nx:D(5)}];S.tx=[];for(let i=1;i<=5;i++)S.tx.push({id:'d'+i,d:D(-30*i),a:-22.52,n:lang,c:'',src:'imp'},{id:'e'+i,d:D(-30*i),a:-9.99,n:'Europese domiciliëring PROEFFIT Mandaat nummer : N2',c:'',src:'imp'});M.mark('sub','tx');const L=M.detectSubs();o.nietOpnieuw=L.length===1&&L[0].n==='PROEFFIT';return o})()''')
+      S.sub=[{id:'a3',n:'Ledenbijdrage XYV',a:22.52,f:'m',nx:D(5)}];S.tx=[];for(let i=1;i<=5;i++)S.tx.push({id:'d'+i,d:D(-30*i),a:-22.52,n:lang,c:'',src:'imp'},{id:'e'+i,d:D(-30*i),a:-9.99,n:'Europese domiciliëring PROEFFIT Mandaat nummer : N2',c:'',src:'imp'});M.mark('sub','tx');const L=M.detectSubs();o.nietOpnieuw=L.length===1&&L[0].n==='Proeffit';return o})()''')
     check('abonnementen: dubbele één keer getoond en samen te voegen, leesbare naam, past op gsm', all(r.values()), str(r))
     ps_.close()
+
+    pi2 = fresh(b); pi2 = pi2[0] if isinstance(pi2, tuple) else pi2
+    r = pi2.evaluate('''(()=>{const M=window.__mf,S=M.S,o={};const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+      const A='BE68 5390 0754 7034',B='BE73 7350 1234 5660';o.slecht=['Be72 0000 0000 7016 EUR Gebabebb','BE08 0000 0000 1513 EUR','KEYTBEBB','Gebabebb'].every(M.nmBad);o.goed=!['Bakkerij Proef','Piet Proef BE68 5390 0754 7034','Bebat','H&M 0123 Aalst','CCV*TEST'].some(M.nmBad);
+      S.tx=[];S.sub=[];S.pay=[];S.acc=[{id:'x',n:'Zicht',t:'Zichtrekening',s:0}];S.cfg.ign=[];S.cfg.dsSeen={};for(let i=1;i<=5;i++)S.tx.push({id:'a'+i,d:D(-30*i),a:-20,n:'Be68 5390 0754 7034 EUR',c:'',ac:'x',src:'imp',x:{'IBAN tegenpartij':A}},{id:'b'+i,d:D(-30*i),a:-25,n:'Be73 7350 1234 5660 EUR Gebabebb',c:'',ac:'x',src:'imp',x:{'IBAN tegenpartij':B}},{id:'c'+i,d:D(-30*i),a:-29.97,n:'proef mutualiteit',c:'',ac:'x',src:'imp'});
+      S.tx.push({id:'z',d:D(-400),a:-7,n:'Piet Proef',c:'',ac:'x',src:'imp',x:{'IBAN tegenpartij':A,'Tegenpartij':'Piet Proef'}});M.mark('tx','sub','pay','acc','cfg');
+      const N=M.detectSubs().map(x=>x.n).sort();o.namen=JSON.stringify(N)===JSON.stringify(['Onbekend · …5660','Piet Proef','Proef Mutualiteit'].sort());o.lijst=M.titleOf(S.tx[0])==='Piet Proef';
+      S.sub=[{id:'s',n:'Piet Proef',a:20,f:'m',nx:''}];M.mark('sub');o.bestaat=!M.detectSubs().some(x=>x.n==='Piet Proef');
+      S.pay=[{id:'p',n:'Garage Zonnig',nr:B}];M.mark('pay');o.begunstigde=M.detectSubs().some(x=>x.n==='Garage Zonnig');S.acc.push({id:'y',n:'Spaar',t:'Spaarrekening',s:0,nr:B});M.mark('acc');o.eigen=!M.detectSubs().some(x=>x.a===25);return o})()''')
+    check('rekeningnummer is geen naam: echte naam opgezocht, geen eigen rekening of bestaand abonnement', all(r.values()), str(r))
+    pi2.close()
 
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
