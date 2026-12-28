@@ -132,7 +132,7 @@ function x2B80(){if(cur!==curPer())return[];const[f0,t0]=per(cur);const td=today
 function x2Forgot(){const td=today(),no=S.cfg.fgNo||{};return S.acc.filter(a=>own(a)&&!no[a.id]&&!['Maaltijdcheques','Ecocheques','Contant','Ander bezit','Pensioen (groepsverzekering)','Pensioensparen','Cold wallet'].includes(a.t)&&!(a.h&&a.h.length&&a.ex)).map(a=>{const ds=[a.sd||'',...S.imp.filter(e=>e.ac===a.id).map(e=>e.to||''),...S.tx.filter(t=>t.ac===a.id&&t.src==='imp').map(t=>t.d)].filter(Boolean).sort();const l=ds[ds.length-1]||'';return{a,l,days:l?xDays(l,td):9999}}).filter(x=>x.l&&x.days>=90).sort((a,b)=>b.days-a.days)}
 
 /* --- nieuwe terugkerende betalingen --- */
-function x2NewSubs(){const seen=S.cfg.dsSeen||{};return detectSubs().filter(s=>!seen[s.k])}
+function x2NewSubs(){const seen=S.cfg.dsSeen||{};return detectSubs().filter(s=>!(s.ks||[s.k]).some(k=>seen[k]))}
 
 /* --- loon: evolutie, netto per uur, verlof, werkloosheid --- */
 const x2Hours=u=>{const s=String(u||'').trim();let m=s.match(/^(\d{1,3}):(\d{2})/);if(m)return +m[1]+ +m[2]/60;m=s.match(/^(\d{1,3})[,.](\d{1,2})/);if(m)return +(m[1]+'.'+m[2]);m=s.match(/^(\d{1,3})$/);return m?+m[1]:0};
