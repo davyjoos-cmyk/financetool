@@ -1,0 +1,4 @@
+/* Foto van een bon terughalen als Android de app tijdens de camera stopte, en tonen waarom ze stopte */
+window.__cam=()=>{let j='';try{j=window.Android.takeCam()}catch(e){}if(!j)return;try{const o=JSON.parse(j),bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);toast('De foto van daarnet is teruggevonden');onReceipt(new File([u],o.name||'bon.jpg',{type:o.mime||'image/jpeg'}))}catch(e){toast('De foto kon niet teruggehaald worden')}};
+window.__diag=()=>{let s='';try{s=window.Android.takeDiag()}catch(e){}if(!s)return;x32Sheet('🩺 De app werd onverwacht gestopt',`<p class="mut" style="font-size:13px">Stuur gerust een schermafbeelding van deze melding, dan kan de oorzaak gezocht worden.</p><p style="overflow-wrap:anywhere">${esc(s)}</p>`,'')};
+if(window.MF_APK&&window.Android)setTimeout(()=>{window.__diag();window.__cam()},1100);
