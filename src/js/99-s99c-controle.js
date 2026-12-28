@@ -22,11 +22,14 @@ function skCheck(a){const k=txVer+'|'+S.imp.length+'|'+(typeof dqVer!=='undefine
   const df=e[j]-base,L=T.filter(t=>t.bd>P[from].d&&t.bd<=P[j].d).map(t=>t.t),last=j===P.length-1,fresh=last&&xDays(P[j].d,today())<=4;
   bad.push({a,d1:P[from].d,d2:P[j].d,diff:df/100,L,fresh,key:[a.id,P[from].d,P[j].d,df].join('|')});base=e[j];from=j}
  return skV[a.id]={n:P.length,bad:bad.filter(b=>!(S.cfg.skOk||{})[b.key]),good,to:P[P.length-1].d,first:P[0].d}}
+/* de verrichtingen die niet op het uittreksel staan en samen precies het verschil verklaren, en hun tweelingzus die er wel op staat */
+function skExtra(b){const N=S.cfg.skN;if(!N)return[];const v=skC(b.diff),no=b.L.filter(t=>N[t.id]),h=no.filter(t=>skAmt(t)===v);return h.length?h.slice(0,1):no.length&&sum(no,skAmt)===v?no:[]}
+function skTwin(t,not){const N=S.cfg.skN||{};return S.tx.filter(u=>u!==t&&u.ac===t.ac&&u.c!=='set'&&skAmt(u)===skAmt(t)&&!N[u.id]&&!(not&&not.has(u.id))&&Math.abs(xDays(u.d,t.d))<=10).sort((p,q)=>(sameTx(q,titleOf(t))?1:0)-(sameTx(p,titleOf(t))?1:0)||Math.abs(xDays(p.d,t.d))-Math.abs(xDays(q.d,t.d)))[0]}
 /* wat kan het zijn: dezelfde betaling twee keer, een bedrag te veel, of iets dat ontbreekt */
 function skWhy(b){const v=skC(b.diff),same=b.L.filter(t=>skAmt(t)===v),tw=same.filter(t=>b.L.some(u=>u!==t&&skAmt(u)===v&&Math.abs(xDays(t.d,u.d))<=3)),m=f2(Math.abs(b.diff));
  /* na het nalezen van de pdf's weet de app wat op je uittreksels staat en wat niet */
- const N=S.cfg.skN,no=N?b.L.filter(t=>N[t.id]):[],hit=no.filter(t=>skAmt(t)===v),X=hit.length?hit.slice(0,1):no.length&&sum(no,skAmt)===v?no:[];
- if(X.length){const t=X[0],w=X.length===1&&S.tx.filter(u=>u!==t&&u.ac===t.ac&&skAmt(u)===skAmt(t)&&!N[u.id]&&Math.abs(xDays(u.d,t.d))<=10).sort((p,q)=>Math.abs(xDays(p.d,t.d))-Math.abs(xDays(q.d,t.d)))[0];
+ const N=S.cfg.skN,X=skExtra(b);
+ if(X.length){const t=X[0],w=X.length===1&&skTwin(t);
   return w?{s:`${m} staat één keer op je uittreksels, maar twee keer in de app. Eén van deze twee mag weg.`,L:[t,w]}:{s:X.length===1?`Deze verrichting van ${m} staat in de app, maar niet op het uittreksel van deze rekening. Misschien betaalde je met een andere rekening.`:`Deze ${X.length} verrichtingen staan in de app, maar niet op het uittreksel van deze rekening.`,L:X}}
  if(!b.L.length)return{s:`Er staan geen verrichtingen in deze periode. Waarschijnlijk ontbreekt een uittreksel.`,L:[]};
  if(tw.length)return{s:`${m} staat misschien dubbel.`,L:tw};if(same.length&&!N)return{s:`Er is een verrichting van precies ${m} die misschien niet op deze rekening hoort.`,L:same};
