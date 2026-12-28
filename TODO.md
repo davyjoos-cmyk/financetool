@@ -509,4 +509,4 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [ ] Echte kost van betalingen in vreemde munt tegenover de officiële koers
 
 ### Zelf te doen
-- [ ] Bitvavo koppelen in de Data Hub (API-sleutel met alleen leesrechten)
+- [x] Bitvavo koppelen in de Data Hub (API-sleutel met alleen leesrechten)
