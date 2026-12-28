@@ -2248,6 +2248,19 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('beurs koppelen: geen tweede rekening, dubbele veilig weghalen met kostprijs en ongedaan', all(r.values()), str(r))
     pv_.close()
 
+    pw_ = fresh(b); pw_ = pw_[0] if isinstance(pw_, tuple) else pw_
+    r = pw_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},T=id=>S.tx.find(t=>t.id===id);
+      S.acc=[{id:'tA',n:'Testbank zicht',inst:'Testbank',t:'Zichtrekening',s:0,nr:'BE73735012345660'},{id:'tB',n:'Revolut zicht',inst:'Revolut',t:'Zichtrekening',s:0},{id:'tC',n:'BUX',inst:'BUX',t:'ETF / aandelen',s:0,h:[]}];
+      S.tx=[];const mk=(id,ac,d,a,n,x)=>S.tx.push({id,ac,d,a,n,c:'tr',src:'imp',x});
+      mk('t1','tA','2026-01-02',-25,'Aacb Bux Clients',{'Tegenpartij':'AACB BUX CLIENTS'});mk('t2','tB','2026-01-03',25,'Piet Testman, BE73735012345660',{'IBAN tegenpartij':'BE73735012345660'});
+      mk('t3','tA','2026-01-05',-25,'Piet Testman Revolut',{});mk('t4','tA','2026-02-27',-25,'Uw doorlopende betalingsopdracht - Uw ABNCNL2A Uitvoeringsdatum : AACB BUX CLIENTS',{});mk('t5','tB','2026-03-02',25,'Piet Testman',{'IBAN tegenpartij':'BE73735012345660'});
+      const C=M.trCands(),h=(a,b)=>C.some(c=>c.t.id===a&&c.u.id===b);o.bux=!h('t1','t2')&&!h('t4','t5');o.wel=h('t3','t2');o.titel=M.titleOf(T('t4')).toLowerCase()==='aacb bux clients';
+      Object.assign(T('t1'),{pr:'t2',al:1,fr:'tA',to:'tB'});Object.assign(T('t2'),{pr:'t1',al:1,fr:'tA',to:'tB'});M.mark('tx','acc');o.fout=M.tpWrong().length===1;
+      location.hash='overzicht';await w(300);location.hash='verrichtingen';await w(700);const b=document.querySelector('[data-tpx="t1"]');o.kaart=!!b;b.click();await w(200);o.los=T('t1').pr!=='t2'&&!M.tpWrong().length;o.juist=T('t2').pr==='t3'||h('t3','t2');
+      document.getElementById('toastU').click();await w(200);o.terug=T('t1').pr==='t2'&&T('t2').pr==='t1'&&!T('t3').pr;return o})()''')
+    check('overboeking: begunstigde moet bij de andere rekening horen, foute koppeling los te maken', all(r.values()), str(r))
+    pw_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

@@ -9,6 +9,6 @@ function ocOk(c){if(ocBuy(c.t)||ocBuy(c.u))return false;if(!ocOwnSide(c.t,c.u)||
 {const _tc=trCands;trCands=function(){const out=_tc.apply(this,arguments);try{return Array.isArray(out)?out.filter(c=>c.t.c==='tr'&&c.u.c==='tr'||ocOk(c)):out}catch(e){console.warn(e);return out}}}
 /* duidelijker: wat ging uit, wat kwam binnen, en tik voor de details */
 {const _r=rTrSug;rTrSug=function(){const r=_r.apply(this,arguments);try{const L=trSug.slice(0,30);const rows=$('trSugL')?[...$('trSugL').querySelectorAll('.it')]:[];rows.forEach((el,i)=>{const c=L[i];if(!c)return;const sp=el.querySelector('span.mut');if(!sp)return;
-  const ln=(t,w)=>`<span role="button" tabindex="0" data-dtopen="${esc(t.id)}" style="display:block;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${w} ${esc(accName(t.ac))} · ${esc(dLbl(t.d))}: ${esc(t.n||'')}</span>`;sp.innerHTML=ln(c.t,'Uit')+ln(c.u,'In')})}catch(e){}return r}}
+  const ln=(t,w)=>`<span role="button" tabindex="0" data-dtopen="${esc(t.id)}" style="display:block;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${w} ${esc(accName(t.ac))} · ${esc(dLbl(t.d))}: ${esc(titleOf(t))}</span>`;sp.innerHTML=ln(c.t,'Uit')+ln(c.u,'In')})}catch(e){}return r}}
 document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('[data-dtopen]');if(!s)return;e.stopPropagation();if(typeof dtOpen==='function')dtOpen(s.dataset.dtopen)},true);
 window.__mf&&Object.assign(window.__mf,{ocOk,ocBuy,trC:()=>trCands()});
