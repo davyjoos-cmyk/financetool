@@ -27,7 +27,7 @@ async function ogScan(files,onp,rd){rd=rd||ogRead;const no=S.cfg.ogNo||{},have=n
   S.cfg.skP={...(S.cfg.skP||{}),...Q.P};S.cfg.skX={...X,...Q.X,...T};S.cfg.skN=N;S.cfg.skPv=2;skK='';mark('cfg')}
  return{nb:Q.n,L:C.filter(o=>!no[o.r]).map(o=>wis.has(o.r)?{...o,w:1}:o).sort((p,q)=>p.d<q.d?1:-1),bad,n}}
 /* nieuw uittreksel met een betaling die er al stond zonder nummer van de bank: onthoud de boekingsdag */
-document.addEventListener('click',e=>{if(e.target.id!=='impGo'||typeof impRows==='undefined')return;try{const X={};(impRows||[]).forEach(x=>{if(x.st==='dup'&&x.dupOf&&bnRef(x.xd&&x.xd['Originele tekst'])&&!ogRef(x.dupOf.x,x.dupOf))X['t:'+x.dupOf.id]=skD({d:x.d,x:x.xd})});if(Object.keys(X).length){S.cfg.skX={...(S.cfg.skX||{}),...X};skK='';mark('cfg')}}catch(err){console.warn(err)}},true);
+document.addEventListener('click',e=>{if(e.target.id!=='impGo'||typeof impRows==='undefined')return;try{const X={};(impRows||[]).forEach(x=>{const o=x.st==='dup'?x.dupOf:x.st==='maybe'&&!x.take?x.m:null;if(o&&bnRef(x.xd&&x.xd['Originele tekst'])&&!ogRef(o.x,o))X['t:'+o.id]=skD({d:x.d,x:x.xd})});if(Object.keys(X).length){S.cfg.skX={...(S.cfg.skX||{}),...X};skK='';mark('cfg')}}catch(err){console.warn(err)}},true);
 let ogBusy=false;
 async function ogGo(){if(ogBusy)return;ogBusy=true;x32Sheet('Overgeslagen verrichtingen zoeken','<p id="ogS" style="margin:0">Bestanden openen…</p>',[]);const say=s=>{const e=$('ogS');if(e)e.textContent=s};
  try{const F=[];for(const f of ogFiles()){const o=await x12DB.get('files',f.id);if(o&&o.buf)F.push(new File([o.buf],o.name||f.name,{type:'application/pdf'}))}if(!F.length){say('Er zijn geen bewaarde uittreksels van BNP of bpost om in te zoeken.');return}

@@ -2429,6 +2429,24 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.tx=S.tx.filter(t=>t.id!=='q');/* echt ontbrekend wordt gevonden */S.tx=S.tx.filter(t=>t.id!=='n3');M.mark('tx');R=await scan();o.ontbreekt=R.L.length===1&&R.L[0].a===-47;return o}""")
     check('saldocontrole: betaling zonder banknummer krijgt de boekingsdag van het uittreksel', all(r.values()) and not errB, str(r)+str(errB)[:300])
     pgB.close()
+    pgD, errD = fresh(b)
+    r=pgD.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},I='BE71096123456769',$=i=>document.getElementById(i),w=n=>new Promise(r=>setTimeout(r,n));
+      const x=(ref)=>({'Originele tekst':'0001 Betaling | Bankreferentie : '+ref+'0000000001'});
+      S.demo=false;S.acc=[{id:'g1',n:'Zicht',t:'Zichtrekening',nr:I,s:0}];S.imp=[];S.cfg.skM={};['skP','skX','skN','skPv'].forEach(k=>delete S.cfg[k]);
+      const D=['2025-03-03','2025-03-04','2025-03-07','2025-03-10','2025-03-20'],A=[-5.5,-12,-20,-30];
+      const F=A.map((a,i)=>({name:I+'-EX-2025-'+(i+3)+'.pdf',r:{ib:I,meta:{b0:1000+A.slice(0,i).reduce((p,q)=>p+q,0),b0d:D[i],b1:1000+A.slice(0,i+1).reduce((p,q)=>p+q,0),b1d:D[i+1]},tx:[{d:D[i+1],a,n:'Maandkost'+i,xd:x(D[i+1].slice(2).replace(/-/g,'')+i)}]}}));
+      S.tx=A.map((a,i)=>({id:'n'+i,d:D[i+1],a,n:'Maandkost '+'abcd'[i]+'xyz',c:'',ac:'g1',src:'imp',x:F[i].r.tx[0].xd}));
+      /* de eerste staat twee keer, met een categorie en notitie op de foute; de derde lijkt dubbel maar heeft een andere naam */
+      S.tx.push({id:'e1',d:'2025-03-08',a:-5.5,n:'Maandkost axyz',c:'x',nt:'nota',ac:'g1',src:'imp'},{id:'e2',d:'2025-03-12',a:-20,n:'Heel iets anders',c:'x',ac:'g1',src:'imp'});M.mark('tx','acc','cfg','imp');
+      await M.ogScan(F,null,async f=>f.r);const P=M.bwdPairs();o.paren=P.length===2&&P.find(p=>p.t.id==='e1').w.id==='n0'&&P.find(p=>p.t.id==='e1').sure&&!P.find(p=>p.t.id==='e2').sure;
+      o.lijst=M.nkBuild().some(r=>r.k==='bwd');M.skOpen('g1');await w(100);const bt=document.querySelector('[data-bwdo]');o.knop=!!bt&&bt.textContent.includes('2 dubbels');bt.click();await w(150);o.vinkjes=document.querySelectorAll('[data-bwd]').length===2&&document.querySelectorAll('[data-bwd]:checked').length===1&&S.tx.length===6;
+      $('bwdY').click();await w(200);const n0=S.tx.find(t=>t.id==='n0');o.weg=S.tx.length===5&&!S.tx.some(t=>t.id==='e1')&&n0&&n0.c==='x'&&n0.d==='2025-03-04'&&M.skCheck(S.acc[0]).bad.length===1;
+      $('toastU').click();await w(200);o.terug=S.tx.length===6&&S.tx.find(t=>t.id==='n0').c===''&&M.skCheck(S.acc[0]).bad.length===2;return o}""")
+    check('dubbels volgens het uittreksel: samen tonen, opruimen en terugzetten', all(r.values()) and not errD, str(r)+str(errD)[:300])
+    r=pgD.evaluate("""async()=>{const M=window.__mf,S=M.S;S.tx=[{id:'k1',d:'2025-04-01',a:-5.5,n:'Maandkost pakket',on:'Maandkost pakket',c:'x',ac:'g1',src:'imp'}];S.cfg.skX={};M.mark('tx','cfg');
+      const O='0001 Maandkost pakket | Bankreferentie : 2504050000000001';M.pdfToCsv([{d:'2025-04-05',a:-5.5,n:'Maandkost pakket',xd:{'Originele tekst':O},ac:'g1'},{d:'2025-04-20',a:-5.5,n:'Maandkost pakket',xd:{'Originele tekst':O.replace('250405','250420')},ac:'g1'}],null);const R=M.analyse();return R.map(x=>x.st).join()}""")
+    check('import: zelfde betaling op een andere dag wordt eerst gevraagd', r=='maybe,new' and not errD, str(r)+str(errD)[:300])
+    pgD.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
