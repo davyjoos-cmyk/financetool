@@ -508,5 +508,8 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [x] ~~Mislukte en teruggestorte domiciliëringen melden~~: vervalt, niet nodig (28 december)
 - [x] ~~Echte kost van betalingen in vreemde munt tegenover de officiële koers~~: vervalt, niet nodig (28 december)
 
+## Uittreksels per rekening (28 december)
+- [ ] Aantal verrichtingen ook per jaar tonen, naast het aantal uittreksels, en een totaal voor alle rekeningen samen
+
 ### Zelf te doen
 - [x] Bitvavo koppelen in de Data Hub (API-sleutel met alleen leesrechten)
