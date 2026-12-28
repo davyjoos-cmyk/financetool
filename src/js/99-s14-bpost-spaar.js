@@ -27,7 +27,7 @@ function bpParse(L){const tx=[],nrs=new Set(),bij={};let ib='',kind='',b0=null,b
   if((m=l.match(/^Referentie\s*:\s*(\S+)/))){cur.xd['Referentie']=m[1];return}
   if((m=l.match(/^Mededeling\s*:\s*(.*)$/))){if(m[1].trim())cur.xd['Mededeling']=m[1].trim().slice(0,200);return}
   if(/^Kaart nr\./i.test(l))return;
-  if((m=l.match(/^(.*?)\s+(\d\d)-(\d\d)-(\d{4})\s+(\d\d:\d\d)$/))){cur.xd['Tegenpartij']=m[1].replace(/\s+/g,' ').trim();cur.xd['Datum kaartbetaling']=`${m[4]}-${m[3]}-${m[2]} ${m[5]}`;cur._y=+m[4];cur._cm=+m[3];return}
+  if((m=l.match(/^(.*?)\s+(\d\d)-(\d\d)-(\d{4})\s+(\d\d:\d\d)$/))){const tp0=m[1].replace(/\s+/g,' ').trim();/* 'Datum & tijdstip:' is een etiket, geen winkel */if(tp0&&!/^datum\s*(?:&|en)\s*tijdstip\s*:?$|:\s*$/i.test(tp0))cur.xd['Tegenpartij']=tp0;cur.xd['Datum kaartbetaling']=`${m[4]}-${m[3]}-${m[2]} ${m[5]}`;cur._y=+m[4];cur._cm=+m[3];return}
   if((m=l.match(/^([A-Z]{2}\d{2}(?: ?[0-9A-Z]{4}){2,7}(?: ?[0-9A-Z]{1,4})?)(?:\s{2,}(.*))?$/))){cur.xd['IBAN tegenpartij']=m[1].replace(/\s/g,'');if(m[2])cur.xd['Referentie']=m[2].trim();return}
   if(cur._l<=3&&!cur.xd['Tegenpartij']&&!/\d{4}\s|,\d|\d+\/\d+/.test(l)){cur.xd['Tegenpartij']=l;return}
   if(/^\d{4}\s/.test(l)||/\d+\/\d+|,\d+/.test(l))return;/* adresregels niet bewaren */
