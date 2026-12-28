@@ -2225,6 +2225,18 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('snelmenu: niet bij scrollen, past op het scherm, sluit met knop, ernaast of terug zonder iets te openen', isinstance(r,dict) and all(r.values()), str(r))
     pm_.close()
 
+    po_ = fresh(b); po_ = po_[0] if isinstance(po_, tuple) else po_
+    r = po_.evaluate('''(()=>{const M=window.__mf,S=M.S,D=(a,b,x)=>M.trDay({d:a,x},{d:b});const o={};
+      o.zelfde=D('2026-08-12','2026-08-12').dd===0;o.later=D('2026-08-12','2026-08-14').dd===2;o.dagvoor=D('2026-08-13','2026-08-12').late===true;o.weekend=!!D('2026-08-17','2026-08-14');o.feestdag=!!D('2026-12-28','2026-12-24');o.tweevoor=D('2026-08-13','2026-08-11')===null;
+      o.uitgevoerd=D('2026-08-13','2026-08-11',{'Datum betaling':'2026-08-11'}).dd===0;
+      S.acc.push({id:'odA',n:'Testbank zicht',t:'Zichtrekening',s:0},{id:'odB',n:'Testkaart zicht',t:'Zichtrekening',s:0});
+      const mk=(id,ac,d,a)=>S.tx.push({id,ac,d,a,n:'Overschrijving',c:'tr',src:'imp'});
+      mk('od1','odA','2026-08-13',-27.31);mk('od2','odB','2026-08-12',27.31);mk('od3','odA','2026-08-20',-28.42);mk('od4','odB','2026-08-18',28.42);mk('od5','odA','2026-08-20',-29.53);mk('od6','odB','2026-08-19',29.53);mk('od7','odB','2026-08-20',29.53);
+      const C=M.trCands(),h=(a,b)=>C.find(c=>c.t.id===a&&c.u.id===b);o.kan=!!h('od1','od2')&&h('od1','od2').late;o.kanniet=!h('od3','od4');o.eerst=h('od5','od7').dd<h('od5','od6').dd;
+      M.linkTr2();o.juist=S.tx.find(t=>t.id==='od5').pr==='od7';return o})()''')
+    check('overboeking: volgorde en werkdagen tellen, uitvoeringsdatum telt, juiste kant gekozen', all(r.values()), str(r))
+    po_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
