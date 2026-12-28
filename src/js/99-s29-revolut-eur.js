@@ -3,4 +3,4 @@ const RVE=/^(?:to|from|naar|van|aan|uit)\s+eur(?:\s|$)/i;
 function rveFix(){const R=new Set(S.acc.filter(a=>/revolut/i.test((a.inst||'')+' '+(a.n||''))).map(a=>a.id));if(!R.size)return[];const ch=[];
  S.tx.forEach(t=>{if(t.c==='tr'||!R.has(t.ac)||(S.cfg.rveNo||{})[t.id]||!RVE.test(String(t.on||t.n||'').trim()))return;ch.push([t,t.c]);t.c='tr';mark('tx-'+String(t.d).slice(0,7))});return ch}
 {let last=-1,busy=false;const _ra=renderAll;renderAll=function(){if(!busy&&S.tx.length!==last){busy=true;try{last=S.tx.length;const ch=rveFix();if(ch.length)setTimeout(()=>toast(`${ch.length} Revolut-verrichting${ch.length===1?'':'en'} ‘To/From EUR’ als overboeking gezet (naar een andere eigen Revolut-rekening)`,()=>{const no=S.cfg.rveNo=S.cfg.rveNo||{};ch.forEach(([t,c])=>{t.c=c;no[t.id]=1;mark('tx-'+String(t.d).slice(0,7))});mark('cfg');renderAll()},'Ongedaan maken'),1500)}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
-window.__mf&&Object.assign(window.__mf,{rveFix,trSugGet:()=>trSug});
+window.__mf&&Object.assign(window.__mf,{rveFix,trSugGet:()=>trSug,normN});
