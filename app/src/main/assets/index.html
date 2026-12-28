@@ -7403,7 +7403,7 @@ function bpParse(L){const tx=[],nrs=new Set(),bij={};let ib='',kind='',b0=null,b
   if((m=l.match(/^Referentie\s*:\s*(\S+)/))){cur.xd['Referentie']=m[1];return}
   if((m=l.match(/^Mededeling\s*:\s*(.*)$/))){if(m[1].trim())cur.xd['Mededeling']=m[1].trim().slice(0,200);return}
   if(/^Kaart nr\./i.test(l))return;
-  if((m=l.match(/^(.*?)\s+(\d\d)-(\d\d)-(\d{4})\s+(\d\d:\d\d)$/))){cur.xd['Tegenpartij']=m[1].replace(/\s+/g,' ').trim();cur.xd['Datum kaartbetaling']=`${m[4]}-${m[3]}-${m[2]} ${m[5]}`;cur._y=+m[4];cur._cm=+m[3];return}
+  if((m=l.match(/^(.*?)\s+(\d\d)-(\d\d)-(\d{4})\s+(\d\d:\d\d)$/))){const tp0=m[1].replace(/\s+/g,' ').trim();/* 'Datum & tijdstip:' is een etiket, geen winkel */if(tp0&&!/^datum\s*(?:&|en)\s*tijdstip\s*:?$|:\s*$/i.test(tp0))cur.xd['Tegenpartij']=tp0;cur.xd['Datum kaartbetaling']=`${m[4]}-${m[3]}-${m[2]} ${m[5]}`;cur._y=+m[4];cur._cm=+m[3];return}
   if((m=l.match(/^([A-Z]{2}\d{2}(?: ?[0-9A-Z]{4}){2,7}(?: ?[0-9A-Z]{1,4})?)(?:\s{2,}(.*))?$/))){cur.xd['IBAN tegenpartij']=m[1].replace(/\s/g,'');if(m[2])cur.xd['Referentie']=m[2].trim();return}
   if(cur._l<=3&&!cur.xd['Tegenpartij']&&!/\d{4}\s|,\d|\d+\/\d+/.test(l)){cur.xd['Tegenpartij']=l;return}
   if(/^\d{4}\s/.test(l)||/\d+\/\d+|,\d+/.test(l))return;/* adresregels niet bewaren */
@@ -8172,6 +8172,17 @@ x6StorCard=function(){const st=x6StorInfo;if(!st)return'';return x2Card('📦 Op
 window.__mf&&Object.assign(window.__mf,{opsDB});
 /* lukte de allereerste weergave niet (bv. opgestart op een scherm dat nog niet klaar was), dan nu opnieuw */
 if(window.__mfShowFail){window.__mfShowFail=0;setTimeout(()=>{try{resetForm()}catch(e){console.warn(e)}try{show()}catch(e){console.warn(e)}},0)}
+/* ---------- een etiket als naam ('Referentie opdrachtgever : …', 'Datum & tijdstip:') herstellen uit wat al bewaard is ---------- */
+const TPL=/^(?:referentie opdrachtgever|identificatie schuldeiser|contractnummer|bankreferentie|mandaat\w*|datum\s*(?:&|en)\s*tijdstip|nummer|kaart(?:nummer)?|uitvoeringsdatum|valutadatum|datum)\s*:?/i;
+const tpIsLbl=s=>{s=String(s||'').trim();return!!s&&(TPL.test(s)||/:\s*$/.test(s))};
+function tpFind(t){const s=[t.x?.['Mededeling'],t.x?.['Originele tekst'],t.n].filter(Boolean).join(' ').replace(/\s+/g,' ');const re=/(?:^|\s)([Ss]chuldeiser|SCHULDEISER|[Bb]egunstigde|BEGUNSTIGDE|[Oo]pdrachtgever|OPDRACHTGEVER|[Nn]aam(?: tegenpartij)?)\s*:\s*(.+?)(?=\s+(?:[A-Z][A-Za-z\-]+(?:\s[a-z]+)?\s*:|Ref\b|REF\b|Account\b)|$)/g;let m,best='';
+ while((m=re.exec(s))){const v=m[2].trim().replace(/[\s,.;-]+$/,'');if(/^(identificatie|referentie)$/i.test(s.slice(Math.max(0,m.index-15),m.index).trim().split(' ').pop()||''))continue;if(/ZZZ|^[A-Z]{2}\d{2}\b|^\d[\d\s.\/-]*$/.test(v)||!/[a-z]{2}/i.test(v)||v.length>70)continue;best=v}return best}
+function tpFix(L){const ch=[];(L||S.tx).forEach(t=>{const tp=t.x?.['Tegenpartij'];const bad=tpIsLbl(tp)||(!tp&&tpIsLbl(t.n));if(!bad||t.nmTouched)return;const nm=tpFind(t);const old={tp,n:t.n};
+  if(nm){t.x['Tegenpartij']=nm;if(tpIsLbl(t.n)||t.n===tp)t.n=nm}
+  else{/* geen naam te vinden (bv. kaartbetaling van een oud bpost-uittreksel): het etiket weg, dan zie je tenminste de omschrijving en de plaats */if(t.x&&tp)delete t.x['Tegenpartij'];if(tpIsLbl(t.n)||t.n===tp)t.n=[t.x?.['Omschrijving'],t.x?.['Mededeling']].filter(Boolean).join(' ')||t.n}
+  if(t.n!==old.n||t.x?.['Tegenpartij']!==old.tp){ch.push([t,old]);mark('tx-'+String(t.d).slice(0,7))}});return ch}
+{let last=-1,busy=false;const _ra=renderAll;renderAll=function(){if(!busy&&S.tx.length!==last){busy=true;try{last=S.tx.length;const ch=tpFix();if(ch.length){const nm=ch.filter(([t])=>t.x?.['Tegenpartij']).length;setTimeout(()=>toast(`${ch.length} verrichting${ch.length===1?'':'en'} met een etiket als naam hersteld${nm<ch.length?` (${ch.length-nm} zonder bewaarde winkelnaam)`:''}`,()=>{ch.forEach(([t,o])=>{t.n=o.n;if(o.tp)t.x['Tegenpartij']=o.tp;mark('tx-'+String(t.d).slice(0,7))});renderAll()},'Ongedaan maken'),1800)}}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
+window.__mf&&Object.assign(window.__mf,{tpFix,tpFind,tpIsLbl});
 /* ---------- tickettotaal: kortingen correct verrekend, tegoed of waardebon als betaling (niet als verschil) ---------- */
 const TT_PAY=/tegoed|waardebon|cadeaubon|cadeaukaart|giftcard|gift card|superplus|spaarcheque|kortingscheque|bon ?xtra|xtra[- ]?bon|edenred|sodexo|pluxee|monizze|maaltijdcheque|ecocheque/i;
 function ttFix(j){if(!j||!Array.isArray(j.artikelen))return j;const A=j.artikelen,N=a=>+num(String(a.bedrag??''))||0;
