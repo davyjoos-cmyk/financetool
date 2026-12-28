@@ -2293,6 +2293,16 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('BNP-uittreksel: kolommen apart, geen voettekst, oude verrichtingen hersteld zonder dubbels', all(r.values()), str(r))
     pb_.close()
 
+    ps_ = fresh(b); ps_ = ps_[0] if isinstance(ps_, tuple) else ps_
+    r = ps_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=i=>document.getElementById(i);const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+      const lang='Europese domiciliëring XYV Oost-Vlaanderen Mandaat nummer : N00000001 Ledenbijdragen Referte : 1126 BIJDRAGEN 112026-112026.00001 Mededeling';o.naam=M.sbNm(lang)==='XYV Oost-Vlaanderen'&&M.sbNm('Netproef')==='Netproef';
+      S.sub=[{id:'a1',n:'Xyv Oost Vlaanderen',a:22.52,f:'m',nx:D(3)},{id:'a2',n:lang,a:22.52,f:'m',nx:D(4)},{id:'a3',n:'Ledenbijdrage XYV',a:22.52,f:'m',nx:D(5),c:'sub'},{id:'a4',n:'Netproef',a:22.52,f:'m',nx:D(5)}];M.mark('sub');
+      const G=M.sbDups();o.groep=G.length===1&&G[0].length===3;location.hash='meer';await w(200);location.hash='overzicht';await w(700);const li=[...document.querySelectorAll('#oUp li')];o.eenKeer=li.filter(x=>/xyv/i.test(x.textContent)).length===1&&li.length===2&&!/Mandaat/.test($('oUp').textContent);o.breed=li.every(x=>x.scrollWidth<=x.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth;
+      document.querySelector('#oUp [data-sbd]').click();o.vraag=S.sub.length===4&&!!$('sbY');$('sbY').click();o.samen=S.sub.length===2&&S.sub.some(x=>x.id==='a3')&&M.sbDups().length===0;$('toastU').click();o.terug=S.sub.length===4;
+      S.sub=[{id:'a3',n:'Ledenbijdrage XYV',a:22.52,f:'m',nx:D(5)}];S.tx=[];for(let i=1;i<=5;i++)S.tx.push({id:'d'+i,d:D(-30*i),a:-22.52,n:lang,c:'',src:'imp'},{id:'e'+i,d:D(-30*i),a:-9.99,n:'Europese domiciliëring PROEFFIT Mandaat nummer : N2',c:'',src:'imp'});M.mark('sub','tx');const L=M.detectSubs();o.nietOpnieuw=L.length===1&&L[0].n==='PROEFFIT';return o})()''')
+    check('abonnementen: dubbele één keer getoond en samen te voegen, leesbare naam, past op gsm', all(r.values()), str(r))
+    ps_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
