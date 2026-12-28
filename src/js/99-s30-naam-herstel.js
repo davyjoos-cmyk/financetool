@@ -26,7 +26,7 @@ document.addEventListener('click',async e=>{if(e.target.id!=='tpK')return;const 
  toast(`${r.n} winkelnaam${r.n===1?'':'en'} teruggehaald uit ${files.length} bewaarde bestand${files.length===1?'':'en'}${r.left?`, ${r.left} nog zonder naam`:''}`,()=>{r.ch.forEach(([t,o])=>{t.n=o.n;if(o.tp)t.x['Tegenpartij']=o.tp;else delete t.x['Tegenpartij'];if(o.md)t.x['Mededeling']=o.md;mark('tx-'+String(t.d).slice(0,7))});renderAll()},'Ongedaan maken')});
 document.addEventListener('change',async e=>{if(e.target.id!=='tpF')return;const files=[...e.target.files];if(!files.length)return;const s=$('tpS');if(s)s.textContent=`${files.length} bestand${files.length===1?'':'en'} lezen…`;const r=await tpFromFiles(files,null,(i,N,k)=>{const q=$('tpS');if(q)q.textContent=`Bezig: bestand ${i} van ${N} · ${k} winkelnamen gevonden`});e.target.value='';renderAll();const q=$('tpS');if(q)q.textContent=`Klaar: ${r.n} winkelnamen teruggehaald${r.left?`, ${r.left} nog zonder naam`:''}.`;
  toast(`${r.n} winkelnaam${r.n===1?'':'en'} teruggehaald${r.left?`, ${r.left} nog zonder naam`:''}${r.f0?` · ${r.f0} bestand${r.f0===1?'':'en'} niet gelezen`:''}`,()=>{r.ch.forEach(([t,o])=>{t.n=o.n;if(o.tp)t.x['Tegenpartij']=o.tp;else delete t.x['Tegenpartij'];if(o.md)t.x['Mededeling']=o.md;mark('tx-'+String(t.d).slice(0,7))});renderAll()},'Ongedaan maken')});
-window.__mf&&Object.assign(window.__mf,{tpFromFiles,tpNeed});
+window.__mf&&Object.assign(window.__mf,{tpFromFiles,tpNeed,x37Is:typeof x37Is==='function'?x37Is:null});
 
 /* ---------- namen die beginnen met de datums uit het afschrift ('6 sep 2025 6 sep 2025 Aan Dagelijkse Spaarrekening') ---------- */
 const DTP=/^(?:\d{1,2}[ .\/-](?:\d{1,2}|jan|feb|mrt|maa|apr|mei|jun|jul|aug|sep|okt|nov|dec)[a-z]*\.?[ .\/-]\d{2,4}\s+){1,2}/i;
