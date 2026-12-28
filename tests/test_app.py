@@ -1107,10 +1107,13 @@ with sync_playwright() as p:
     pa = b.new_page(viewport={'width': 390, 'height': 844}); errs_a = []
     pa.on('pageerror', lambda e: errs_a.append(str(e)))
     pa.add_init_script("window.Android={takeNotifs:()=>'[]',saveBlob:()=>'x',saveFile:()=>true};localStorage.setItem('mf-api-key','sk-ant-test');localStorage.setItem('mf-ai','claude')")
-    reqs = []
+    reqs = []; fase = [True]
     def api(r):
         import json as _ja
-        body = _ja.loads(r.request.post_data); reqs.append(body)
+        raw = r.request.post_data; body = _ja.loads(raw)
+        if fase[0] and not any(w in raw for w in ('Colruyt? Antwoord', 'koers van BTC', 'Nog een vraag')):  # eigen vraag van de app op de achtergrond: telt niet mee
+            r.abort(); return
+        reqs.append(body)
         txt = '{"ok":true}' if len(reqs) != 3 else 'geen json'
         if len(reqs) == 4: txt = '{"ok":2}'
         r.fulfill(status=200, content_type='application/json', body=_ja.dumps({'content':[{'type':'text','text':'ik zoek even'},{'type':'server_tool_use','id':'s1','name':'web_search','input':{}},{'type':'text','text':txt}] if body.get('tools') else [{'type':'text','text':txt}],'usage':{'input_tokens':100,'output_tokens':20,'cache_read_input_tokens':900,'cache_creation_input_tokens':0,'server_tool_use':{'web_search_requests':1} if body.get('tools') else {}}}))
@@ -1118,6 +1121,7 @@ with sync_playwright() as p:
     pa.route('https://cdnjs.cloudflare.com/**', lambda r: r.abort())
     pa.goto('file://' + os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'index.html')); pa.wait_for_timeout(800)
     ra = pa.evaluate("""async()=>{const f=await window.claude.use('sample');const a=await f.json('Welke categorie past bij Colruyt? Antwoord met JSON.');const b=await f.json('Zoek de koers van BTC',{webSearch:true});const c=await f.json('Nog een vraag');return {a,b,c,use:window.MF_AIUSE()}}""")
+    fase[0] = False
     m = [x['model'] for x in reqs]
     check('Claude API: korte vraag naar Haiku, opzoekwerk naar Sonnet met websearch', m[0]=='claude-haiku-5-5' and m[1]=='claude-sonnet-5-6' and reqs[1].get('tools',[{}])[0].get('type','').startswith('web_search') and ra['b']=={'ok':True}, str(m))
     check('Claude API: vaste context gecachet', any(x.get('cache_control') for x in reqs[0]['system']) and 'Categorieën' in reqs[0]['system'][-1]['text'] and reqs[0].get('cache_control')=={'type':'ephemeral'}, str(reqs[0].get('system'))[:200])
