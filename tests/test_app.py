@@ -2189,6 +2189,25 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('camera: oorzaak van stoppen wordt getoond en teruggevonden foto opent het bonscherm', 'te weinig geheugen' in r['txt'] and r['open'], str(r))
     pk.close()
 
+    pi_ = fresh(b); pi_ = pi_[0] if isinstance(pi_, tuple) else pi_
+    r = pi_.evaluate('''(()=>{const M=window.__mf,S=M.S,I='BE73735012345660',T=id=>S.tx.find(t=>t.id===id);S.cfg.afQ=[];S.cfg.ibNo={};S.cfg.ibV=0;
+      const mk=(id,n,a,x)=>S.tx.push({id,d:'2025-02-08',a,n,c:'',src:'imp',x});
+      mk('w1','Betaling',-71.13,{'IBAN tegenpartij':I});mk('w2','Betaling',-71.13,{'IBAN tegenpartij':I});mk('w3','Betaling',-71.13,{Plaats:'Teststad'});
+      mk('w4','Betaling',-71.13,{Plaats:'Teststad','IBAN tegenpartij':I,'IBAN aangevuld':'zelfde naam en terugkerend bedrag'});
+      S.cfg.afQ.push({id:'w4',b:{x:{Plaats:'Teststad'}},ch:['x'],src:'gelijkaardige verrichting',at:'2026-12-28'});
+      mk('g1','Testverhuur Peeters',-82.17,{'IBAN tegenpartij':I});mk('g2','Testverhuur Peeters',-82.17,{'IBAN tegenpartij':I});mk('g3','Testverhuur Peeters',-82.17,{Plaats:'x'});mk('g4','Testverhuur Peeters',82.17,{Plaats:'x'});mk('g5','Testverhuur Peeters',-82.17,{Omschrijving:'Bancontact'});
+      const fix=M.ibFix();const q=S.cfg.afQ.some(z=>z.id==='w4');M.ibFill();const o={fix,q,w3:T('w3').x['IBAN tegenpartij'],w4:T('w4').x,g3:T('g3').x['IBAN tegenpartij'],g4:T('g4').x['IBAN tegenpartij'],g5:T('g5').x['IBAN tegenpartij']};
+      const bt=document.createElement('button');bt.dataset.afun='g3';document.body.appendChild(bt);bt.click();bt.remove();M.ibFill();o.un=T('g3').x['IBAN tegenpartij'];return o})()''')
+    check('IBAN aanvullen: niet op enkel het bedrag, foute teruggedraaid', r['fix']==1 and not r['q'] and not r.get('w3') and r['w4']=={'Plaats':'Teststad'}, str(r))
+    check('IBAN aanvullen: wel bij echte naam, niet bij kaart of omgekeerd teken, ongedaan blijft', r['g3']=='BE73735012345660' and not r.get('g4') and not r.get('g5') and not r.get('un'), str(r))
+    pi_.close()
+
+    pu = fresh(b); pu = pu[0] if isinstance(pu, tuple) else pu
+    r = pu.evaluate('''(()=>{const M=window.__mf,S=M.S;const d=new Date().toISOString().slice(0,10);const mk=(id,n)=>S.tx.push({id,d,a:-33.17,n,c:'',src:'imp',x:{'Tegenpartij':n,'Omschrijving':'BETALING MET DEBETKAART NUMMER 1111 22XX XXXX 3333 '+n+' VISA DEBIT BANKREFERENTIE : 1234567890 VALUTADATUM : '}});
+      mk('u1','TESTPALACE GENTBRUGGE');mk('u2','CCV*LA TESTIERE');mk('u3','XQ 99120388');location.hash='instellingen';return new Promise(r=>setTimeout(()=>{M.renderAll&&M.renderAll();const g=[...document.querySelectorAll('#x3Unk .gap')].map(x=>x.textContent);r(['TESTPALACE','TESTIERE','XQ 99'].map(k=>g.find(t=>t.includes(k))||''))},900))})()''')
+    check('onbekende begunstigden: gewone naam in hoofdletters is geen code, betaaldienst toont winkelnaam', r[0] and 'code' not in r[0] and '1111' not in r[0] and '1234567890' not in r[0] and 'zelf heet “LA TESTIERE”' in r[1] and 'code' not in r[1] and 'lijkt een code' in r[2], str(r)[:900])
+    pu.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
