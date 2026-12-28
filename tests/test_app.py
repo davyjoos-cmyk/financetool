@@ -2357,6 +2357,20 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('uittreksels per rekening en jaar geteld, ontbrekende nummers, ook uit bewaarde bestanden', all(r.values()), str(r))
     pu2.close()
 
+    pg7 = fresh(b); pg7 = pg7[0] if isinstance(pg7, tuple) else pg7
+    r = pg7.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},O='+++123/4567/89002+++',P='P';
+      S.tx=[];S.cfg.apl={[P]:{d:'2026-11-17',tot:903,n:9,ogm:O,sch:'Personenbelasting € 900,00',schA:[900]}};S.pl=[{id:'aan',k:'inv',lev:'FOD Financiën',nr:'Personenbelasting',d:'2026-10-01',a:1100,st:'paid',viaPlan:P}];
+      const ds=['2026-12-10','2027-01-11','2027-02-10','2027-03-10','2027-04-12','2027-05-10','2027-06-10','2027-07-12','2027-08-10'];ds.forEach((d,i)=>S.pl.push({id:'T'+i,k:'inv',apl:P,lev:'FOD Financiën',d:'2026-11-17',due:d,a:i<8?100:103,st:'open',ogm:O}));
+      const t=(id,d,a,x,n)=>S.tx.push({id,d,a,n:n||'FOD Financiën',c:'',src:'imp',x});t('v1','2026-10-15',-100);t('v2','2026-10-17',-100);t('v3','2026-11-09',-120);t('p1','2026-11-18',-100,{'Gestructureerde mededeling':O});t('p2','2026-12-14',-100,{'Mededeling':O},'Overschrijving');t('ander','2026-12-15',-100,{'Gestructureerde mededeling':'+++999/9999/99948+++'});
+      /* foute koppeling van vroeger wordt vanzelf rechtgezet */Object.assign(S.pl.find(i=>i.id==='T4'),{st:'paid',t:'p2'});M.mark('tx','pl','cfg');M.apSync();
+      const T=()=>S.pl.filter(i=>i.apl===P),L=()=>M.x20Plans()[0];o.volgorde=T()[0].t==='p1'&&T()[1].t==='p2'&&T()[4].st==='open';o.staart=T()[8].viaTail===1&&T()[7].a===83&&T()[7].a0===100&&T()[6].a===100;o.rest=Math.abs(L().left-583)<0.005;o.net=M.apRes()[P].net.map(x=>x.id).join()==='v1,v2'&&M.apRes()[P].extra.map(x=>x.id).join()==='v3';
+      o.zelfde=M.apSync()===0;t('p3','2027-02-09',-100,{'Gestructureerde mededeling':O});M.mark('tx');M.apSync();o.volgende=T()[2].t==='p3'&&Math.abs(L().left-483)<0.005;S.tx=S.tx.filter(x=>x.id!=='p3');M.mark('tx');M.apSync();o.gewist=T()[2].st==='open'&&Math.abs(L().left-583)<0.005;
+      location.hash='budget';await w(300);location.hash='schulden';await w(700);const c=document.getElementById('x20D').textContent;o.kaart=c.includes('gaat af van het einde')&&c.includes('al verrekend')&&c.includes('niet meer nodig')&&document.documentElement.scrollWidth<=innerWidth;
+      document.querySelector('[data-apx="P|v3"]').click();await w(300);o.niet=Math.abs(L().left-703)<0.005&&T()[8].a===103;document.getElementById('toastU').click();await w(300);o.terug=Math.abs(L().left-583)<0.005;return o})()''')
+    check('afbetalingsplan: op gestructureerde mededeling, termijnen op volgorde, te veel betaald gaat van het einde af', all(r.values()), str(r))
+    pg7.evaluate("document.getElementById('x20D').scrollIntoView()"); pg7.wait_for_timeout(200)
+    pg7.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
