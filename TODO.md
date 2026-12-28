@@ -492,7 +492,7 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
   - Testen: bankkoppeling die eigen rekeningen en die van het kind samen aanlevert
 - [x] Kaart "Ontbrekende uittreksels": opeenvolgende maanden als één periode tonen in plaats van elke maand apart
 - [ ] Losse heel oude verrichting (november 2018) nakijken: waar komt ze vandaan en klopt de datum
-- [ ] Keytrade koppelen via Enable Banking lukt nog niet: foutmelding nakijken
+- [x] ~~Keytrade koppelen via Enable Banking~~: vervalt, Keytrade blijft via het inlezen van afschriften (beslist op 28 december)
 
 ## Overboekingen koppelen (28 december)
 - [x] Volgorde en datums strenger bekijken bij het voorstellen van overboekingen
