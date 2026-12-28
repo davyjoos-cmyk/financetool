@@ -1,7 +1,7 @@
 /* ---------- loopbaanoverzicht en jaaruittreksel van de Rijksdienst/Federale Pensioendienst ---------- */
 const X35AMT='(\\d{1,3}(?:[ \\u00a0\\u202f.]\\d{3})*,\\d{2})';
 const x35N=s=>+String(s).replace(/[ \u00a0\u202f.]/g,'').replace(',','.');
-function x35Is(L){const T=(typeof x17Txt==='function'?x17Txt(L):(L||[]).join('\n')).slice(0,20000);return/rijksdienst voor pensioenen|federale pensioendienst|mypension/i.test(T)&&/(loopbaanoverzicht|jaaruittreksel|overzicht van uw loopbaan)/i.test(T)&&/loon in euro/i.test(T)}
+function x35Is(L){const T=(typeof x17Txt==='function'?x17Txt(L):(L||[]).join('\n')).slice(0,20000);return/rijksdienst voor pensioenen|federale pensioendienst|mypension/i.test(T)&&/(loopbaanoverzicht|jaaruittreksel|overzicht van uw loopbaan)/i.test(T)&&/loon\s+in\s+euro|bron\s+van\s+gegevens|loon in\s*$|maatpersoon|dagen\s+inactiviteit/im.test(T)}
 function x35Parse(L){const T=typeof x17Txt==='function'?x17Txt(L):(L||[]).join('\n');const ls=T.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
  const asOf=(T.match(/tot 31 december ((?:19|20)\d{2})/i)||T.match(/jaaruittreksel ((?:19|20)\d{2})/i)||[])[1]||'';const dt=(T.match(/\b(\d{2})\.(\d{2})\.((?:19|20)\d{2})\b/)||[]);
  const H='werknemer|arbeider|bediende|premie|contractueel|ambtenaar|leerling|student|uitzendkracht|huisarbeider|seizoen\\w*';
@@ -12,7 +12,10 @@ function x35Parse(L){const T=typeof x17Txt==='function'?x17Txt(L):(L||[]).join('
   let dagen=0,inact=0;if(!loon&&ints.length===1)inact=ints[0];else{dagen=ints[0]||0;inact=ints[1]||0}rows.push({j:m[1],h:m[2],loon,dagen,inact,tijd})});
  /* jaaruittreksel: Bron (werkgever) Hoedanigheid Loon ... en legende "code = NAAM" */
  const leg={};ls.forEach(l=>{const m=l.match(/^([\d-]{5,}|RJV|RSZ\w*)\s*=\s*(.+)$/i);if(m)leg[m[1]]=m[2].trim()});
- const yr=[];const reB=new RegExp(`^([\\d]{4,}-\\d{2}|RJV)\\s+(?:(${H})\\s+)?${X35AMT}(.*)$`,'i');ls.forEach(l=>{const m=l.match(reB);if(!m)return;const ints=(m[4].match(/\b\d+\b/g)||[]).map(Number);yr.push({wg:leg[m[1]]||m[1],code:m[1],h:m[2]||'',loon:x35N(m[3]),dagen:ints[0]||0})});
+ const yr=[];const reB=new RegExp(`^([\\d]{4,}-\\d{2}|RJV)\\s+(?:(${H})\\s+)?${X35AMT}(.*)$`,'i');ls.forEach(l=>{const m=l.match(reB);if(!m)return;let rest=m[4].trim();/* hoedanigheid staat vaak achteraan ('Werknemer', 'Premie') */const hm=rest.match(new RegExp(`\\b(${H})\\s*$`,'i'));let h=m[2]||'';if(hm){h=h||hm[1];rest=rest.slice(0,hm.index).trim()}
+  /* uren met een maatpersoon ('296,5 38') omrekenen naar dagen in de zesdagenweek; anders zijn het dagen, eventueel gevolgd door dagen inactiviteit */const nums=(rest.match(/\d+(?:,\d+)?/g)||[]);let dagen=0,uren=0,inact=0;
+  if(nums.length>=2&&/,/.test(nums[0])||nums.length>=2&&+nums[1].replace(',','.')>=20&&+nums[1].replace(',','.')<=40&&+nums[0].replace(',','.')>313){uren=+nums[0].replace(',','.');const mp=+nums[1].replace(',','.');dagen=mp?Math.round(uren/mp*6):0;inact=+(nums[2]||0)}else{dagen=+(nums[0]||0);inact=+(nums[1]||0)}
+  yr.push({wg:leg[m[1]]||m[1],code:m[1],h,loon:x35N(m[3]),dagen,...(uren?{uren}:{}),...(inact?{inact}:{})})});
  return{asOf,dt:dt[3]?`${dt[3]}-${dt[2]}-${dt[1]}`:'',rows,yr,jy:(T.match(/jaaruittreksel ((?:19|20)\d{2})/i)||[])[1]||''}}
 function x35Save(o){if(!o.rows.length&&!o.yr.length)return null;const C=S.cfg.career=S.cfg.career||{rows:[],yrs:{}};const before=JSON.stringify([C.rows,C.yrs]);
  if(o.rows.length){const ys=new Set(o.rows.map(r=>r.j));C.rows=C.rows.filter(r=>!ys.has(r.j)).concat(o.rows).sort((a,b)=>a.j<b.j?-1:1)}
