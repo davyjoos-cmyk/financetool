@@ -501,5 +501,12 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
   - Staat de echte uitvoeringsdatum in de banktekst, dan daarmee vergelijken
   - Bestaande koppelingen blijven zoals ze zijn
 
+## Meer uit een uittreksel halen (28 december)
+- [x] Klant-, contract-, polis- en factuurnummers uit de tekst van de bank: tonen, alle betalingen met hetzelfde nummer, en facturen juister koppelen
+- [x] Saldo op het einde van elke dag berekenen vanaf de saldi van de bank, met laagste stand en dagen onder nul
+- [ ] Periode waarvoor je betaalt (huur januari, 3e kwartaal): alleen als voorstel dat ik goedkeur
+- [ ] Mislukte en teruggestorte domiciliëringen melden
+- [ ] Echte kost van betalingen in vreemde munt tegenover de officiële koers
+
 ### Zelf te doen
 - [ ] Bitvavo koppelen in de Data Hub (API-sleutel met alleen leesrechten)

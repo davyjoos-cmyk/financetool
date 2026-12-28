@@ -2261,6 +2261,20 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('overboeking: begunstigde moet bij de andere rekening horen, foute koppeling los te maken', all(r.values()), str(r))
     pw_.close()
 
+    pn_ = fresh(b); pn_ = pn_[0] if isinstance(pn_, tuple) else pn_
+    r = pn_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},T=id=>S.tx.find(t=>t.id===id),F=M.nrFind;
+      const a=F('MEDEDELING : KLANTNR 1234567 FACTUUR 2026-0042 VALUTA');o.beide=a.Klantnummer==='1234567'&&a.Factuurnummer==='2026-0042';o.spatie=F('Klantnummer: 123 456 789 dank u').Klantnummer==='123 456 789';o.datum=!Object.keys(F('factuur 12/2026 contract 12/03/2026 klant 2026')).length;o.bank=!Object.keys(F('BANKREFERENTIE : 2605041359321091 VALUTADATUM : 04/05/2026')).length;o.polis=F('polis nr. AB-99887766').Polisnummer==='AB-99887766';
+      S.acc=[{id:'nz',n:'Zicht N',inst:'Testbank',t:'Zichtrekening',s:0}];S.tx=[];S.imp=[];S.pl=S.pl.filter(p=>p.k!=='inv');S.cfg.skM={};S.cfg.skOk={};
+      const mk=(id,d,am,n)=>S.tx.push({id,d,a:am,n,ac:'nz',c:'',src:'imp'});const D=new Date(),Y=(m,d)=>{const x=new Date(D.getFullYear(),D.getMonth()-m,d,12);return x.toISOString().slice(0,10)};
+      mk('n1',Y(3,10),-50,'Testwater factuur 2026-1111');mk('n2',Y(2,10),-50,'Testwater factuur 2026-2222 klantnr 7654321');mk('n3',Y(2,12),-70,'Testwater klantnr 7654321');mk('n4',Y(2,20),130,'Storting');
+      M.mark('tx','acc','imp');M.invSave2({lev:'Testwater',nr:'2026-2222',a:50,d:Y(3,8),due:Y(2,28),kn:'7654321'},'t');const i=S.pl.find(p=>p.nr==='2026-2222');o.juisteFactuur=i.t==='n2'&&i.kn==='7654321';
+      M.invSave2({lev:'Testwater',nr:'2026-3333',a:50,d:Y(3,7),due:Y(2,28)},'t');o.nietAnder=!S.pl.find(p=>p.nr==='2026-3333').t;
+      S.imp.push({id:'q',bt:'q',ac:'nz',from:Y(4,1),to:Y(1,1),n:4,f:'q',b0:80,b1:40,at:Y(1,1)});M.mark('imp','tx');const L=M.sbLow(S.acc[0]);o.laag=L&&L.b===-90&&L.d===Y(2,12)&&L.n===10;const x=M.sbTx(T('n1'));o.dag=x.b===30&&x.sure;o.rij=M.skRow(S.acc[0]).includes('10 dagen onder nul');
+      const h=M.dtHtml(T('n2'));o.detail=h.includes('7654321 · 2 verrichtingen')&&h.includes('Saldo einde dag');
+      S.tx.push({id:'n5',d:Y(2,11),a:-5,n:'fout',ac:'nz',c:'',src:'imp'});M.mark('tx','tx-'+Y(2,11).slice(0,7));o.onzeker=!M.sbTx(T('n2')).sure;return o})()''')
+    check('nummers uit banktekst, factuur op nummer, saldo per dag en laagste stand', all(r.values()), str(r))
+    pn_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
