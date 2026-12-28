@@ -2208,6 +2208,23 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('onbekende begunstigden: gewone naam in hoofdletters is geen code, betaaldienst toont winkelnaam', r[0] and 'code' not in r[0] and '1111' not in r[0] and '1234567890' not in r[0] and 'zelf heet “LA TESTIERE”' in r[1] and 'code' not in r[1] and 'lijkt een code' in r[2], str(r)[:900])
     pu.close()
 
+    pd2 = fresh(b); pd2 = pd2[0] if isinstance(pd2, tuple) else pd2
+    r = pd2.evaluate('''(()=>{const M=window.__mf,S=M.S;const ac=S.acc[0].id;S.tx.push({id:'dtz1',d:'2025-03-18',a:25,n:'x',c:'tr',ac,src:'imp',x:{'Tegenpartij':'PIET TESTMAN, BE73735012345660','Originele tekst':'18 mrt 2025 Betaling van PIET TESTMAN €25,00 €1.115,34'}});
+      const b=document.createElement('button');b.dataset.dtopen='dtz1';document.body.appendChild(b);b.click();b.remove();const w=document.getElementById('x32W'),c=w.firstElementChild,e=document.getElementById('dtEdit');const t=w.textContent;const o={kids:w.children.length,inb:c.contains(e),w:Math.round(c.getBoundingClientRect().width),vw:innerWidth,s:t.includes('€1.115,34 is het saldo'),y:t.includes('2025'),n:t.includes('Naam'+'Piet Testman'+'Rekening'),t:t.slice(0,300)};w.remove();return o})()''')
+    check('detailblad: knoppen in het venster, volle breedte, saldo uitgelegd, naam zonder rekeningnummer', r['kids']==1 and r['inb'] and r['w']==r['vw'] and r['s'] and r['y'] and r['n'], str(r))
+    pd2.close()
+
+    pm_ = fresh(b); pm_ = pm_[0] if isinstance(pm_, tuple) else pm_
+    r = pm_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),$=i=>document.getElementById(i);S.tx.push({id:'lpq1',d:new Date().toISOString().slice(0,10),a:-3.98,n:'Testwinkel Lang',c:'',ac:S.acc[0].id});M.mark('tx');location.hash='verrichtingen';await w(500);M.renderAll&&M.renderAll();await w(300);
+      const row=document.querySelector('#txList [data-tx]');if(!row)return 'geen rij';const ev=(n)=>row.dispatchEvent(new PointerEvent(n,{bubbles:true,clientX:300,clientY:700}));const o={};
+      ev('pointerdown');ev('pointercancel');await w(700);o.scroll=!$('x6Menu');
+      ev('pointerdown');await w(700);ev('pointerup');const m=$('x6Menu');o.open=!!m;const q=m.getBoundingClientRect();o.fit=q.top>=0&&q.bottom<=innerHeight+1&&q.right<=innerWidth+1;
+      let hit=0;const other=document.createElement('button');other.onclick=()=>hit++;document.body.appendChild(other);other.click();o.out=!$('x6Menu')&&hit===0;other.click();o.after=hit===1;other.remove();
+      ev('pointerdown');await w(700);ev('pointerup');$('x6Menu').querySelector('[data-x6mx]').click();o.x=!$('x6Menu');
+      ev('pointerdown');await w(700);ev('pointerup');o.back=window.__back()==='ok'&&!$('x6Menu');return o})()''')
+    check('snelmenu: niet bij scrollen, past op het scherm, sluit met knop, ernaast of terug zonder iets te openen', isinstance(r,dict) and all(r.values()), str(r))
+    pm_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

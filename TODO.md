@@ -494,5 +494,12 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [ ] Losse heel oude verrichting (november 2018) nakijken: waar komt ze vandaan en klopt de datum
 - [ ] Keytrade koppelen via Enable Banking lukt nog niet: foutmelding nakijken
 
+## Overboekingen koppelen (28 december)
+- [ ] Volgorde en datums strenger bekijken bij het voorstellen van overboekingen (nu: 3 dagen verschil in beide richtingen, zonder op de volgorde te letten)
+  - Eerst een storting op dezelfde dag als de afname of erna kiezen
+  - Een storting vóór de afname alleen toelaten als er hoogstens één werkdag tussen zit (de bank boekt soms een dag later), met die uitleg erbij
+  - Staat de echte uitvoeringsdatum in de banktekst, dan daarmee vergelijken
+  - Bestaande koppelingen blijven zoals ze zijn
+
 ### Zelf te doen
 - [ ] Bitvavo koppelen in de Data Hub (API-sleutel met alleen leesrechten)
