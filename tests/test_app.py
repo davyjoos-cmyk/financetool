@@ -2346,6 +2346,17 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('bpost: domiciliëring uit elkaar gehaald, webcode weg, eerst tonen en ongedaan te maken', all(r.values()), str(r))
     pf_.close()
 
+    pu2 = fresh(b); pu2 = pu2[0] if isinstance(pu2, tuple) else pu2
+    r = pu2.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=i=>document.getElementById(i),I='BE68539007547034';
+      S.acc=[{id:'e1',n:'Zicht E',inst:'Testbank',t:'Zichtrekening',s:0,nr:I},{id:'e2',n:'Kaart E',inst:'Testkaart',t:'Zichtrekening',s:0}];S.tx=[];S.imp=[];S.cfg.files=[];S.cfg.gapNo={};const im=(id,ac,f,nrs,from,to)=>S.imp.push({id,bt:id,ac,f,nrs,from,to,n:1,at:to});
+      im('i1','e1',I+'-EX-2024-300.pdf',[{nr:300,yr:'2024'}],'2024-12-20','2024-12-20');im('i2','e1',I+'-EX-2024-303.pdf',[{nr:303,yr:'2024'}],'2024-12-27','2024-12-27');im('i3','e1','los.pdf',[{nr:2,yr:'2025'},{nr:3,yr:'2025'}],'2025-01-06','2025-01-08');im('i4','e2','export.csv',[],'2025-01-01','2025-02-01');
+      S.tx.push({id:'t1',d:'2024-12-20',a:-5,n:'A',ac:'e1',src:'imp',c:''},{id:'t2',d:'2025-01-08',a:-5,n:'B',ac:'e1',src:'imp',c:''},{id:'t3',d:'2025-01-08',a:-5,n:'C',ac:'e2',src:'imp',c:''},{id:'t4',d:'2024-01-02',a:-5,n:'D',ac:'e1',src:'imp',c:'',x:{Uittreksel:'298'}});M.mark('tx','acc','imp','cfg');
+      let u=M.utOf(S.acc[0]);o.tel=u.n===5&&u.years.length===3&&u.years.some(y=>y.y==='2023');S.tx.pop();M.mark('tx');u=M.utOf(S.acc[0]);const y=k=>u.years.find(z=>z.y===k);o.jaar=u.n===4&&y('2024').n===2&&y('2024').mis.join()==='301,302'&&y('2025').mis.join()==='1';o.gat=M.stmtGaps().some(g=>g.ty==='nr'&&g.miss.includes(301));
+      S.cfg.files.push({id:'f1',name:I+'-EX-2024-301.pdf',kind:'import',size:1,type:'application/pdf'});M.mark('cfg');u=M.utOf(S.acc[0]);o.bestand=u.n===5&&y('2024').mis.join()==='302'&&!M.stmtGaps().some(g=>g.ty==='nr'&&g.miss.includes(301));o.zonder=M.utOf(S.acc[1]).n===0&&M.utOf(S.acc[1]).los===1;o.reeks=M.utRng([1,2,3,7,9,10]).join()==='1–3,7,9–10';
+      location.hash='budget';await w(400);location.hash='verrichtingen';await w(500);$('impBox').open=true;$('impCovBox').open=true;await w(200);const t=$('impCov').textContent;o.scherm=$('impCovT').textContent.includes('Uittreksels per rekening')&&t.includes('5 uittreksels')&&t.includes('1 bestand')&&document.documentElement.scrollWidth<=innerWidth;return o})()''')
+    check('uittreksels per rekening en jaar geteld, ontbrekende nummers, ook uit bewaarde bestanden', all(r.values()), str(r))
+    pu2.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
