@@ -2184,6 +2184,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('cheques per jaar: drie kolommen met unieke titels, past op gsm', r['h']==['','Ontvangen','Gebruikt'] and r['w']<=360 and '2025' in r['tx'] and '18 cheques' in r['tx'], str(r))
     pc.close()
 
+    pk = fresh(b); pk = pk[0] if isinstance(pk, tuple) else pk
+    r = pk.evaluate("(async()=>{window.Android={takeCam:()=>'',takeDiag:()=>'Code 3 (te weinig geheugen)'};window.__diag();const t=document.getElementById('x32W');const txt=t?t.textContent:'';document.getElementById('x32X').onclick?.();t&&t.remove();const c=document.createElement('canvas');c.width=40;c.height=60;const b64=c.toDataURL('image/jpeg').split(',')[1];window.Android.takeCam=()=>JSON.stringify({name:'bon.jpg',mime:'image/jpeg',b64});window.__cam();await new Promise(r=>setTimeout(r,300));return{txt,open:!document.getElementById('sheet').hidden}})()")
+    check('camera: oorzaak van stoppen wordt getoond en teruggevonden foto opent het bonscherm', 'te weinig geheugen' in r['txt'] and r['open'], str(r))
+    pk.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

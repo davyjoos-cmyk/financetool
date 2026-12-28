@@ -1,6 +1,12 @@
 package be.mijnfinancien.app;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.app.AlarmManager;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -107,6 +113,9 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
     private volatile String pendingShare = "";
+    private volatile String pendingCam = "";
+    private volatile String pendingDiag = "";
+    private static final int CAM_MAX = 3000;
     private volatile String pendingFolder = "";
     private static final int REQ_TREE = 9;
     private static final int REQ_BAK = 10;
@@ -168,6 +177,7 @@ public class MainActivity extends Activity {
                 if (now - goneAt < 20_000L) return false;
                 goneAt = now;
                 dead = true;
+                getSharedPreferences("diag", MODE_PRIVATE).edit().putString("page", detail.didCrash() ? "De app-pagina crashte" : "Android stopte de app-pagina (te weinig geheugen)").apply();
                 android.view.ViewParent p = view.getParent();
                 if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(view);
                 view.destroy();
@@ -263,6 +273,11 @@ public class MainActivity extends Activity {
 
         handleShare(getIntent());
         takeNotifIntent(getIntent());
+        SharedPreferences dg = getSharedPreferences("diag", MODE_PRIVATE);
+        readExitReason(!dg.getString("cam", "").isEmpty());
+        if (state == null) dg.edit().remove("cam").apply(); /* verse start: er komt geen foto meer terug */
+        String page = dg.getString("page", "");
+        if (!page.isEmpty()) { pendingDiag = page; dg.edit().remove("page").apply(); }
         /* restoreState geeft null als er niets te herstellen valt: zonder deze controle blijft het scherm dan leeg */
         if (state == null || web.restoreState(state) == null) web.loadUrl(START);
     }
@@ -347,6 +362,7 @@ public class MainActivity extends Activity {
             i.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
             i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivityForResult(i, REQ_CAM);
+            getSharedPreferences("diag", MODE_PRIVATE).edit().putString("cam", camUri.toString()).apply();
             return true;
         } catch (Exception e) {
             if (camUri != null) {
@@ -382,26 +398,117 @@ public class MainActivity extends Activity {
             } else js("folderset", "");
             return;
         }
+        if (req == REQ_CAM) { camResult(res); return; }
         if (fileCb == null) return;
         Uri[] result = null;
-        if (res == RESULT_OK) {
-            if (req == REQ_CAM && camUri != null) {
-                result = new Uri[]{camUri};
-            } else if (req == REQ_FILE && data != null) {
-                if (data.getClipData() != null) {
-                    int n = data.getClipData().getItemCount();
-                    result = new Uri[n];
-                    for (int k = 0; k < n; k++) result[k] = data.getClipData().getItemAt(k).getUri();
-                } else if (data.getData() != null) {
-                    result = new Uri[]{data.getData()};
-                }
+        if (res == RESULT_OK && req == REQ_FILE && data != null) {
+            if (data.getClipData() != null) {
+                int n = data.getClipData().getItemCount();
+                result = new Uri[n];
+                for (int k = 0; k < n; k++) result[k] = data.getClipData().getItemAt(k).getUri();
+            } else if (data.getData() != null) {
+                result = new Uri[]{data.getData()};
             }
-        } else if (req == REQ_CAM && camUri != null) {
-            try { getContentResolver().delete(camUri, null, null); } catch (Exception ignored) { }
         }
-        if (req == REQ_CAM) camUri = null;
         fileCb.onReceiveValue(result);
         fileCb = null;
+    }
+
+    private void camResult(int res) {
+        SharedPreferences sp = getSharedPreferences("diag", MODE_PRIVATE);
+        String saved = sp.getString("cam", "");
+        final Uri u = camUri != null ? camUri : saved.isEmpty() ? null : Uri.parse(saved);
+        final ValueCallback<Uri[]> cb = fileCb;
+        camUri = null;
+        fileCb = null;
+        sp.edit().remove("cam").apply();
+        if (res != RESULT_OK || u == null) {
+            if (u != null) try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { }
+            if (cb != null) cb.onReceiveValue(null);
+            return;
+        }
+        new Thread(() -> {
+            shrinkPhoto(u);
+            /* geen wachtende knop meer (app herstart): de foto zelf aan de pagina geven */
+            String b64 = cb == null ? photoJson(u) : "";
+            runOnUiThread(() -> {
+                if (cb != null) cb.onReceiveValue(new Uri[]{u});
+                else if (!b64.isEmpty()) {
+                    pendingCam = b64;
+                    if (web != null && !dead) web.evaluateJavascript("window.__cam&&window.__cam()", null);
+                }
+            });
+        }).start();
+    }
+
+    /** Een foto van tientallen megapixels vraagt honderden MB om te lezen: eerst verkleinen (en rechtzetten). */
+    private void shrinkPhoto(Uri u) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try (InputStream in = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
+            int lang = Math.max(o.outWidth, o.outHeight);
+            if (lang <= CAM_MAX) return;
+            BitmapFactory.Options d = new BitmapFactory.Options();
+            d.inSampleSize = 1;
+            while (lang / (d.inSampleSize * 2) >= CAM_MAX) d.inSampleSize *= 2;
+            int draai = 0;
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                int e = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1);
+                draai = e == ExifInterface.ORIENTATION_ROTATE_90 ? 90 : e == ExifInterface.ORIENTATION_ROTATE_180 ? 180 : e == ExifInterface.ORIENTATION_ROTATE_270 ? 270 : 0;
+            }
+            Bitmap b;
+            try (InputStream in = getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, d); }
+            if (b == null) return;
+            float sc = Math.min(1f, (float) CAM_MAX / Math.max(b.getWidth(), b.getHeight()));
+            Matrix m = new Matrix();
+            m.postScale(sc, sc);
+            m.postRotate(draai);
+            Bitmap k = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            k.compress(Bitmap.CompressFormat.JPEG, 90, bo);
+            if (k != b) k.recycle();
+            b.recycle();
+            try (OutputStream os = getContentResolver().openOutputStream(u, "wt")) { bo.writeTo(os); }
+        } catch (Exception | OutOfMemoryError ignored) { /* dan blijft de foto zoals ze was */ }
+    }
+
+    private String photoJson(Uri u) {
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int r;
+            while ((r = in.read(buf)) > 0) {
+                bo.write(buf, 0, r);
+                if (bo.size() > 30_000_000) return "";
+            }
+            JSONObject o = new JSONObject();
+            o.put("name", "bon.jpg");
+            o.put("mime", "image/jpeg");
+            o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+            return o.toString();
+        } catch (Exception | OutOfMemoryError e) {
+            return "";
+        }
+    }
+
+    /** Waarom stopte de app vorige keer? Alleen bij een crash, of als het tijdens de camera gebeurde. */
+    private void readExitReason(boolean tijdensCamera) {
+        if (Build.VERSION.SDK_INT < 30) return;
+        try {
+            SharedPreferences sp = getSharedPreferences("diag", MODE_PRIVATE);
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            List<ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(getPackageName(), 0, 1);
+            if (l.isEmpty()) return;
+            ApplicationExitInfo x = l.get(0);
+            if (x.getTimestamp() <= sp.getLong("exitSeen", 0)) return;
+            sp.edit().putLong("exitSeen", x.getTimestamp()).apply();
+            int r = x.getReason();
+            boolean crash = r == ApplicationExitInfo.REASON_CRASH || r == ApplicationExitInfo.REASON_CRASH_NATIVE || r == ApplicationExitInfo.REASON_ANR;
+            if (!crash && !tijdensCamera) return;
+            pendingDiag = (tijdensCamera ? "Tijdens de camera. " : "") + "Code " + r + (r == ApplicationExitInfo.REASON_LOW_MEMORY ? " (te weinig geheugen)" : crash ? " (crash)" : "")
+                    + " · " + (x.getDescription() == null ? "geen omschrijving" : x.getDescription()) + " · geheugen " + (x.getPss() / 1024) + " MB";
+        } catch (Exception ignored) { }
     }
 
     @Override
@@ -1224,6 +1331,20 @@ public class MainActivity extends Activity {
                 android.webkit.WebStorage.getInstance().deleteOrigin("https://secure.doccle.be");
                 android.webkit.WebStorage.getInstance().deleteOrigin("https://www.hetacv.be");
             });
+        }
+
+        @JavascriptInterface
+        public String takeCam() {
+            String s = pendingCam;
+            pendingCam = "";
+            return s;
+        }
+
+        @JavascriptInterface
+        public String takeDiag() {
+            String s = pendingDiag;
+            pendingDiag = "";
+            return s;
         }
 
         @JavascriptInterface
