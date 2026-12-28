@@ -2392,6 +2392,24 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('zelfde bedrag, ander banknummer: niet dubbel; saldo op boekingsdag; overgeslagen verrichting teruggevonden', all(r.values()), str(r))
     pog.close()
 
+    pgS, errS = fresh(b)
+    r=pgS.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},I='BE71096123456769';
+      const ln=(a,b)=>['BNP Paribas Fortis',...(b?['Huidig saldo op '+b]:[]),'Vorig saldo op '+a];const m=M.stmtMeta(ln('21-01-2025 1.000,00 +','24-01-2025 850,00 +'));
+      o.eind=m.b1===850&&m.b1d==='2025-01-24'&&m.b0===1000&&m.b0d==='2025-01-21'&&m.hs===1;o.zonderDatum=M.stmtMeta(['Huidig saldo 850,00 +']).b1==null;
+      const x=(ref)=>({'Originele tekst':'0001 Betaling | Bankreferentie : '+ref+'0000000001'});
+      S.demo=false;S.acc=[{id:'g1',n:'Zicht',t:'Zichtrekening',nr:I,s:0}];S.imp=[];S.cfg.skM={};delete S.cfg.skP;delete S.cfg.skX;S.cfg.ogAt='2026-01-01';
+      /* weekend: betaald op 25 januari, geboekt op 27 januari; c heeft een valutadatum na zijn uittreksel */
+      const T=[['a','2025-01-23',-150,'250123'],['b','2025-01-25',-40,'250127'],['c','2025-01-29',500,'250127'],['d','2025-01-28',-10,'250128']];
+      S.tx=T.map(([id,d,a,r])=>({id,d,a,n:id,c:'x',ac:'g1',src:'imp',x:x(r+id.charCodeAt(0))}));
+      S.imp=[{id:'i1',ac:'g1',from:'2025-01-23',to:'2025-01-23',b0:1000,f:I+'-EX-2025-3.pdf'},{id:'i2',ac:'g1',from:'2025-01-25',to:'2025-01-29',b0:850,f:I+'-EX-2025-4.pdf'}];M.mark('tx','acc','cfg','imp');
+      o.geenGok=M.skAnchors(S.acc[0]).length===0;
+      const p=i=>({d:S.tx[i].d,a:S.tx[i].a,n:S.tx[i].n,xd:S.tx[i].x}),F={3:{ib:I,meta:{b0:1000,b0d:'2025-01-21',b1:850,b1d:'2025-01-24'},tx:[p(0)]},4:{ib:I,meta:{b0:850,b0d:'2025-01-24',b1:1310,b1d:'2025-01-27'},tx:[p(1),p(2)]},5:{ib:I,meta:{b0:1310,b0d:'2025-01-27',b1:1300,b1d:'2025-01-28'},tx:[p(3)]}};
+      const run=()=>M.ogScan([3,4,5].map(n=>({name:I+'-EX-2025-'+n+'.pdf'})),null,async f=>F[+f.name.match(/(\\d+)\\.pdf/)[1]]);
+      const R=await run(),c=M.skCheck(S.acc[0]);o.klopt=R.L.length===0&&R.nb===3&&c.n===4&&c.bad.length===0;o.dagC=M.skD(S.tx[2])==='2025-01-27';o.saldoOngemoeid=S.acc[0].s===0&&!S.acc[0].sd;
+      M.ogShow(R,3);o.tekst=/3 uittreksels zijn opnieuw gelezen. Alles klopt met je bank/.test(document.body.textContent);
+      /* een echte fout blijft zichtbaar */S.tx.push({id:'z',d:'2025-01-27',a:-77,n:'z',c:'x',ac:'g1'});M.mark('tx');const e=M.skCheck(S.acc[0]).bad;o.fout=e.length===1&&e[0].diff===-77&&e[0].d2==='2025-01-27';return o}""")
+    check('saldo uit bewaarde uittreksels: eindsaldo van BNP, juiste datum, geen valse meldingen, echte fout blijft', all(r.values()) and not errS, str(r)+str(errS)[:300])
+    pgS.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

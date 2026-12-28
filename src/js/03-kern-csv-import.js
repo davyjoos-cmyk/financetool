@@ -158,6 +158,8 @@ function stmtMeta(L){const T=(Array.isArray(L)?L:[]).filter(l=>l!=='<<pagina>>')
   for(let i=0;i<T.length;i++){const l=T[i];if(!new RegExp('(?:'+labels+')','i').test(l))continue;let x=l.match(re);if(!x&&T[i+1])x=(l+' '+T[i+1]).match(re);if(x){let v=num(x[2].replace(/\s/g,''));if(v==='')continue;if(/^(-|D|Db)$/i.test(x[4]||''))v=-Math.abs(v);m[key]=v;if(x[1])m[key+'d']=pDate(x[1].replace(/[.\-]/g,'/'));return}}};
  grab('vorige? saldo|beginsaldo|begin ?saldo|openingssaldo|startsaldo|saldo begin|saldo bij aanvang|vorige stand|ancien solde|solde initial|solde pr[ée]c[ée]dent|opening balance|previous balance','b0');
  grab('nieuw saldo|eindsaldo|eind ?saldo|slotsaldo|saldo einde|saldo op het einde|nieuwe stand|nouveau solde|solde final|closing balance|new balance','b1');
+ /* BNP noemt het eindsaldo 'Huidig saldo op <dag>'; het telt als controlepunt, je rekeningsaldo wordt er niet door gewijzigd */
+ if(m.b1==null){grab('huidig saldo op','b1');if(m.b1!=null){if(m.b1d)m.hs=1;else delete m.b1}}
  grab('totaal debet|totaal uitgaven|total d[ée]bit|totaal af|total debit|money out','td');grab('totaal credit|totaal inkomsten|total cr[ée]dit|totaal bij|total credit|money in','tc');
  const all=T.slice(0,80).join(' ');let x;
  if(x=all.match(/(?:periode|period|p[ée]riode|van|du)\s*:?\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})\s*(?:tot|t\/m|tot en met|-|–|au|à|to)\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/i)){m.from=pDate(x[1].replace(/[.\-]/g,'/'));m.to=pDate(x[2].replace(/[.\-]/g,'/'))}
