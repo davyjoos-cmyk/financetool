@@ -491,7 +491,7 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
   - Bij het kiezen van de rekening in de Data Hub: "+ nieuwe rekening" ook als kinderrekening of pocket ervan kunnen aanmaken, en bij twijfel vragen in plaats van gokken
   - Testen: bankkoppeling die eigen rekeningen en die van het kind samen aanlevert
 - [x] Kaart "Ontbrekende uittreksels": opeenvolgende maanden als één periode tonen in plaats van elke maand apart
-- [ ] Losse heel oude verrichting (november 2018) nakijken: waar komt ze vandaan en klopt de datum
+- [x] Losse heel oude verrichting (november 2018): nagekeken, de datum klopt
 - [x] ~~Keytrade koppelen via Enable Banking~~: vervalt, Keytrade blijft via het inlezen van afschriften (beslist op 28 december)
 
 ## Overboekingen koppelen (28 december)
