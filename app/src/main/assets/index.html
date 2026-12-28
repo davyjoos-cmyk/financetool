@@ -7443,7 +7443,7 @@ function bpParse(L){const tx=[],nrs=new Set(),bij={};let ib='',kind='',b0=null,b
   if((m=l.match(/^([A-Z]{2}\d{2}(?: ?[0-9A-Z]{4}){2,7}(?: ?[0-9A-Z]{1,4})?)(?:\s{2,}(.*))?$/))){cur.xd['IBAN tegenpartij']=m[1].replace(/\s/g,'');if(m[2])cur.xd['Referentie']=m[2].trim();return}
   if(cur._l<=3&&!cur.xd['Tegenpartij']&&!/\d{4}\s|,\d|\d+\/\d+/.test(l)){cur.xd['Tegenpartij']=l;return}
   if(/^\d{4}\s/.test(l)||/\d+\/\d+|,\d+/.test(l))return;/* adresregels niet bewaren */
-  cur.xd['Mededeling']=((cur.xd['Mededeling']||'')+' '+l).trim().slice(0,200)});
+  cur.xd['Mededeling']=((cur.xd['Mededeling']||'')+' '+l).trim().slice(0,400)});
  /* jaar toekennen */
  let y=ns0?+ns0[3]:cd0?+cd0[3]:new Date().getFullYear();const refM=ns0?+ns0[2]:cd0?+cd0[2]:12;
  if(tx.length&&tx[0].mm>refM&&ns0)y--;let pm=tx.length?tx[0].mm:0;
@@ -9213,6 +9213,24 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(d.nkall!=null){nkTab='';nkMax=8;nvgGoTo('opschonen','#nkF');return}if(d.nkt!=null){nkTab=d.nkt;nkMax=8;nkDraw(view);return}if(d.nkm!=null){nkMax+=15;nkDraw(view);return}
  if(d.nkl){nkLater(d.nkl);return}const r=nkList().find(x=>x.k===d.nk);if(r&&r.act[+d.j])r.act[+d.j][1]()});
 window.__mf&&Object.assign(window.__mf,{nkList,nkBuild,nkCard});
+/* ---------- oude bpost-uittreksels: de velden van een domiciliëring uit elkaar halen, webcode uit winkelnamen ----------
+   Alles staat al bewaard; er is geen pdf voor nodig. */
+const SD_L='Referentie opdrachtgever|Identificatie schuldeiser|Contractnummer|Rekening schuldeiser|BIC-code|Schuldeiser',SD_RE=new RegExp('('+SD_L+')\\s*:\\s*','gi'),SD_T=new RegExp('^(?:'+SD_L+')\\s*:','i');
+const SD_WEB=/\s*&\s*lt\s*;\s*\/?\s*\w{0,10}\s*&\s*gt\s*;\s*/gi;
+function sdSplit(x){if(!x)return null;const tp=String(x['Tegenpartij']||''),md=String(x['Mededeling']||'');SD_WEB.lastIndex=0;
+ if(SD_WEB.test(tp)){SD_WEB.lastIndex=0;const n=tp.replace(SD_WEB,' ').replace(/\s+/g,' ').trim();SD_WEB.lastIndex=0;return n?{...x,'Tegenpartij':n}:null}
+ if(!/(?:Identificatie schuldeiser|Rekening schuldeiser|Contractnummer)\s*:/i.test(md+' '+tp))return null;const s=((SD_T.test(tp)?tp+' ':'')+md).replace(/\s+/g,' ').trim(),F={},P=s.split(SD_RE);for(let i=1;i<P.length;i+=2)F[P[i].toLowerCase()]=(P[i+1]||'').trim();
+ let nm=F['schuldeiser']||'',rest='';const c=nm.match(/^(.*?)\s+((?:Account|Ref|Factuur|Klant|Mededeling|Ledenbijdrage\w*)\b.*|L)$/);if(c){nm=c[1];rest=c[2].length>1?c[2]:''}nm=nm.replace(/[\s,.;-]+$/,'');
+ const o={...x},ref=F['referentie opdrachtgever']||'',ib=F['rekening schuldeiser']||'';if(nm&&okName(nm))o['Tegenpartij']=nm;else if(SD_T.test(tp))return null;
+ const free=rest||(/[a-z]{3}/i.test(ref)?ref:'');if(free)o['Mededeling']=free;else delete o['Mededeling'];if(ref&&ref!==free)o['Referte opdrachtgever']=ref;
+ if(F['contractnummer'])o['Mandaat']=F['contractnummer'];if(F['identificatie schuldeiser'])o['Schuldeiser-ID']=F['identificatie schuldeiser'].replace(/\s+/g,'');if(ibanOk(ib)&&!ibanOk(o['IBAN tegenpartij']||''))o['IBAN tegenpartij']=ibanFmt(ib);if(/^[A-Z]{6}[A-Z0-9]{2,5}$/.test(F['bic-code']||''))o['BIC']=F['bic-code'];return o}
+/* nieuwe uittreksels: meteen juist bewaren (de naam zoals de bank hem schrijft blijft, zo blijven dubbels herkenbaar) */
+{const _b=bpParse;bpParse=function(){const R=_b.apply(this,arguments);try{((R&&(R.tx||R))||[]).forEach(t=>{const o=t&&sdSplit(t.xd);if(o)t.xd=o})}catch(e){console.warn(e)}return R}}
+const sdNeed=()=>S.tx.filter(t=>t.x&&sdSplit(t.x));
+function sdRun(){const L=sdNeed();if(!L.length)return;const B=L.map(t=>[t,t.x,t.n]),ms=[...new Set(L.map(t=>'tx-'+t.d.slice(0,7)))];L.forEach(t=>{const o=sdSplit(t.x),was=t.x['Tegenpartij'];if(t.nmTouched&&was&&!SD_T.test(was))o['Tegenpartij']=was;t.x=o;SD_WEB.lastIndex=0;if(!t.nmTouched&&o['Tegenpartij']&&(SD_T.test(t.n||'')||SD_WEB.test(t.n||'')||t.n===was))t.n=nice(o['Tegenpartij']);SD_WEB.lastIndex=0});nkMk(ms,nkN(L.length,'verrichting','verrichtingen')+' verbeterd',()=>B.forEach(([t,x,n])=>{t.x=x;t.n=n}))}
+function sdShow(){const L=sdNeed().slice(0,60);x32Sheet('Wat er verbetert',`<p class="mut" style="margin-top:0;font-size:13px">Er is nog niets gewijzigd. Bedragen, datums en categorieën blijven zoals ze zijn.</p>${L.map(t=>{const o=sdSplit(t.x);return`<div style="border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere"><small class="mut">${esc(dLbl(t.d)+' '+t.d.slice(0,4))} · ${esc(f2(+t.a))}</small><br><small class="mut">nu: ${esc(titleOf(t))}${t.x['Mededeling']?' · '+esc(String(t.x['Mededeling']).slice(0,90))+'…':''}</small><br>wordt: <b>${esc(nice(o['Tegenpartij']||''))}</b>${o['Mededeling']?' · '+esc(o['Mededeling']):''}</div>`}).join('')}`,[['sdY','Verbeteren'],['sdN','Niets wijzigen','ghost']]);$('sdN').onclick=x32Close;$('sdY').onclick=()=>{x32Close();sdRun()}}
+{const _n=nkBuild;nkBuild=function(){const R=_n.apply(this,arguments);try{const n=sdNeed().length;if(n)R.push({k:'sd',g:'aan',t:`${nkN(n,'verrichting','verrichtingen')} van bpost met technische tekst`,s:'De begunstigde en de mededeling staan door elkaar. De app kan ze uit elkaar halen.',e:0,sc:55,act:[['Bekijken',sdShow]]});R.sort((a,b)=>b.sc-a.sc)}catch(e){console.warn(e)}return R}}
+window.__mf&&Object.assign(window.__mf,{sdSplit,sdNeed,sdRun});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();

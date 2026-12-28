@@ -31,7 +31,7 @@ function bpParse(L){const tx=[],nrs=new Set(),bij={};let ib='',kind='',b0=null,b
   if((m=l.match(/^([A-Z]{2}\d{2}(?: ?[0-9A-Z]{4}){2,7}(?: ?[0-9A-Z]{1,4})?)(?:\s{2,}(.*))?$/))){cur.xd['IBAN tegenpartij']=m[1].replace(/\s/g,'');if(m[2])cur.xd['Referentie']=m[2].trim();return}
   if(cur._l<=3&&!cur.xd['Tegenpartij']&&!/\d{4}\s|,\d|\d+\/\d+/.test(l)){cur.xd['Tegenpartij']=l;return}
   if(/^\d{4}\s/.test(l)||/\d+\/\d+|,\d+/.test(l))return;/* adresregels niet bewaren */
-  cur.xd['Mededeling']=((cur.xd['Mededeling']||'')+' '+l).trim().slice(0,200)});
+  cur.xd['Mededeling']=((cur.xd['Mededeling']||'')+' '+l).trim().slice(0,400)});
  /* jaar toekennen */
  let y=ns0?+ns0[3]:cd0?+cd0[3]:new Date().getFullYear();const refM=ns0?+ns0[2]:cd0?+cd0[2]:12;
  if(tx.length&&tx[0].mm>refM&&ns0)y--;let pm=tx.length?tx[0].mm:0;

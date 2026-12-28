@@ -2335,6 +2335,17 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('na te kijken: snel genoeg bij 9000 verrichtingen', ms_ < 2500, str(ms_)+' ms'); print('   na te kijken', ms_, 'ms')
     pq_.close()
 
+    pf_ = fresh(b); pf_ = pf_[0] if isinstance(pf_, tuple) else pf_
+    r = pf_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=i=>document.getElementById(i);
+      const A={'Tegenpartij':'Identificatie schuldeiser : BE00 000 0000000001','Mededeling':'Referentie opdrachtgever   : 1023 BIJDRAGEN 102023 Contractnummer   : N00000001 Rekening schuldeiser   : BE68 5390 0754 7034 BIC-code   : TESTBEBBXXX Schuldeiser   : XYV Oost-Vlaanderen L','Referentie':'BANKREF1'};
+      const B={'Tegenpartij':'Referentie opdrachtgever : 100000000001','Mededeling':'Identificatie schuldeiser : BE00 ZZZ 0000000001 Contractnummer   : 000000002 Rekening schuldeiser   : BE68 5390 0754 7034 BIC-code   : TESTBEBBXXX Schuldeiser   : Testnet BV Account: 100000001 Ref : 3'};
+      const a=M.sdSplit(A),b=M.sdSplit(B),c=M.sdSplit({'Tegenpartij':'PS2300 Aalst &lt ;B&gt;AALS'});
+      o.a=a.Tegenpartij==='XYV Oost-Vlaanderen'&&a.Mededeling==='1023 BIJDRAGEN 102023'&&a.Mandaat==='N00000001'&&a.BIC==='TESTBEBBXXX'&&a['IBAN tegenpartij']==='BE68 5390 0754 7034'&&a.Referentie==='BANKREF1';o.b=b.Tegenpartij==='Testnet BV'&&b.Mededeling==='Account: 100000001 Ref : 3'&&b['Schuldeiser-ID']==='BE00ZZZ0000000001'&&b['Referte opdrachtgever']==='100000000001';o.web=c&&!/[&;]/.test(c.Tegenpartij)&&c.Tegenpartij.startsWith('PS2300 Aalst');o.rust=M.sdSplit(a)===null&&M.sdSplit(b)===null&&M.sdSplit({'Tegenpartij':'H&M Aalst','Mededeling':'contract verlengd'})===null;
+      S.tx=[{id:'sd1',d:'2023-10-02',a:-20.38,n:A.Tegenpartij,c:'gez',src:'imp',ac:S.acc[0].id,x:A},{id:'sd2',d:'2023-10-03',a:-5,n:'Mijn naam',nmTouched:1,c:'',src:'imp',ac:S.acc[0].id,x:{...B,'Tegenpartij':'Mijn naam'}}];M.mark('tx');const it=M.nkList().find(x=>x.k==='sd');o.lijst=!!it;it.act[0][1]();await w(150);o.eerstTonen=S.tx[0].x===A&&$('x32W').textContent.includes('Oost-Vlaanderen');$('sdY').click();await w(300);
+      o.klaar=M.titleOf(S.tx[0])==='XYV Oost-Vlaanderen'&&S.tx[0].c==='gez'&&S.tx[0].a===-20.38&&S.tx[1].n==='Mijn naam'&&!M.nkList().some(x=>x.k==='sd');$('toastU').click();await w(200);o.terug=S.tx[0].x.Tegenpartij===A.Tegenpartij;return o})()''')
+    check('bpost: domiciliëring uit elkaar gehaald, webcode weg, eerst tonen en ongedaan te maken', all(r.values()), str(r))
+    pf_.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
