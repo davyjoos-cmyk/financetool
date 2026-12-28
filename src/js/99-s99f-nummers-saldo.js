@@ -20,14 +20,14 @@ function nrInv(inv,t){const s=nrTxt(t);let sc=0;const hit=inv.nr&&nrIn(inv.nr,s)
 /* ---------- saldo op het einde van elke dag, berekend vanaf de saldi die de bank zelf gaf ---------- */
 let sbK='',sbV={};
 function sbOf(a){if(!a||HOLD_T.includes(a.t))return null;const c=skCheck(a);if(sbK!==skK){sbK=skK;sbV={}}if(a.id in sbV)return sbV[a.id];const P=skAnchors(a);if(!P.length)return sbV[a.id]=null;
- const D={};S.tx.forEach(t=>{if(t.ac===a.id&&t.c!=='set')D[t.d]=(D[t.d]||0)+skAmt(t)});const ds=Object.keys(D).sort(),cum=[];let s=0;ds.forEach(d=>cum.push(s+=D[d]));
+ const D={};S.tx.forEach(t=>{if(t.ac===a.id&&t.c!=='set'){const d=skD(t);D[d]=(D[d]||0)+skAmt(t)}});const ds=Object.keys(D).sort(),cum=[];let s=0;ds.forEach(d=>cum.push(s+=D[d]));
  const upto=d=>{let lo=0,hi=ds.length;while(lo<hi){const m=(lo+hi)>>1;if(ds[m]<=d)lo=m+1;else hi=m}return lo?cum[lo-1]:0};
  const at=d=>{let p=P[0];for(const x of P){if(x.d<=d)p=x;else break}const b=(p.a+upto(d)-upto(p.d))/100;/* zeker alleen tussen twee banksaldi die kloppen */const sure=P.length>1&&d>=P[0].d&&d<=P[P.length-1].d&&!c.bad.some(x=>d>x.d1&&d<x.d2);return{b,sure}};
  return sbV[a.id]={at,ds}}
-const sbTx=t=>{const o=sbOf(S.acc.find(a=>a.id===t.ac));return o&&t.c!=='set'?o.at(t.d):null};
+const sbTx=t=>{const o=sbOf(S.acc.find(a=>a.id===t.ac));return o&&t.c!=='set'?o.at(skD(t)):null};
 /* laagste stand en dagen onder nul, laatste 12 maanden, alleen waar het saldo zeker is */
 function sbLow(a){const o=sbOf(a);if(!o)return null;const fr=xAddMo(today(),-12),L=o.ds.filter(d=>d>=fr&&d<=today()).map(d=>({d,...o.at(d)})).filter(x=>x.sure);if(!L.length)return null;let m=L[0],n=0;L.forEach((x,i)=>{if(x.b<m.b)m=x;if(x.b<0)n+=L[i+1]?Math.max(1,xDays(x.d,L[i+1].d)):1});return{d:m.d,b:m.b,n}}
-DL.q.dag=(ac,d)=>{const a=S.acc.find(x=>x.id===ac),o=sbOf(a),x=o&&o.at(d);return{t:`${a?accLbl(a):''} · ${dLbl(d)} ${d.slice(0,4)}`,L:S.tx.filter(t=>t.ac===ac&&t.d===d),how:x?`Saldo op het einde van deze dag: ${f2(x.b)}.`:''}};
+DL.q.dag=(ac,d)=>{const a=S.acc.find(x=>x.id===ac),o=sbOf(a),x=o&&o.at(d);return{t:`${a?accLbl(a):''} · ${dLbl(d)} ${d.slice(0,4)}`,L:S.tx.filter(t=>t.ac===ac&&skD(t)===d),how:x?`Saldo op het einde van deze dag: ${f2(x.b)}.`:''}};
 {const _r=skRow;skRow=function(a){const h=_r.apply(this,arguments);const l=sbLow(a);if(!l)return h;const s=`<small class="mut" role="button" tabindex="0" data-dl="dag|${esc(a.id)}|${l.d}" style="display:block;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">Laagste stand in 12 maanden: ${esc(f2(l.b))} op ${esc(dLbl(l.d)+' '+l.d.slice(0,4))}${l.n?`, ${l.n} dag${l.n===1?'':'en'} onder nul`:''}</small>`;const i=h.lastIndexOf('</span></div>');return h.slice(0,i)+s+h.slice(i)}}
 /* in het detailvenster: nummers (tik voor alle betalingen met dat nummer) en het saldo */
 {const _h=dtHtml;dtHtml=function(t){let h=_h.apply(this,arguments);try{const row=(k,v)=>`<div class="hb nrR" style="grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:8px"><span class="mut">${esc(k)}</span><span style="overflow-wrap:anywhere;text-align:right">${v}</span></div>`;let s=Object.entries(nrOf(t)).map(([k,v])=>{const n=nrSame(k,v).length;return row(k,n>1?`<span role="button" tabindex="0" data-dl="nr|${esc(k)}|${esc(v)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(v)} · ${n} verrichtingen</span>`:esc(v))}).join('');

@@ -2371,6 +2371,24 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     pg7.evaluate("document.getElementById('x20D').scrollIntoView()"); pg7.wait_for_timeout(200)
     pg7.close()
 
+    pog = fresh(b); pog = pog[0] if isinstance(pog, tuple) else pog
+    r = pog.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=i=>document.getElementById(i),I='BE68539007547034';
+      S.acc=[{id:'g1',n:'Zicht G',inst:'Testbank',t:'Zichtrekening',s:0,nr:I}];S.tx=[];S.imp=[];S.cfg.dupNo={};S.cfg.files=[];const K=(ref,val,am)=>`0001 Betaling met debetkaart ${val.slice(8)}-${val.slice(5,7)} ${am} KOFFIE PROEF Bancontact Bankreferentie : ${ref}`;
+      const mk=(id,d,a,n,ref,x)=>S.tx.push({id,d,a,n,on:n+' Bankreferentie : '+ref,c:'',ac:'g1',src:'imp',x:{'Originele tekst':K(ref,d,'0,50 -'),...x}});
+      mk('k1','2024-12-21',-0.5,'KOFFIE PROEF','2412211135118037');
+      /* import: zelfde bedrag, dag en zaak maar ander banknummer = nieuw; zelfde nummer = al aanwezig */
+      const xd=ref=>({'Originele tekst':K(ref,'2024-12-21','0,50 -')});M.pdfToCsv([{d:'2024-12-21',a:-0.5,n:'KOFFIE PROEF Bankreferentie : 2412221857377458',xd:xd('2412221857377458')},{d:'2024-12-21',a:-0.5,n:'KOFFIE PROEF anders',xd:xd('2412211135118037')}],['x']);const A=M.analyse();o.nieuw=A[0].st==='new';o.dup=A[1].st==='dup';
+      /* twee domiciliëringen van een andere schuldeiser */
+      S.tx.push({id:'z1',d:'2026-10-06',a:-2.99,n:'Europese domiciliëring Winkel EU S.a r.l Mandaat nummer : A1 Referte : 11',on:'Europese domiciliëring Winkel EU S.a r.l Mandaat nummer : A1 Referte : 11',c:'',ac:'g1',src:'imp'},{id:'z2',d:'2026-10-06',a:-2.99,n:'Europese domiciliëring Stichting Proef Mandaat nummer : B2 Referte : 12',on:'Europese domiciliëring Stichting Proef Mandaat nummer : B2 Referte : 12',c:'',ac:'g1',src:'imp'});M.mark('tx');o.domi=!M.clDup2().some(d=>['z1','z2'].includes(d.a.id));
+      S.tx.push({id:'z3',d:'2026-10-07',a:-9,n:'Winkel Proef',on:'Winkel Proef',c:'',ac:'g1',src:'imp'},{id:'z4',d:'2026-10-07',a:-9,n:'Winkel Proef',on:'Winkel Proef',c:'',ac:'g1',src:'imp'});M.mark('tx');o.echt=M.clDup2().some(d=>d.a.id==='z3');
+      /* saldo: valutadatum 21/12, geboekt 22/12 */
+      S.tx=[];const D=['2026-09-07','2026-09-08','2026-09-09','2026-09-10','2026-09-11'];let sal=1000;D.forEach((d,i)=>{for(let j=0;j<4;j++){const a=-(10+i*7+j*3.31);sal+=a;const ref=d.replace(/-/g,'').slice(2)+'11'+String(10000000+i*10+j);mk('s'+i+j,i&&j>1?D[i-1]:d,a,'ZAAK '+i+j,ref)}S.imp.push({id:'i'+i,bt:'i'+i,ac:'g1',from:d,to:d,b0:1,b1:Math.round(sal*100)/100,b1d:d,n:4,f:'x'})});M.mark('tx','imp');
+      o.boekdag=M.skD(S.tx.find(t=>t.id==='s12'))==='2026-09-08';const c=M.skCheck(S.acc[0]);o.saldo=c.n===5&&c.bad.length===0;const weg=S.tx.find(t=>t.id==='s21');S.tx=S.tx.filter(t=>t!==weg);M.mark('tx');o.fout=M.skCheck(S.acc[0]).bad.length===1;
+      /* terugzoeken */
+      const f={name:I+'-EX-2026-200.pdf'},R=await M.ogScan([f],null,async()=>({ib:I,tx:[{d:weg.d,a:weg.a,n:weg.n,xd:weg.x},{d:S.tx[0].d,a:S.tx[0].a,n:S.tx[0].n,xd:S.tx[0].x}]}));o.gevonden=R.L.length===1&&R.L[0].a===weg.a&&R.L[0].ac==='g1';const n0=S.tx.length;M.ogShow(R,1);o.eerst=S.tx.length===n0;$('ogY').click();await w(300);o.erbij=S.tx.length===n0+1&&M.skCheck(S.acc[0]).bad.length===0;$('toastU').click();await w(200);o.terug=S.tx.length===n0;return o})()''')
+    check('zelfde bedrag, ander banknummer: niet dubbel; saldo op boekingsdag; overgeslagen verrichting teruggevonden', all(r.values()), str(r))
+    pog.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
