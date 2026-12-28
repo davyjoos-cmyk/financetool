@@ -8148,7 +8148,7 @@ function rgSheet(id){const t=S.tx.find(x=>x.id===id);if(!t)return;const kw=sugge
 {const _rf=resetForm;resetForm=function(){const r=_rf.apply(this,arguments);const b=$('rgBtn');if(b)b.hidden=true;return r}}
 window.__mf&&Object.assign(window.__mf,{rgMatch,rgApply,rgSheet,rgEdit:id=>editTx(id)});
 /* ---------- Revolut 'To EUR' / 'From EUR': geld naar of van een andere eigen EUR-rekening bij Revolut (gezamenlijke rekening, rekening van je kind). Overboeking, geen uitgave ---------- */
-const RVE=/^(?:to|from|naar|van|aan|uit)\s+eur(?:\s|$)/i;
+const RVE=/^(?:(?:to|from|naar|van|aan|uit)\s+(?:eur(?:\s|$)|(?:eur\s+)?(?:dagelijkse\s+)?spaarrekening|robo portfolio|pocket)|opname uit pocket|storting (?:op|in) pocket)/i;
 function rveFix(){const R=new Set(S.acc.filter(a=>/revolut/i.test((a.inst||'')+' '+(a.n||''))).map(a=>a.id));if(!R.size)return[];const ch=[];
  S.tx.forEach(t=>{if(t.c==='tr'||!R.has(t.ac)||(S.cfg.rveNo||{})[t.id]||!RVE.test(String(t.on||t.n||'').trim()))return;ch.push([t,t.c]);t.c='tr';mark('tx-'+String(t.d).slice(0,7))});return ch}
 {let last=-1,busy=false;const _ra=renderAll;renderAll=function(){if(!busy&&S.tx.length!==last){busy=true;try{last=S.tx.length;const ch=rveFix();if(ch.length)setTimeout(()=>toast(`${ch.length} Revolut-verrichting${ch.length===1?'':'en'} ‘To/From EUR’ als overboeking gezet (naar een andere eigen Revolut-rekening)`,()=>{const no=S.cfg.rveNo=S.cfg.rveNo||{};ch.forEach(([t,c])=>{t.c=c;no[t.id]=1;mark('tx-'+String(t.d).slice(0,7))});mark('cfg');renderAll()},'Ongedaan maken'),1500)}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
@@ -8201,6 +8201,13 @@ document.addEventListener('click',async e=>{if(e.target.id!=='tpK')return;const 
 document.addEventListener('change',async e=>{if(e.target.id!=='tpF')return;const files=[...e.target.files];if(!files.length)return;const s=$('tpS');if(s)s.textContent=`${files.length} bestand${files.length===1?'':'en'} lezen…`;const r=await tpFromFiles(files,null,(i,N,k)=>{const q=$('tpS');if(q)q.textContent=`Bezig: bestand ${i} van ${N} · ${k} winkelnamen gevonden`});e.target.value='';renderAll();const q=$('tpS');if(q)q.textContent=`Klaar: ${r.n} winkelnamen teruggehaald${r.left?`, ${r.left} nog zonder naam`:''}.`;
  toast(`${r.n} winkelnaam${r.n===1?'':'en'} teruggehaald${r.left?`, ${r.left} nog zonder naam`:''}${r.f0?` · ${r.f0} bestand${r.f0===1?'':'en'} niet gelezen`:''}`,()=>{r.ch.forEach(([t,o])=>{t.n=o.n;if(o.tp)t.x['Tegenpartij']=o.tp;else delete t.x['Tegenpartij'];if(o.md)t.x['Mededeling']=o.md;mark('tx-'+String(t.d).slice(0,7))});renderAll()},'Ongedaan maken')});
 window.__mf&&Object.assign(window.__mf,{tpFromFiles,tpNeed});
+
+/* ---------- namen die beginnen met de datums uit het afschrift ('6 sep 2025 6 sep 2025 Aan Dagelijkse Spaarrekening') ---------- */
+const DTP=/^(?:\d{1,2}[ .\/-](?:\d{1,2}|jan|feb|mrt|maa|apr|mei|jun|jul|aug|sep|okt|nov|dec)[a-z]*\.?[ .\/-]\d{2,4}\s+){1,2}/i;
+function dtFix(L){const ch=[];(L||S.tx).forEach(t=>{if(t.nmTouched)return;const o={n:t.n,on:t.on,tp:t.x?.['Tegenpartij']};let hit=false;const cut=v=>{if(typeof v!=='string'||!DTP.test(v))return v;const r=v.replace(DTP,'').trim();if(!r)return v;hit=true;return r};
+  t.n=cut(t.n);if(t.on)t.on=cut(t.on);if(t.x&&t.x['Tegenpartij'])t.x['Tegenpartij']=cut(t.x['Tegenpartij']);if(hit){ch.push([t,o]);mark('tx-'+String(t.d).slice(0,7))}});return ch}
+{let last=-1,busy=false;const _ra=renderAll;renderAll=function(){if(!busy&&S.tx.length!==last){busy=true;try{last=S.tx.length;const ch=dtFix();if(ch.length)setTimeout(()=>toast(`${ch.length} verrichting${ch.length===1?'':'en'}: datums vooraan de naam weggehaald`,()=>{ch.forEach(([t,o])=>{t.n=o.n;if(o.on!=null)t.on=o.on;if(o.tp)t.x['Tegenpartij']=o.tp;mark('tx-'+String(t.d).slice(0,7))});renderAll()},'Ongedaan maken'),2200)}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
+window.__mf&&Object.assign(window.__mf,{dtFix});
 /* ---------- je zet een verrichting op 'overdracht' en de rekening aan de andere kant is onbekend: meteen aanbieden die als eigen rekening toe te voegen ---------- */
 const odIb=t=>ibanN(t.x?.['IBAN tegenpartij']||t.cp||'');
 function odKnown(t){const ib=odIb(t);if(ib&&S.acc.some(a=>y42Nrs(a).includes(ib)))return true;if(t.to&&t.fr&&t.to!==t.fr)return true;if(t.pr&&S.tx.some(u=>u.id===t.pr))return true;return false}
