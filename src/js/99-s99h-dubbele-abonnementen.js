@@ -1,6 +1,6 @@
 /* ---------- vaste betalingen: hetzelfde abonnement maar één keer, met een leesbare naam ---------- */
 /* 'Europese domiciliëring ACME Mandaat nummer : N001 … Referte : …' → 'ACME' */
-function sbNm(n){const s=String(n||'').replace(/\s+/g,' ').trim();const c=s.replace(/^(?:uw )?(?:europese )?domicili[eë]ring\s*(?:van|:|-)?\s*/i,'').replace(/\s*\b(?:mandaat|referte|bankreferentie|identificatie schuldeiser|mededeling)\b.*$/i,'').replace(/^schuldeiser\s*:\s*/i,'').trim();return okName(c)?c:s}
+function sbNm(n){const s=String(n||'').replace(/\s+/g,' ').trim();if(!/domicili[eë]ring|mandaat|bankreferentie/i.test(s))return s;const c=s.replace(/^(?:uw )?(?:europese )?domicili[eë]ring\s*(?:van|:|-)?\s*/i,'').replace(/\s*\b(?:mandaat|referte|bankreferentie|identificatie schuldeiser|mededeling)\b.*$/i,'').replace(/^schuldeiser\s*:\s*/i,'').trim();return okName(c)?c:s}
 const SB_GEN=new Set('europese domiciliering sepa mandaat nummer referte mededeling bijdrage bijdragen ledenbijdrage ledenbijdragen lidgeld abonnement betaling maandelijks maand factuur premie belgium belgie europe the and van der den het een voor oost west noord zuid vlaanderen brabant limburg nvsa bvba com www'.split(' '));
 const sbTok=n=>[...new Set(sbNm(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z]+/).filter(w=>w.length>=3&&!SB_GEN.has(w)&&!XCITY.includes(w)))];
 const sbNear=(a,b,p)=>{a=Math.abs(+a||0);b=Math.abs(+b||0);return a>0&&b>0&&Math.abs(a-b)<=Math.max(a,b)*p};
@@ -13,6 +13,9 @@ let sbG=[];
 function sbAsk(L){sbG=L;const b=sbBest(L);x32Sheet('Is dit hetzelfde abonnement?',`<p class="mut" style="margin-top:0;font-size:13px">Ze hebben hetzelfde bedrag en dezelfde naam. Is het één betaling, dan telt ze nu ${L.length} keer mee in je budget en vooruitblik. Kies welke naam blijft.</p>${L.map(s=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><input type="radio" name="sbK" value="${esc(s.id)}"${s===b?' checked':''} style="width:20px;height:20px;min-height:20px;flex:none"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(sbNm(s.n))}</b><br><small class="mut">${esc(f2(+s.a))}${nextPay(s)?' · volgende op '+esc(dLbl(ymd(nextPay(s)))):''}</small></span></label>`).join('')}`,[['sbY','Samenvoegen'],['sbN','Zijn aparte abonnementen','ghost']]);
  $('sbY').onclick=()=>{const v=document.querySelector('[name=sbK]:checked')?.value;x32Close();sbMerge(L,L.find(x=>x.id===v))};$('sbN').onclick=()=>{(S.cfg.sbOk=S.cfg.sbOk||{})[L.map(x=>x.id).sort().join()]=1;mark('cfg');x32Close();renderAll()}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sbd]');if(!b)return;const L=sbDups().find(L=>L.some(x=>x.id===b.dataset.sbd));if(L)sbAsk(L)});
+/* namen die al zo bewaard zijn in je abonnementen, eenmalig opkuisen */
+function sbFix(){if(S.cfg.sbV||S.demo)return 0;let n=0;S.sub.forEach(s=>{const c=sbNm(s.n);if(c&&c!==s.n){s.n=c;n++}});S.cfg.sbV=1;mark('cfg',...(n?['sub']:[]));return n}
+x3W('abonnementen',()=>{if(sbFix())setTimeout(()=>R.abonnementen&&R.abonnementen(),0)});
 /* overal waar komende betalingen staan: de leesbare naam */
 {const _p=payments;payments=function(){return _p.apply(this,arguments).map(p=>{const n=sbNm(p.s.n);return n===p.s.n?p:{...p,s:{...p.s,n}}})}}
 /* lijst 'Komende betalingen': een vermoedelijk dubbele één keer tonen, met een knop om het op te lossen */
@@ -24,4 +27,4 @@ x3W('abonnementen',()=>{const el=x2Box('abonnementen','sbC');if(!el)return;const
 /* herkennen: groeperen op de echte naam, en niet voorstellen wat er al staat */
 {const _d=detectSubs;detectSubs=function(){const seen=[];return _d.apply(this,arguments).map(s=>({...s,n:sbNm(s.n)})).filter(s=>{const o={n:s.n,a:s.a,f:'m'};if(S.sub.some(x=>sbSame({...x,f:'m'},o,.15))||seen.some(x=>sbSame(x,o)))return false;seen.push(o);return true})}}
 {const st=document.createElement('style');st.textContent='.list li>span:first-child{min-width:0;overflow-wrap:anywhere}.list li>.num{flex:none;white-space:nowrap}';document.head.appendChild(st)}
-window.__mf&&Object.assign(window.__mf,{sbNm,sbDups,sbMerge,sbSame,detectSubs:()=>detectSubs(),payments:d=>payments(d)});
+window.__mf&&Object.assign(window.__mf,{sbNm,sbFix,sbDups,sbMerge,sbSame,detectSubs:()=>detectSubs(),payments:d=>payments(d)});
