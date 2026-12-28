@@ -290,8 +290,8 @@ with sync_playwright() as p:
     check('geen valse melding als de periode al ingelezen is', r9b['g2'] == 0, str(r9b))
     check('echt ontbrekende uittreksels blijven gemeld', r9b['g3'] == [4, 5, 6], str(r9b))
     check('alle uittrekselnummers uit één pdf gelezen', r9b['n'] == 15, str(r9b))
-    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(300)
-    check('overzicht toont ontbrekende uittreksels', 'Ontbrekende uittreksels' in pg4.inner_text('#oGaps') and pg4.is_visible('#oGaps'))
+    pg4.evaluate("location.hash='overzicht'"); pg4.wait_for_timeout(800)
+    check('ontbrekende uittreksels staan in de lijst Na te kijken, niet meer apart op het overzicht', not pg4.is_visible('#oGaps') and pg4.is_visible('#nkO') and pg4.evaluate("window.__mf.nkList().some(x=>x.k.startsWith('gp'))"))
     r10 = pg4.evaluate('''()=>{const {beOld,learnNrs,S,mark,ibanOk}=window.__mf;
       const old=beOld('001-2345678-03'),bad=beOld('001-2345678-04'),okI=ibanOk(old);
       S.acc.push({id:'n1',n:'Zicht Belfius',t:'Zichtrekening',s:0,inst:'Belfius'},{id:'n2',n:'Spaar Belfius',t:'Spaarrekening',s:0});
@@ -2314,6 +2314,26 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.pay=[{id:'p',n:'Garage Zonnig',nr:B}];M.mark('pay');o.begunstigde=M.detectSubs().some(x=>x.n==='Garage Zonnig');S.acc.push({id:'y',n:'Spaar',t:'Spaarrekening',s:0,nr:B});M.mark('acc');o.eigen=!M.detectSubs().some(x=>x.a===25);return o})()''')
     check('rekeningnummer is geen naam: echte naam opgezocht, geen eigen rekening of bestaand abonnement', all(r.values()), str(r))
     pi2.close()
+
+    pq_ = fresh(b); pq_ = pq_[0] if isinstance(pq_, tuple) else pq_
+    r = pq_.evaluate('''(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=i=>document.getElementById(i);const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+      S.tx=[];S.imp=[];S.pay=[];S.pl=S.pl.filter(p=>p.k!=='inv');S.cfg.afQ=[];S.cfg.dupNo={};S.cfg.nkL={};S.acc=[{id:'q1',n:'Zicht Q',inst:'Testbank',t:'Zichtrekening',s:500}];
+      S.sub=[{id:'s1',n:'Proefnet',a:30,f:'m',nx:D(5)},{id:'s2',n:'Europese domiciliëring PROEFNET Mandaat nummer : N1',a:30,f:'m',nx:D(6)}];
+      const mk=(id,a,n,c,d,x)=>S.tx.push({id,d:D(d),a,n,c,ac:'q1',src:'imp',x});mk('u1',-900,'Bouwmarkt Proef','',-3);mk('d1',-44.44,'Winkel Proef','bood',-4);mk('d2',-44.44,'Winkel Proef','bood',-4);
+      S.pl.push({id:'iv',k:'inv',lev:'Loodgieter Proef',a:310,d:D(-40),due:D(-10),st:'open'});M.mark('tx','acc','sub','pl','cfg','imp','pay');
+      const A=M.nkList(),K=A.map(x=>x.k.slice(0,2));o.bronnen=['sb','d2','uc','in'].every(k=>K.includes(k));o.volgorde=K[0]==='in'&&A.every((x,i)=>!i||A[i-1].sc>=x.sc);
+      location.hash='opschonen';await w(300);location.hash='overzicht';await w(900);const rows=document.querySelectorAll('#nkO .nkR');o.drie=rows.length===3&&document.documentElement.scrollWidth<=innerWidth;
+      document.querySelector('#nkO [data-nkall]').click();await w(1100);o.alles=location.hash==='#opschonen'&&document.querySelectorAll('#nkF .nkR').length===Math.min(8,A.length);
+      const B=(k,j)=>document.querySelector(`#nkF [data-nk="${CSS.escape(A.find(x=>x.k.startsWith(k)).k)}"][data-j="${j}"]`);
+      B('d2',1).click();await w(300);o.dubbel=S.tx.length===2;$('toastU').click();await w(300);o.dubbelTerug=S.tx.length===3;
+      B('in',1).click();await w(300);o.betaald=S.pl.find(p=>p.id==='iv').st==='paid'&&!M.nkList().some(x=>x.k==='iniv');
+      const n=M.nkList().length;document.querySelector('#nkF [data-nkl]').click();await w(300);o.later=M.nkList().length===n-1;$('toastU').click();await w(300);o.laterTerug=M.nkList().length===n;
+      document.querySelector('#nkF [data-nkt="cat"]').click();await w(200);o.filter=document.querySelectorAll('#nkF .nkR').length===M.nkList().filter(x=>x.g==='cat').length;
+      const cs=['bood','gez',''];for(let i=0;i<9000;i++)S.tx.push({id:'z'+i,d:D(-(i%700)),a:-(i%97)-1.37,n:'Zaak '+(i%240),c:cs[i%23?i%2:2],ac:'q1',src:'imp'});M.mark('tx');const t0=performance.now();M.nkList();o.ms=Math.round(performance.now()-t0);return o})()''')
+    ms_ = r.pop('ms')
+    check('na te kijken: één lijst, belangrijkste eerst, acties en later ongedaan te maken', all(r.values()), str(r))
+    check('na te kijken: snel genoeg bij 9000 verrichtingen', ms_ < 2500, str(ms_)+' ms'); print('   na te kijken', ms_, 'ms')
+    pq_.close()
 
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()

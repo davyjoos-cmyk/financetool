@@ -58,7 +58,7 @@ function x6TxAct(k,id){const t=S.tx.find(z=>z.id===id);$('x6Menu')?.remove();if(
  if(k==='cat'){try{x2SwCat(t)}catch(e){editTx(id)}return}if(k==='split'){editTx(id);setTimeout(()=>{try{$('fSpOn').click()}catch(_){}},200);return}
  if(k==='tag'){const v=prompt('Label (zonder #), meerdere met komma',(t.tg||[]).join(', '));if(v==null)return;t.tg=xTg(v);x4Log(t,'jij','label '+t.tg.join(', '));mk();return}
  if(k==='note'){const v=prompt('Notitie',t.nt||'');if(v==null)return;t.nt=v.trim()||undefined;x4Log(t,'jij','notitie');mk();return}
- if(k==='chk'){t.tg=[...new Set([...(t.tg||[]),'nakijken'])];mk();toast('Bij ‘Nog na te kijken’ gezet');return}
+ if(k==='chk'){t.tg=[...new Set([...(t.tg||[]),'nakijken'])];mk();toast('Bij ‘Snel indelen’ gezet');return}
  if(k==='del'){const i=S.tx.indexOf(t);S.tx.splice(i,1);mk();toast('Verwijderd',()=>{S.tx.splice(i,0,t);mk()})}}
 
 /* --- 12. wat is nieuw --- */
