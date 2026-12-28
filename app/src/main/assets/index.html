@@ -1667,8 +1667,8 @@ function linkRf(){const C=rfCands(),used=new Set();let n=0;const best={};C.forEa
  rfSug=Object.values(best).filter(L=>!used.has(L[0].t.id)).map(L=>L.sort((a,b)=>b.sc-a.sc||a.dd-b.dd)[0]).filter(c=>c.sc>=2).slice(0,30);return n}
 function linkTr(){const C=trCands(),used=new Set();let n=0;
  const byT={};C.forEach(c=>{(byT[c.t.id]=byT[c.t.id]||[]).push(c);(byT[c.u.id]=byT[c.u.id]||[]).push(c)});
- C.filter(c=>c.sc>=3&&!c.ap).sort((a,b)=>b.sc-a.sc||a.dd-b.dd).forEach(c=>{if(used.has(c.t.id)||used.has(c.u.id))return;const rivals=[...byT[c.t.id],...byT[c.u.id]].filter(o=>o!==c&&!used.has(o.t.id)&&!used.has(o.u.id)&&o.sc>=c.sc&&o.dd<=c.dd);if(rivals.length)return;used.add(c.t.id);used.add(c.u.id);doLink(c.t,c.u,true);n++});
- trSug=C.filter(c=>!used.has(c.t.id)&&!used.has(c.u.id)&&c.sc>=0).sort((a,b)=>b.sc-a.sc||a.dd-b.dd);return n}
+ C.filter(c=>c.sc>=3&&!c.ap).sort((a,b)=>b.sc-a.sc||a.dd-b.dd).forEach(c=>{if(used.has(c.t.id)||used.has(c.u.id))return;/* een 'rivaal' die een exacte kopie is (zelfde rekening, dag, bedrag en naam) is geen echte keuze: dan mag gekoppeld worden; de kopie verschijnt daarna bij de dubbels */const twin=(x,y)=>x.id!==y.id&&x.ac===y.ac&&x.d===y.d&&+x.a===+y.a&&normN(x.on||x.n)===normN(y.on||y.n);const rivals=[...byT[c.t.id],...byT[c.u.id]].filter(o=>o!==c&&!used.has(o.t.id)&&!used.has(o.u.id)&&o.sc>=c.sc&&o.dd<=c.dd&&!((o.t===c.t||twin(o.t,c.t))&&(o.u===c.u||twin(o.u,c.u))));if(rivals.length)return;used.add(c.t.id);used.add(c.u.id);doLink(c.t,c.u,true);n++});
+ {/* elke verrichting maar één keer voorstellen: de beste combinatie eerst */const seen=new Set();trSug=C.filter(c=>!used.has(c.t.id)&&!used.has(c.u.id)&&c.sc>=0).sort((a,b)=>b.sc-a.sc||a.dd-b.dd).filter(c=>{if(seen.has(c.t.id)||seen.has(c.u.id))return false;seen.add(c.t.id);seen.add(c.u.id);return true})}return n}
 const trFr=t=>t.fr||(+t.a<0?t.ac:'')||'',trTo=t=>t.to||(+t.a>0?t.ac:'')||'';
 function fixNames(){if(S.cfg.tp2)return;S.cfg.tp2=1;const ms=new Set();S.tx.forEach(t=>{if(!t.x||!('Tegenpartij' in t.x))return;const v=t.x['Tegenpartij'];if(okName(v)&&!/referte|uitvoeringsdatum|bankreferentie/i.test(v))return;const c=cleanName(t.x['Originele tekst']||t.n);if(okName(c))t.x['Tegenpartij']=c;else delete t.x['Tegenpartij'];ms.add('tx-'+t.d.slice(0,7))});if(ms.size&&!S.demo)mark(...ms,'cfg')}
 function fixTpl(){fixNames();const ms=new Set();S.tx.forEach(t=>{if(P_TPL.test(String(t.n||''))){t.n=fixN(t.n,t.a);if(!t.c||t.c==='inc')t.c='tr';ms.add('tx-'+String(t.d).slice(0,7))}});if(ms.size)mark(...ms)}
@@ -2183,7 +2183,7 @@ function autoAcc(text){const ib=ibansIn(text);if(!ib.length)return null;/* het r
 
 const P_TPL=/\{(?:to|from|name|amount)\}/i;
 const fixN=(n,a)=>P_TPL.test(String(n||''))?(+a>0?'Ontvangen van eigen Revolut-rekening':'Verstuurd naar eigen Revolut-rekening'):n;
-const P_OWN=/\{(?:to|from)\}|keyplan|revolut digital assets|opwaardering|top-?up|exchanged to|gewisseld naar|naar (eur )?spaar|to (eur )?savings|pocket|kluis|vault/i;
+const P_OWN=/\{(?:to|from)\}|^(?:to|from|naar|van|aan|uit)\s+eur(?:\s|$)|keyplan|revolut digital assets|opwaardering|top-?up|exchanged to|gewisseld naar|naar (eur )?spaar|to (eur )?savings|pocket|kluis|vault/i;
 function revolut(rows,hi){const H=rows[hi].map(x=>String(x).trim().toLowerCase());const f=re=>H.findIndex(x=>re.test(x));
  const iE=f(/^(completed date|voltooiingsdatum|einddatum|datum voltooid)/),iB=f(/^(balance|saldo)$/),iD=f(/^(started date|startdatum|begindatum|datum gestart)/),iA=f(/^(amount|bedrag)$/),iS=f(/^(state|staat|status)$/),iC=f(/^(currency|valuta|munt)$/),iN=f(/^(description|beschrijving|omschrijving)$/),iF=f(/^(fee|kosten|vergoeding)$/),iT=f(/^(type|soort)$/),iP=f(/^product$/);
  if(iD<0||iA<0||iS<0||iC<0||iN<0)return null;let skipC=0,skipS=0;const out=[];
@@ -8141,6 +8141,12 @@ function rgSheet(id){const t=S.tx.find(x=>x.id===id);if(!t)return;const kw=sugge
 {const _et=editTx;editTx=function(id){const r=_et.apply(this,arguments);try{let b=$('rgBtn');if(!b){b=document.createElement('button');b.type='button';b.id='rgBtn';b.className='btn ghost';b.textContent='⚙️ Regel maken';b.style.marginTop='8px';$('fx')?.appendChild(b)}b.hidden=false;b.onclick=()=>rgSheet(editId)}catch(e){console.warn(e)}return r}}
 {const _rf=resetForm;resetForm=function(){const r=_rf.apply(this,arguments);const b=$('rgBtn');if(b)b.hidden=true;return r}}
 window.__mf&&Object.assign(window.__mf,{rgMatch,rgApply,rgSheet,rgEdit:id=>editTx(id)});
+/* ---------- Revolut 'To EUR' / 'From EUR': geld naar of van een andere eigen EUR-rekening bij Revolut (gezamenlijke rekening, rekening van je kind). Overboeking, geen uitgave ---------- */
+const RVE=/^(?:to|from|naar|van|aan|uit)\s+eur(?:\s|$)/i;
+function rveFix(){const R=new Set(S.acc.filter(a=>/revolut/i.test((a.inst||'')+' '+(a.n||''))).map(a=>a.id));if(!R.size)return[];const ch=[];
+ S.tx.forEach(t=>{if(t.c==='tr'||!R.has(t.ac)||(S.cfg.rveNo||{})[t.id]||!RVE.test(String(t.on||t.n||'').trim()))return;ch.push([t,t.c]);t.c='tr';mark('tx-'+String(t.d).slice(0,7))});return ch}
+{let last=-1,busy=false;const _ra=renderAll;renderAll=function(){if(!busy&&S.tx.length!==last){busy=true;try{last=S.tx.length;const ch=rveFix();if(ch.length)setTimeout(()=>toast(`${ch.length} Revolut-verrichting${ch.length===1?'':'en'} ‘To/From EUR’ als overboeking gezet (naar een andere eigen Revolut-rekening)`,()=>{const no=S.cfg.rveNo=S.cfg.rveNo||{};ch.forEach(([t,c])=>{t.c=c;no[t.id]=1;mark('tx-'+String(t.d).slice(0,7))});mark('cfg');renderAll()},'Ongedaan maken'),1500)}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
+window.__mf&&Object.assign(window.__mf,{rveFix,trSugGet:()=>trSug});
 /* ---------- opslag: je gegevens ook in de grote opslag van het toestel (IndexedDB), zodat ze niet verloren gaan als de kleine browseropslag vol raakt ---------- */
 const opsDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('mf-state',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  return{put:v=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'state');t.objectStore('kv').put(Date.now(),'at');t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})).catch(()=>false),
