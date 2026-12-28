@@ -2,7 +2,7 @@
    IJkpunten zijn saldi die de bank zelf gaf: begin- en eindsaldo van uittreksels, de bankkoppeling en wat je zelf invult.
    Per ijkpunt: (som van de verrichtingen tot die dag) - (saldo). Blijft dat verschil gelijk, dan klopt alles. Verspringt het, dan zit de fout ertussen. */
 /* de dag waarop de bank boekte: BNP zet op het uittreksel de valutadatum, maar de bankreferentie begint met de boekingsdag */
-function skD(t){const X=S.cfg.skX;if(X){const q=ogRef(t.x,t);if(q&&X[q])return X[q]}const r=bnTx(t);if(r){const d='20'+r.slice(0,2)+'-'+r.slice(2,4)+'-'+r.slice(4,6);if(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)&&d>=t.d&&xDays(t.d,d)<=10)return d}return t.d}
+function skD(t){const X=S.cfg.skX;if(X){if(X['t:'+t.id])return X['t:'+t.id];const q=ogRef(t.x,t);if(q&&X[q])return X[q]}const r=bnTx(t);if(r){const d='20'+r.slice(0,2)+'-'+r.slice(2,4)+'-'+r.slice(4,6);if(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)&&d>=t.d&&xDays(t.d,d)<=10)return d}return t.d}
 const skC=v=>Math.round(v*100),skAmt=t=>skC(t.oa??+t.a);
 function skAnchors(a){const M={},add=(d,v,p)=>{if(!d||v==null||v===''||isNaN(+v))return;const o=M[d]=M[d]||{};(o[p]=o[p]||new Set()).add(skC(+v))};
  S.imp.forEach(e=>{if(e.ac!==a.id)return;if(e.b1!=null)add(e.b1d||e.to,e.b1,1);if(e.b0!=null){if(e.b0d)add(e.b0d,e.b0,1);else if(!e.b1d&&e.from&&!S.cfg.skP?.[a.id]&&!/-EX-20\d\d-/i.test(e.f||''))/* zonder datum is de dag geraden; bij BNP staat er de valutadatum, dus niet bruikbaar */add(xAddD(e.from,-1),e.b0,1)}});
@@ -24,8 +24,12 @@ function skCheck(a){const k=txVer+'|'+S.imp.length+'|'+(typeof dqVer!=='undefine
  return skV[a.id]={n:P.length,bad:bad.filter(b=>!(S.cfg.skOk||{})[b.key]),good,to:P[P.length-1].d,first:P[0].d}}
 /* wat kan het zijn: dezelfde betaling twee keer, een bedrag te veel, of iets dat ontbreekt */
 function skWhy(b){const v=skC(b.diff),same=b.L.filter(t=>skAmt(t)===v),tw=same.filter(t=>b.L.some(u=>u!==t&&skAmt(u)===v&&Math.abs(xDays(t.d,u.d))<=3)),m=f2(Math.abs(b.diff));
+ /* na het nalezen van de pdf's weet de app wat op je uittreksels staat en wat niet */
+ const N=S.cfg.skN,no=N?b.L.filter(t=>N[t.id]):[],hit=no.filter(t=>skAmt(t)===v),X=hit.length?hit.slice(0,1):no.length&&sum(no,skAmt)===v?no:[];
+ if(X.length){const t=X[0],w=X.length===1&&S.tx.filter(u=>u!==t&&u.ac===t.ac&&skAmt(u)===skAmt(t)&&!N[u.id]&&Math.abs(xDays(u.d,t.d))<=10).sort((p,q)=>Math.abs(xDays(p.d,t.d))-Math.abs(xDays(q.d,t.d)))[0];
+  return w?{s:`${m} staat één keer op je uittreksels, maar twee keer in de app. Eén van deze twee mag weg.`,L:[t,w]}:{s:X.length===1?`Deze verrichting van ${m} staat in de app, maar niet op het uittreksel van deze rekening. Misschien betaalde je met een andere rekening.`:`Deze ${X.length} verrichtingen staan in de app, maar niet op het uittreksel van deze rekening.`,L:X}}
  if(!b.L.length)return{s:`Er staan geen verrichtingen in deze periode. Waarschijnlijk ontbreekt een uittreksel.`,L:[]};
- if(tw.length)return{s:`${m} staat misschien dubbel.`,L:tw};if(same.length)return{s:`Er is een verrichting van precies ${m} die misschien niet op deze rekening hoort.`,L:same};
+ if(tw.length)return{s:`${m} staat misschien dubbel.`,L:tw};if(same.length&&!N)return{s:`Er is een verrichting van precies ${m} die misschien niet op deze rekening hoort.`,L:same};
  return{s:b.diff>0?`Er ontbreekt een uitgave van ${m}, of er staat ${m} te veel inkomsten.`:`Er ontbreekt ${m} aan inkomsten, of er staat ${m} te veel uitgaven.`,L:[]}}
 const skAccs=()=>S.acc.filter(a=>own(a)&&!HOLD_T.includes(a.t)&&!a.closed);
 function skRow(a){const r=skCheck(a);const st=r.n<2?['var(--mut)','Nog niet te controleren: twee saldi van je bank nodig']:!r.bad.length?['var(--green,#3ecf8e)',`Klopt van ${x4Dl(r.first)} tot ${x4Dl(r.to)}`]:['var(--pink)',`${r.bad.length} periode${r.bad.length===1?'':'s'} klop${r.bad.length===1?'t':'pen'} niet, de eerste vanaf ${x4Dl(r.bad[0].d1)}`];

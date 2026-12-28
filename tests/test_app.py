@@ -2410,6 +2410,21 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       /* een echte fout blijft zichtbaar */S.tx.push({id:'z',d:'2025-01-27',a:-77,n:'z',c:'x',ac:'g1'});M.mark('tx');const e=M.skCheck(S.acc[0]).bad;o.fout=e.length===1&&e[0].diff===-77&&e[0].d2==='2025-01-27';return o}""")
     check('saldo uit bewaarde uittreksels: eindsaldo van BNP, juiste datum, geen valse meldingen, echte fout blijft', all(r.values()) and not errS, str(r)+str(errS)[:300])
     pgS.close()
+    pgB, errB = fresh(b)
+    r=pgB.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},I='BE71096123456769';
+      const x=(ref)=>({'Originele tekst':'0001 Betaling | Bankreferentie : '+ref+'0000000001'});
+      S.demo=false;S.acc=[{id:'g1',n:'Zicht',t:'Zichtrekening',nr:I,s:0}];S.imp=[];S.cfg.skM={};['skP','skX','skN','skPv'].forEach(k=>delete S.cfg[k]);
+      /* elke dag een betaling die de bank pas een dag later boekt: zonder nummer van de bank is dat nooit in evenwicht */
+      const D=['2025-03-03','2025-03-04','2025-03-05','2025-03-06','2025-03-07','2025-03-08','2025-03-10'],A=[-10,-21,-33,-47,-52,-61];
+      const F=A.map((a,i)=>({name:I+'-EX-2025-'+(i+3)+'.pdf',r:{ib:I,meta:{b0:1000+A.slice(0,i).reduce((p,q)=>p+q,0),b0d:D[i],b1:1000+A.slice(0,i+1).reduce((p,q)=>p+q,0),b1d:D[i+1]},tx:[{d:D[i],a,n:'Winkel'+i,xd:x(D[i+1].slice(2).replace(/-/g,'')+i)}]}}));
+      const scan=()=>M.ogScan(F,null,async f=>f.r);
+      S.tx=A.map((a,i)=>({id:'n'+i,d:D[i],a,n:'Winkel'+i,c:'x',ac:'g1',src:'notif'}));M.mark('tx','acc','cfg','imp');
+      let R=await scan(),c=M.skCheck(S.acc[0]);o.verschoven=R.L.length===0&&c.n===7&&c.bad.length===0&&M.skD(S.tx[1])===D[2];
+      /* nog niet geboekt: geen fout */S.tx.push({id:'p',d:D[6],a:-9,n:'Nieuw',c:'x',ac:'g1',src:'notif'});M.mark('tx');await scan();o.nogTeBoeken=M.skCheck(S.acc[0]).bad.length===0;
+      /* dezelfde betaling twee keer: toont de twee */S.tx.push({id:'q',d:D[1],a:-10,n:'Winkel0',c:'x',ac:'g1'});M.mark('tx');await scan();let e=M.skCheck(S.acc[0]).bad;const w=e[0]&&M.skWhy(e[0]);o.dubbel=e.length===1&&e[0].diff===-10&&w.L.length===2&&/één keer op je uittreksels/.test(w.s);
+      S.tx=S.tx.filter(t=>t.id!=='q');/* echt ontbrekend wordt gevonden */S.tx=S.tx.filter(t=>t.id!=='n3');M.mark('tx');R=await scan();o.ontbreekt=R.L.length===1&&R.L[0].a===-47;return o}""")
+    check('saldocontrole: betaling zonder banknummer krijgt de boekingsdag van het uittreksel', all(r.values()) and not errB, str(r)+str(errB)[:300])
+    pgB.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
