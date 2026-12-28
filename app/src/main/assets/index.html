@@ -7130,11 +7130,12 @@ const AF_L={n:'naam',c:'categorie',it:'artikelen',x:'details',sp:'opsplitsing',n
 const afVal=(f,v)=>v==null||v===''?'—':f==='c'?catName(v):f==='it'?`${v.length} artikel${v.length===1?'':'en'}`:f==='x'?`${Object.keys(v).length} velden`:f==='sp'?`${v.length} delen`:f==='att'?`${v.length} bestand${v.length===1?'':'en'}`:f==='r'?'ja':String(v).slice(0,60);
 function afCard(){const Q=(S.cfg.afQ||[]).filter(q=>S.tx.some(t=>t.id===q.id));if(!Q.length)return'';
  return x2Card(`✏️ Aanvullingen nakijken <small class="mut">(${Q.length})</small>`,`<p class="mut" style="font-size:13px;margin-top:0">Deze verrichtingen stonden er al en kregen nieuwe gegevens. Keur goed, wijzig of maak ongedaan.</p>${Q.slice(0,8).map(q=>{const t=S.tx.find(x=>x.id===q.id);
-  return`<div class="hb" style="grid-template-columns:minmax(0,1fr)"><span><b>${esc(titleOf(t))}</b> · ${esc(f2(+t.a))} · ${esc(dLbl(t.d))}<br><small class="mut">via ${esc(q.src)}: ${q.ch.map(f=>`${esc(AF_L[f]||f)} ${esc(afVal(f,q.b[f]))} → <b>${esc(afVal(f,t[f]))}</b>`).join(' · ')}</small>
+  return`<div class="hb" style="grid-template-columns:minmax(0,1fr)"><span><b>${esc(titleOf(t))}</b> · ${esc(f2(+t.a))} · ${esc(dLbl(t.d))}${t.d.slice(0,4)!==today().slice(0,4)?' '+t.d.slice(0,4):''}<br><small class="mut">${t.x?.['IBAN aangevuld']&&q.ch.every(c=>c==='x')?`rekeningnummer <b>${esc(ibanFmt(t.x['IBAN tegenpartij']||''))}</b> ingevuld: ${esc(t.x['IBAN aangevuld'])} als een andere verrichting`:`via ${esc(q.src)}: `+q.ch.map(f=>`${esc(AF_L[f]||f)} ${esc(afVal(f,q.b[f]))} → <b>${esc(afVal(f,t[f]))}</b>`).join(' · ')}</small>
   <span class="btns" style="margin-top:4px"><button class="btn" data-afok="${esc(q.id)}">Goed</button><button class="btn ghost" data-afed="${esc(q.id)}">Wijzigen</button><button class="btn ghost" data-afun="${esc(q.id)}">Ongedaan maken</button></span></span></div>`}).join('')}${Q.length>1?`<button class="lnk" id="afAll">Alles goedkeuren</button>`:''}`)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-afok],[data-afed],[data-afun],#afAll');if(!b)return;S.cfg.afQ=S.cfg.afQ||[];
  if(b.id==='afAll'){S.cfg.afQ=[];mark('cfg');renderAll();return}const id=b.dataset.afok||b.dataset.afed||b.dataset.afun,q=S.cfg.afQ.find(x=>x.id===id),t=S.tx.find(x=>x.id===id);
- if(b.dataset.afun&&q&&t){q.ch.forEach(f=>{if(q.b[f]===undefined)delete t[f];else t[f]=q.b[f]});mark('tx-'+t.d.slice(0,7));toast('Aanvulling ongedaan gemaakt')}
+ if(b.dataset.afun&&q&&t&&t.x?.['IBAN aangevuld']&&q.ch.every(c=>c==='x')){(S.cfg.ibNo=S.cfg.ibNo||{})[id]=1;ibDrop(t);mark('tx-'+t.d.slice(0,7));toast('Rekeningnummer weggehaald; het wordt niet opnieuw aangevuld')}
+ else if(b.dataset.afun&&q&&t){if(t.x?.['IBAN aangevuld'])(S.cfg.ibNo=S.cfg.ibNo||{})[id]=1;q.ch.forEach(f=>{if(q.b[f]===undefined)delete t[f];else t[f]=q.b[f]});mark('tx-'+t.d.slice(0,7));toast('Aanvulling ongedaan gemaakt')}
  S.cfg.afQ=S.cfg.afQ.filter(x=>x.id!==id);mark('cfg');renderAll();if(b.dataset.afed&&t&&typeof editTx==='function'){editTx(t.id);if($('sheet').hidden&&typeof openSheet==='function')openSheet(true)}});
 x3W('verrichtingen',()=>{const el=x2Box('verrichtingen','afQ');if(!el)return;el.innerHTML=afCard();const sec=$('v-verrichtingen'),j=$('nvgJ');const first=j&&j.parentElement===sec?j.nextSibling:sec.firstChild;if(el!==first)sec.insertBefore(el,first)});
 /* begunstigden aanvullen uit facturen */
@@ -7523,12 +7524,24 @@ document.addEventListener('click',e=>{if(e.target.id==='waGo'){const o={};['ka',
 const OGM_RE=/\+{3}\s*\d{3}\s*\/\s*\d{4}\s*\/\s*\d{5}\s*\+{3}|\*{3}\s*\d{3}\s*\/\s*\d{4}\s*\/\s*\d{5}\s*\*{3}/;
 const ibOgm=t=>{const m=Object.values(t.x||{}).join(' ').match(OGM_RE);return m?m[0].replace(/\D/g,''):''};
 const ibCp=t=>ibanN(t.cp||t.x?.['IBAN tegenpartij']||'');
-function ibFill(){const own=new Set(S.acc.flatMap(a=>[a.nr,...(a.nrs||[])]).filter(Boolean).map(ibanN));const byO=new Map(),byN=new Map();
- S.tx.forEach(t=>{const ib=ibCp(t);if(!ib||own.has(ib)||!(typeof ibanOk!=='function'||ibanOk(ib)))return;const o=ibOgm(t);if(o){const s=byO.get(o)||new Set();s.add(ib);byO.set(o,s)}const k=normN(titleOf(t))+'|'+Math.abs(+t.a).toFixed(2);const s2=byN.get(k)||new Map();s2.set(ib,(s2.get(ib)||0)+1);byN.set(k,s2)});
- let n=0;S.tx.forEach(t=>{if(ibCp(t)||!+t.a||t.c==='tr'||(S.cfg.ibNo||{})[t.id])return;let ib='',why='';const o=ibOgm(t);if(o&&byO.has(o)&&byO.get(o).size===1){ib=[...byO.get(o)][0];why='zelfde gestructureerde mededeling'}
-  else{const s=byN.get(normN(titleOf(t))+'|'+Math.abs(+t.a).toFixed(2));if(s&&s.size===1&&[...s.values()][0]>=2){ib=[...s.keys()][0];why='zelfde naam en terugkerend bedrag'}}
-  if(!ib)return;const before=afSnap(t);t.x=Object.assign({},t.x||{},{'IBAN tegenpartij':ib,'IBAN aangevuld':why});afQueue(t,before,'gelijkaardige verrichting');mark('tx-'+t.d.slice(0,7));n++});return n}
-let ibLast=0;function ibAuto(){if(Date.now()-ibLast<60000)return;ibLast=Date.now();try{const n=ibFill();if(n)toast(`${n} keer een IBAN aangevuld uit gelijkaardige verrichtingen — nakijken bij "Aanvullingen nakijken"`)}catch(e){console.warn(e)}}
+/* alleen een echte naam telt: 'betaling', 'overschrijving', 'geldopname' ... zeggen niets over wie het geld kreeg */
+const IB_GEN=/\b(betalingen|aankopen|overschrijvingen|overboeking|verrichting|transactie|storting|opname|geldopname|geldafhaling|afhaling|automaat|terminal|contactloos|contactless|kaartbetaling|betaalkaart|kosten|onbekend|onbekende|eur|euro|bedrag|rekening|instant|debit|credit|mastercard|atm|bank|begunstigde|opdrachtgever|schuldeiser|tegenpartij|zonder|geen|naam|web|mobile|banking|app|online)\b/g;
+const ibNm=t=>{const k=normN(titleOf(t)).replace(IB_GEN,' ').replace(/\s+/g,' ').trim();return k.length>=3?k:''};
+/* een kaartbetaling of geldopname heeft nooit een rekeningnummer van de winkel */
+const ibCard=t=>/bancontact|maestro|\bvisa\b|mastercard|kaartbetaling|betaalkaart|debetkaart|met (?:de )?kaart|geldopname|geldafhaling|contactloos/i.test([t.n,t.on,...Object.values(t.x||{})].join(' '));
+const ibKey=t=>{const k=ibNm(t);return k&&!ibCard(t)?(+t.a<0?'-':'+')+k+'|'+Math.abs(+t.a).toFixed(2):''};
+function ibIdx(){const own=new Set(S.acc.flatMap(a=>[a.nr,...(a.nrs||[])]).filter(Boolean).map(ibanN));const byO=new Map(),byN=new Map();
+ S.tx.forEach(t=>{if(t.x?.['IBAN aangevuld'])return;/* zelf aangevuld is geen bewijs */const ib=ibCp(t);if(!ib||own.has(ib)||!ibanOk(ib))return;const o=ibOgm(t);if(o){const s=byO.get(o)||new Set();s.add(ib);byO.set(o,s)}const k=ibKey(t);if(!k)return;const s2=byN.get(k)||new Map();s2.set(ib,(s2.get(ib)||0)+1);byN.set(k,s2)});return{byO,byN}}
+function ibFind(t,I){const o=ibOgm(t);if(o&&I.byO.has(o)&&I.byO.get(o).size===1)return[[...I.byO.get(o)][0],'zelfde gestructureerde mededeling'];
+ const k=ibKey(t),s=k&&I.byN.get(k);if(s&&s.size===1&&[...s.values()][0]>=2)return[[...s.keys()][0],'zelfde naam en terugkerend bedrag'];return null}
+const ibDrop=t=>{delete t.x['IBAN tegenpartij'];delete t.x['IBAN aangevuld'];if(!Object.keys(t.x).length)delete t.x};
+const IB_SRC='gelijkaardige verrichting';
+/* eenmalig: rekeningnummers die alleen op het bedrag aangevuld waren weer weghalen */
+function ibFix(){if(S.cfg.ibV===2)return 0;const I=ibIdx(),ms=new Set(),ids=new Set();S.tx.forEach(t=>{if(!t.x?.['IBAN aangevuld'])return;const h=ibFind(t,I);if(h&&h[0]===ibanN(t.x['IBAN tegenpartij']))return;ibDrop(t);ids.add(t.id);ms.add('tx-'+t.d.slice(0,7))});
+ S.cfg.afQ=(S.cfg.afQ||[]).filter(q=>!(ids.has(q.id)&&q.src===IB_SRC&&q.ch.every(c=>c==='x')));S.cfg.ibV=2;mark('cfg',...ms);return ids.size}
+function ibFill(){const I=ibIdx();let n=0;const ms=new Set();S.tx.forEach(t=>{if(ibCp(t)||!+t.a||t.c==='tr'||(S.cfg.ibNo||{})[t.id])return;const h=ibFind(t,I);if(!h)return;
+  const before=afSnap(t);t.x=Object.assign({},t.x||{},{'IBAN tegenpartij':h[0],'IBAN aangevuld':h[1]});afQueue(t,before,IB_SRC);ms.add('tx-'+t.d.slice(0,7));n++});if(ms.size)mark(...ms);return n}
+let ibLast=0;function ibAuto(){if(Date.now()-ibLast<60000)return;ibLast=Date.now();try{const w=ibFix(),n=ibFill();if(w){toast(`${w} aangevuld${w===1?' rekeningnummer':'e rekeningnummers'} weer weggehaald: alleen het bedrag was gelijk`);renderAll()}else if(n)toast(`${n} keer een IBAN aangevuld uit gelijkaardige verrichtingen — nakijken bij "Aanvullingen nakijken"`)}catch(e){console.warn(e)}}
 
 /* ===== 5. Vage kaartbetalingen opzoeken ===== */
 const VG_RE=/^(sumup|sum up|ccv|sq|square|zettle|izettle|paypal|mollie|pay\.nl|payconiq|stripe|adyen|worldline|sixpayments|six payments|lightspeed|myp|viva|cm\.com|ingenico|mypos)\b\s*[*_ ]?/i;
@@ -7590,7 +7603,7 @@ x3W('instellingen',()=>{const el=x2Box('instellingen','s17I');if(el)el.innerHTML
 x3W('bonnetjes',()=>{const el=x2Box('bonnetjes','s17B');if(el)el.innerHTML=prCard()});
 x3W('cashflow',()=>{const el=x2Box('cashflow','s17C');if(el)el.innerHTML=waCard()});
 {const _ra=renderAll;renderAll=function(){try{if(vgApply())mark('tx')}catch(e){}const r=_ra.apply(this,arguments);try{prWeekly()}catch(e){}setTimeout(()=>{try{ibAuto()}catch(e){}},2000);return r}}
-window.__mf&&Object.assign(window.__mf,{ntAdd,ntKey,ntCard,prTop,prCard,waCalc,waCard,ibFill,vgList,vgApply,vgCard,zkScore,zkCard,roList,roCard});
+window.__mf&&Object.assign(window.__mf,{ntAdd,ntKey,ntCard,prTop,prCard,waCalc,waCard,ibFill,ibFix,vgList,vgApply,vgCard,zkScore,zkCard,roList,roCard});
 /* ---------- Kerncijfers: hoe het nettovermogen berekend wordt, en waar mogelijk dubbel geteld wordt ----------
    Alleen lezen: deze module rekent en toont, ze wijzigt geen rekeningen, schulden of verrichtingen. */
 
