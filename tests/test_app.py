@@ -2179,6 +2179,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('geen js-fouten (subrekeningen)', not errs_s, '; '.join(errs_s)[:400])
     ps.close()
 
+    pc = fresh(b); pc = pc[0] if isinstance(pc, tuple) else pc
+    r = pc.evaluate("(()=>{const M=window.__mf;M.S.lb.push({mc:{n:18,w:120,g:24},dt:'2025-03-31'});const d=document.createElement('div');d.style.width='360px';d.innerHTML=M.x2Cheques();document.body.appendChild(d);const t=d.querySelector('table');return{h:[...t.rows[0].cells].map(c=>c.textContent),w:t.scrollWidth,tx:t.textContent}})()")
+    check('cheques per jaar: drie kolommen met unieke titels, past op gsm', r['h']==['','Ontvangen','Gebruikt'] and r['w']<=360 and '2025' in r['tx'] and '18 cheques' in r['tx'], str(r))
+    pc.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
