@@ -2202,6 +2202,12 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('IBAN aanvullen: wel bij echte naam, niet bij kaart of omgekeerd teken, ongedaan blijft', r['g3']=='BE73735012345660' and not r.get('g4') and not r.get('g5') and not r.get('un'), str(r))
     pi_.close()
 
+    pu = fresh(b); pu = pu[0] if isinstance(pu, tuple) else pu
+    r = pu.evaluate('''(()=>{const M=window.__mf,S=M.S;const d=new Date().toISOString().slice(0,10);const mk=(id,n)=>S.tx.push({id,d,a:-33.17,n,c:'',src:'imp',x:{'Tegenpartij':n,'Omschrijving':'BETALING MET DEBETKAART NUMMER 1111 22XX XXXX 3333 '+n+' VISA DEBIT BANKREFERENTIE : 1234567890 VALUTADATUM : '}});
+      mk('u1','TESTPALACE GENTBRUGGE');mk('u2','CCV*LA TESTIERE');mk('u3','XQ 99120388');location.hash='instellingen';return new Promise(r=>setTimeout(()=>{M.renderAll&&M.renderAll();const g=[...document.querySelectorAll('#x3Unk .gap')].map(x=>x.textContent);r(['TESTPALACE','TESTIERE','XQ 99'].map(k=>g.find(t=>t.includes(k))||''))},900))})()''')
+    check('onbekende begunstigden: gewone naam in hoofdletters is geen code, betaaldienst toont winkelnaam', r[0] and 'code' not in r[0] and '1111' not in r[0] and '1234567890' not in r[0] and 'zelf heet “LA TESTIERE”' in r[1] and 'code' not in r[1] and 'lijkt een code' in r[2], str(r)[:900])
+    pu.close()
+
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
