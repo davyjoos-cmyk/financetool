@@ -48,7 +48,7 @@ function autoAcc(text){const ib=ibansIn(text);if(!ib.length)return null;/* het r
 
 const P_TPL=/\{(?:to|from|name|amount)\}/i;
 const fixN=(n,a)=>P_TPL.test(String(n||''))?(+a>0?'Ontvangen van eigen Revolut-rekening':'Verstuurd naar eigen Revolut-rekening'):n;
-const P_OWN=/\{(?:to|from)\}|keyplan|revolut digital assets|opwaardering|top-?up|exchanged to|gewisseld naar|naar (eur )?spaar|to (eur )?savings|pocket|kluis|vault/i;
+const P_OWN=/\{(?:to|from)\}|^(?:to|from|naar|van|aan|uit)\s+eur(?:\s|$)|keyplan|revolut digital assets|opwaardering|top-?up|exchanged to|gewisseld naar|naar (eur )?spaar|to (eur )?savings|pocket|kluis|vault/i;
 function revolut(rows,hi){const H=rows[hi].map(x=>String(x).trim().toLowerCase());const f=re=>H.findIndex(x=>re.test(x));
  const iE=f(/^(completed date|voltooiingsdatum|einddatum|datum voltooid)/),iB=f(/^(balance|saldo)$/),iD=f(/^(started date|startdatum|begindatum|datum gestart)/),iA=f(/^(amount|bedrag)$/),iS=f(/^(state|staat|status)$/),iC=f(/^(currency|valuta|munt)$/),iN=f(/^(description|beschrijving|omschrijving)$/),iF=f(/^(fee|kosten|vergoeding)$/),iT=f(/^(type|soort)$/),iP=f(/^product$/);
  if(iD<0||iA<0||iS<0||iC<0||iN<0)return null;let skipC=0,skipS=0;const out=[];
