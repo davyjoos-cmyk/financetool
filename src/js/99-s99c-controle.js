@@ -1,21 +1,23 @@
 /* ---------- saldocontrole: klopt de app met je bank, en zo niet, sinds wanneer (sk) ----------
    IJkpunten zijn saldi die de bank zelf gaf: begin- en eindsaldo van uittreksels, de bankkoppeling en wat je zelf invult.
    Per ijkpunt: (som van de verrichtingen tot die dag) - (saldo). Blijft dat verschil gelijk, dan klopt alles. Verspringt het, dan zit de fout ertussen. */
+/* de dag waarop de bank boekte: BNP zet op het uittreksel de valutadatum, maar de bankreferentie begint met de boekingsdag */
+function skD(t){const r=bnTx(t);if(r){const d='20'+r.slice(0,2)+'-'+r.slice(2,4)+'-'+r.slice(4,6);if(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)&&d>=t.d&&xDays(t.d,d)<=10)return d}return t.d}
 const skC=v=>Math.round(v*100),skAmt=t=>skC(t.oa??+t.a);
 function skAnchors(a){const M={},add=(d,v,p)=>{if(!d||v==null||v===''||isNaN(+v))return;const o=M[d]=M[d]||{};(o[p]=o[p]||new Set()).add(skC(+v))};
- S.imp.forEach(e=>{if(e.ac!==a.id)return;if(e.b1!=null)add(e.b1d||e.to,e.b1,1);if(e.b0!=null&&e.from)add(xAddD(e.from,-1),e.b0,1)});
+ S.imp.forEach(e=>{if(e.ac!==a.id)return;if(e.b1!=null)add(e.b1d||e.to,e.b1,1);if(e.b0!=null){if(e.b0d)add(e.b0d,e.b0,1);else if(!e.b1d&&e.from)add(xAddD(e.from,-1),e.b0,1)}});
  (S.cfg.skM?.[a.id]||[]).forEach(x=>add(x.d,x.a,3));if(typeof dqA!=='undefined'){const G=dqMates(a.id);if(G.length&&G.every(q=>q.bh))Object.keys(G[0].bh).forEach(d=>{if(G.every(q=>q.bh[d]!=null))add(d,sum(G,q=>+q.bh[d]),2)})}
  /* twee verschillende saldi op één dag uit dezelfde bron: niet te gebruiken */
  return Object.entries(M).map(([d,o])=>{for(const p of[1,2,3])if(o[p]&&o[p].size===1)return{d,a:[...o[p]][0],p};return null}).filter(Boolean).sort((x,y)=>x.d<y.d?-1:1)}
 /* verschil dat enkel komt door betalingen rond die dag die de bank vroeger of later boekte */
-function skEdge(T,d,diff){const lo=xAddD(d,-6),hi=xAddD(d,3),B=T.filter(t=>t.d>=lo&&t.d<=d).map(skAmt),A=T.filter(t=>t.d>d&&t.d<=hi).map(skAmt);const two=(L,v)=>{for(let i=0;i<L.length;i++){if(L[i]===v)return true;for(let j=i+1;j<L.length;j++)if(L[i]+L[j]===v)return true}return false};
- if(two(B,diff)||two(A,-diff))return true;let s=0;const R=T.filter(t=>t.d>=xAddD(d,-3)&&t.d<=d).sort((x,y)=>x.d<y.d?1:-1);for(const t of R){s+=skAmt(t);if(s===diff)return true}return false}
+function skEdge(T,d,diff){const lo=xAddD(d,-6),hi=xAddD(d,3),B=T.filter(t=>t.bd>=lo&&t.bd<=d).map(t=>t.v),A=T.filter(t=>t.bd>d&&t.bd<=hi).map(t=>t.v);const two=(L,v)=>{for(let i=0;i<L.length;i++){if(L[i]===v)return true;for(let j=i+1;j<L.length;j++)if(L[i]+L[j]===v)return true}return false};
+ if(two(B,diff)||two(A,-diff))return true;let s=0;const R=T.filter(t=>t.bd>=xAddD(d,-3)&&t.bd<=d).sort((x,y)=>x.bd<y.bd?1:-1);for(const t of R){s+=t.v;if(s===diff)return true}return false}
 let skK='',skV={};
 function skCheck(a){const k=txVer+'|'+S.imp.length+'|'+(typeof dqVer!=='undefined'?dqVer:0)+'|'+JSON.stringify(S.cfg.skM||{}).length;if(k!==skK){skK=k;skV={}}if(skV[a.id])return skV[a.id];
- const P=skAnchors(a);if(P.length<2)return skV[a.id]={n:P.length,bad:[]};const T=S.tx.filter(t=>t.ac===a.id&&t.c!=='set').sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
- let i=0,s=0;const e=P.map(p=>{while(i<T.length&&T[i].d<=p.d)s+=skAmt(T[i++]);return s-p.a});let base=e[0],from=0;const bad=[];let good=P[0].d;const ok=j=>e[j]===base||skEdge(T,P[j].d,e[j]-base);
+ const P=skAnchors(a);if(P.length<2)return skV[a.id]={n:P.length,bad:[]};const T=S.tx.filter(t=>t.ac===a.id&&t.c!=='set').map(t=>({t,bd:skD(t),v:skAmt(t)})).sort((x,y)=>x.bd<y.bd?-1:x.bd>y.bd?1:0);
+ let i=0,s=0;const e=P.map(p=>{while(i<T.length&&T[i].bd<=p.d)s+=T[i++].v;return s-p.a});let base=e[0],from=0;const bad=[];let good=P[0].d;const ok=j=>e[j]===base||skEdge(T,P[j].d,e[j]-base);
  for(let j=1;j<P.length;j++){if(ok(j)){from=j;good=P[j].d;continue}/* één afwijkend punt met daarna weer een goed: geen echte fout */if((j+1<P.length&&ok(j+1))||(j+2<P.length&&ok(j+2)))continue;
-  const df=e[j]-base,L=T.filter(t=>t.d>P[from].d&&t.d<=P[j].d),last=j===P.length-1,fresh=last&&xDays(P[j].d,today())<=4;
+  const df=e[j]-base,L=T.filter(t=>t.bd>P[from].d&&t.bd<=P[j].d).map(t=>t.t),last=j===P.length-1,fresh=last&&xDays(P[j].d,today())<=4;
   bad.push({a,d1:P[from].d,d2:P[j].d,diff:df/100,L,fresh,key:[a.id,P[from].d,P[j].d,df].join('|')});base=e[j];from=j}
  return skV[a.id]={n:P.length,bad:bad.filter(b=>!(S.cfg.skOk||{})[b.key]),good,to:P[P.length-1].d,first:P[0].d}}
 /* wat kan het zijn: dezelfde betaling twee keer, een bedrag te veel, of iets dat ontbreekt */

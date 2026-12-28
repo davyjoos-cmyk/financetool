@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        rememberCrash(getApplicationContext());
         new Thread(() -> Vault.migrate(getApplicationContext())).start();
         self = new java.lang.ref.WeakReference<>(this);
         web = new WebView(this) {
@@ -492,6 +493,35 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static boolean crashHook = false;
+
+    /** Bij een crash de plaats in de code bewaren, zodat de volgende start kan tonen wat er misliep. */
+    private static synchronized void rememberCrash(Context c) {
+        if (crashHook) return;
+        crashHook = true;
+        final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                StringBuilder s = new StringBuilder();
+                Throwable x = e;
+                for (int k = 0; x != null && k < 3; k++, x = x.getCause()) {
+                    if (k > 0) s.append(" < ");
+                    String m = x.getMessage();
+                    s.append(x.getClass().getSimpleName()).append(m == null ? "" : ": " + m.substring(0, Math.min(160, m.length())));
+                    int n = 0;
+                    for (StackTraceElement f : x.getStackTrace()) {
+                        if (n >= 4) break;
+                        if (n > 0 && !f.getClassName().startsWith("be.mijnfinancien")) continue;
+                        s.append(" @").append(f.getClassName().replaceFirst("^.*\\.", "")).append(".").append(f.getMethodName()).append(":").append(f.getLineNumber());
+                        n++;
+                    }
+                }
+                c.getSharedPreferences("diag", MODE_PRIVATE).edit().putString("trace", s.substring(0, Math.min(900, s.length()))).commit();
+            } catch (Throwable ignored) { }
+            if (old != null) old.uncaughtException(t, e);
+        });
+    }
+
     /** Waarom stopte de app vorige keer? Alleen bij een crash, of als het tijdens de camera gebeurde. */
     private void readExitReason(boolean tijdensCamera) {
         if (Build.VERSION.SDK_INT < 30) return;
@@ -508,13 +538,25 @@ public class MainActivity extends Activity {
             if (!crash && !tijdensCamera) return;
             pendingDiag = (tijdensCamera ? "Tijdens de camera. " : "") + "Code " + r + (r == ApplicationExitInfo.REASON_LOW_MEMORY ? " (te weinig geheugen)" : crash ? " (crash)" : "")
                     + " · " + (x.getDescription() == null ? "geen omschrijving" : x.getDescription()) + " · geheugen " + (x.getPss() / 1024) + " MB";
+            String tr = sp.getString("trace", "");
+            if (!tr.isEmpty()) { pendingDiag += " · " + tr; sp.edit().remove("trace").apply(); }
         } catch (Exception ignored) { }
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        if (!dead) web.saveState(out);
+        if (dead) return;
+        /* Android laat de app crashen als deze toestand te groot wordt (veel schermen na elkaar geopend): dan liever niet bewaren, de app opent gewoon opnieuw */
+        try {
+            Bundle b = new Bundle();
+            web.saveState(b);
+            android.os.Parcel p = android.os.Parcel.obtain();
+            p.writeBundle(b);
+            int size = p.dataSize();
+            p.recycle();
+            if (size < 200_000) out.putAll(b);
+        } catch (Exception ignored) { }
     }
 
     @Override
