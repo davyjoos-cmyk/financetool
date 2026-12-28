@@ -1873,6 +1873,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const B={id:'tpf2',d:'2024-01-18',a:-31.65,n:'Datum & tijdstip',ac,c:'',x:{'Tegenpartij':'Datum & tijdstip:','Mededeling':'AALST','Omschrijving':'Bancontact-betaling'}};const C={id:'tpf3',d:'2024-01-18',a:-5,n:'Testwinkel',ac,c:'',x:{'Tegenpartij':'Testwinkel'}};
       S.tx.push(A,B,C);const ch=M.tpFix([A,B,C]).map(x=>x[0].id);const r={ch,a:[A.n,A.x['Tegenpartij']],b:[B.n,B.x['Tegenpartij']||'']};S.tx=S.tx.filter(t=>!/^tpf/.test(t.id));return r})()""")
     check('naam herstellen: schuldeiser uit de mededeling, etiket weg', r['ch'] == ['tpf1','tpf2'] and r['a'] == ['Testnet BV','Testnet BV'] and r['b'][0] == 'Bancontact-betaling AALST', str(r))
+    r = nv.evaluate("""(async()=>{const M=window.__mf,S=M.S;const ac=S.acc[0].id;const A={id:'tpn1',d:'2023-10-02',a:-38.15,n:'Bancontact-betaling AALST',ac,c:'eten',x:{'Mededeling':'AALST','Omschrijving':'Bancontact-betaling','Referentie':'TESTREF0001'}};S.tx.push(A);
+      const r0=M.tpNeed(A);const R=await M.tpFromFiles([{}],async()=>({tx:[{a:-38.15,n:'Testwinkel',xd:{'Tegenpartij':'Testwinkel','Mededeling':'AALST','Referentie':'TESTREF0001'}},{a:-9,n:'Andere',xd:{'Tegenpartij':'Andere','Referentie':'TESTREF0002'}}]}));
+      const r={r0,n:R.n,name:A.n,tp:A.x['Tegenpartij'],c:A.c,len:S.tx.filter(t=>/^tpn/.test(t.id)).length};S.tx=S.tx.filter(t=>!/^tpn/.test(t.id));return r})()""")
+    check('winkelnamen terughalen uit uittreksels: alleen naam, niets erbij', r['r0'] and r['n'] == 1 and r['name'] == 'Testwinkel' and r['c'] == 'eten' and r['len'] == 1, str(r))
     r = nv.evaluate("""(async()=>{const M=window.__mf,S=M.S,w=ms=>new Promise(r=>setTimeout(r,ms));S.acc.push({id:'exc1',n:'Testexchange',t:'Crypto',s:0,inst:'Testexchange',h:[]});M.mark('acc');location.hash='vermogen';M.renderAll();await w(500);
       const i=document.querySelector('input[data-k="acc"][data-id="exc1"][data-f="nr"]');const r={has:!!i,ph:i?.placeholder||''};S.acc=S.acc.filter(a=>a.id!=='exc1');M.mark('acc');return r})()""")
     check('exchange: stortings-IBAN invullen kan', r['has'] and 'stortings' in r['ph'], str(r))
