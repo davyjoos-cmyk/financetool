@@ -2603,6 +2603,12 @@ const ACR=/^(NV|BV|BVBA|SA|SRL|VZW|LTD|BTC|ETH|ETF|BNP|ING|KBC|CM|NMBS|SNCB|ATM|
 function nice(s){s=String(s||'').trim();const W=s.split(/\s+/),L=W.filter(w=>/[A-Za-zÀ-ÿ]{2}/.test(w)),U=L.filter(w=>w===w.toUpperCase());if(L.length&&U.length/L.length>=0.6)s=W.map(w=>w===w.toUpperCase()&&/[A-Z]{2}/.test(w)&&!ACR.test(w.replace(/[^\w&]/g,''))?w.toLowerCase().replace(/(^|[\-\/*(&.'])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()):w).join(' ');return s}
 function titleOf(t){if(t.nmTouched&&String(t.n||'').trim())return String(t.n).trim().slice(0,90);const tp=t.x?.['Tegenpartij'];let s=okName(tp)?tp:'';if(!s){const c=cleanName(t.n);s=okName(c)?c:'';if(!s&&t.x?.['Mededeling'])s=t.x['Mededeling']}if(!s)s=String(t.n||'');return nice(s).slice(0,90)}
 
+/* wat de bank rond de naam plakt: 'dd-mm' vooraan, het nummer van de betaalterminal of automaat, 'P2P MOBILE' achteraan */
+function tpClean(v){const o={n:String(v||'').replace(/\s+/g,' ').trim()};let s=o.n;
+ s=s.replace(/^(?:(?:0[1-9]|[12]\d|3[01])[-\/.](?:0[1-9]|1[0-2])(?:[-\/.](?:20)?\d{2})?\s+)+(?=\S*[A-Za-zÀ-ÿ])/,'');
+ const m=s.match(/^(\d{8,12})\s+(?=[A-Za-zÀ-ÿ])/);if(m){o.term=m[1];s=s.slice(m[0].length).replace(/(\S{2,}\s+\S{2,})\s+[A-Z]$/,'$1')/* afgekapte plaatsnaam: 'KBC BANK N' */}
+ s=s.replace(/\s+P2P(?:\s+MOB[A-Z]*)?$/i,'').trim();if(okName(s))o.n=s;else delete o.term;return o}
+
 /* ---------- details uit afschriften ---------- */
 const XORD=['Soort verrichting','Tegenpartij','IBAN tegenpartij','BIC','Mededeling','Gestructureerde mededeling','Kaart','Tijdstip','Valutadatum','Referentie','Mandaat','Schuldeiser-ID','Oorspronkelijk bedrag','Wisselkoers','Kosten','Saldo na verrichting'];
 function detailsOf(raw){const s=String(raw||'').replace(/\s+/g,' ').trim(),x={};if(!s)return x;let m;
@@ -2621,6 +2627,7 @@ function detailsOf(raw){const s=String(raw||'').replace(/\s+/g,' ').trim(),x={};
  if(m=s.match(/(\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2})\s?(USD|GBP|CHF|PLN|CZK|SEK|NOK|DKK|HUF|TRY|JPY|CNY|AUD|CAD|HKD|SGD|THB|MAD)\b/))x['Oorspronkelijk bedrag']=`${m[1]} ${m[2]}`;
  if(m=s.match(/wisselkoers\s*:?\s*([\d.,]+)/i))x['Wisselkoers']=m[1];
  if(m=s.match(/kosten\s*:?\s*(?:eur|€)?\s*([\d.,]+[.,]\d{2})\s?(?:eur|€)?/i))x['Kosten']=m[1]+' €';
+ if(x['Tegenpartij']){const c=tpClean(x['Tegenpartij']);x['Tegenpartij']=c.n;if(c.term)x['Terminal']=c.term}
  return x}
 function mergeX(...os){const o={};os.forEach(a=>{for(const k in a||{}){const v=String(a[k]??'').trim();if(v&&!(k in o))o[k]=v.slice(0,300)}});const ks=Object.keys(o);if(!ks.length)return null;const r={};[...XORD.filter(k=>k in o),...ks.filter(k=>!XORD.includes(k)&&k!=='Originele tekst'),...(o['Originele tekst']?['Originele tekst']:[])].slice(0,30).forEach(k=>r[k]=o[k]);return r}
 
@@ -7257,7 +7264,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-eng]');i
 window.__mf&&Object.assign(window.__mf,{enNames,enPass,enIsOwn,enDoubt,enRestore});
 /* ---------- details van een verrichting zien vanuit elk kaartje, en namen aantikken bij samenvoegen ---------- */
 /* 1. Dezelfde tegenpartij, anders geschreven: tik een naam om die te kiezen */
-x4Merge=function(){const by={};S.tx.forEach(t=>{const n=t.x?.['Tegenpartij']||titleOf(t);const k=normN(n).replace(/\b(nv|bv|bvba|sa|srl|vzw|belgium|belgie|be)\b/g,'').replace(/\d+/g,'').replace(/\s+/g,' ').trim().split(' ').slice(0,2).join(' ');if(k.length<4)return;const o=by[k]=by[k]||{};o[n]=(o[n]||0)+1});
+x4Merge=function(){const by={};S.tx.forEach(t=>{const n=t.x?.['Tegenpartij']||titleOf(t);const k=normN(n).replace(/\b(nv|bv|bvba|sa|srl|vzw|belgium|belgie|be)\b/g,'').replace(/\d+/g,'').replace(/\s+/g,' ').trim().split(' ').slice(0,2).join(' ');if(k.length<4)return;const o=by[k]=by[k]||{},w=nice(n);/* alleen een verschil in hoofdletters telt niet */o[w]=(o[w]||0)+1});
  const R=Object.entries(by).map(([k,o])=>({k,V:Object.entries(o).sort((a,b)=>b[1]-a[1])})).filter(r=>r.V.length>=2&&!(S.cfg.mgOk||{})[r.k]).sort((a,b)=>b.V.length-a.V.length).slice(0,6);if(!R.length)return'';
  return x2Card('🧷 Dezelfde tegenpartij, anders geschreven',R.map(r=>`<div class="gap" style="padding:8px 0"><p class="mut" style="margin:0 0 4px;font-size:12px">Tik de juiste naam aan, of typ hem zelf.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;min-width:0;max-width:100%">${r.V.slice(0,8).map(([n,c])=>`<button type="button" class="btn ghost" data-dtpick="${esc(r.k)}" data-v="${esc(n)}" title="${esc(n)}" style="min-height:34px;padding:4px 10px;font-size:14px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left">${esc(String(n).replace(/\.{4,}/g,'…').slice(0,60))}${String(n).length>60?'…':''} <small class="mut">(${c})</small></button>`).join('')}</div><div class="form" style="grid-template-columns:1fr auto auto;gap:6px;align-items:end"><label>Samen als<input data-x4mgn="${esc(r.k)}" value="${esc(nice(r.V[0][0]).replace(/\s+\d.*$/,''))}"></label><button class="btn ghost" data-x4mg="${esc(r.k)}" style="min-height:44px">Samenvoegen</button><button class="btn ghost" data-x4mgx="${esc(r.k)}" style="min-height:44px" aria-label="Negeren">×</button></div></div>`).join(''))};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dtpick]');if(!b)return;const inp=[...document.querySelectorAll('[data-x4mgn]')].find(i=>i.dataset.x4mgn===b.dataset.dtpick);if(inp){inp.value=b.dataset.v;inp.focus();b.parentNode.querySelectorAll('[data-dtpick]').forEach(x=>x.classList.toggle('on',x===b));b.parentNode.querySelectorAll('[data-dtpick]').forEach(x=>x.style.outline=x===b?'2px solid var(--sky)':'')}});
@@ -7417,7 +7424,7 @@ function bpParse(L){const tx=[],nrs=new Set(),bij={};let ib='',kind='',b0=null,b
  const fc=tx.find(t=>t._y);if(fc&&!ns0){y=fc._cm>fc.mm?fc._y+1:fc._y;/* naar het begin terugrekenen */const back=tx.slice(0,tx.indexOf(fc)).some((t,i,a)=>i&&t.mm<a[i-1].mm);if(back)y--}
  tx.forEach(t=>{if(t.mm<pm-5)y++;pm=t.mm;t.d=`${y}-${String(t.mm).padStart(2,'0')}-${t.dd}`;
   if(t.bj&&bij[t.bj]){const B=bij[t.bj];if(B.Tegenpartij)t.xd['Tegenpartij']=B.Tegenpartij;if(B.Terminal)t.xd['Terminal']=B.Terminal;if(B.Datum)t.xd['Datum kaartbetaling']=B.Datum;if(B.Referentie)t.xd['Referentie']=B.Referentie}
-  const tp=t.xd['Tegenpartij'];t.n=tp?tp+(/betaling|opneming|bancontact|maestro/i.test(t.n)?'':' · '+t.n):t.n;
+  const tp=t.xd['Tegenpartij'];t.n=tp?tp+(/betaling|opneming|bancontact|maestro/i.test(t.n)?'':' · '+t.n):t.n;/* t.n blijft zoals de bank het schrijft (zo blijven dubbels herkenbaar) */if(tp){const c=tpClean(tp);t.xd['Tegenpartij']=c.n;if(c.term&&!t.xd['Terminal'])t.xd['Terminal']=c.term}
   delete t._l;delete t._y;delete t._cm;delete t.mm;delete t.dd;delete t.bj});
  const ds=tx.map(t=>t.d).sort();const yr=ds.length?ds[ds.length-1].slice(0,4):'';
  return{tx,ib,nrs:[...nrs].map(n=>yr+'-'+n),kind,meta:{bic:'BPOTBEB1',...(b0!=null?{b0}:{}),...(b1!=null?{b1,b1d}:{}),...(ds.length?{from:ds[0],to:ds[ds.length-1]}:{})}}}
@@ -8192,7 +8199,7 @@ const tpNeed=t=>!!(t.x&&t.x['Referentie']&&t.x['Omschrijving']&&!t.x['Tegenparti
 async function tpQuick(f){const L=await bpLayout(await f.arrayBuffer());if(!L||!bpIs(L))return{tx:[]};return bpParse(L)}
 async function tpFromFiles(files,parse,onp){parse=parse||tpQuick;let i0=0;let n=0,f0=0;const want=new Map();S.tx.forEach(t=>{if(tpNeed(t))want.set(t.x['Referentie']+'|'+Math.abs(+t.a).toFixed(2),t)});const ch=[],ms=new Set();
  for(const f of files){i0++;if(onp&&(i0===1||i0%5===0||i0===files.length))try{onp(i0,files.length,n)}catch(e){}let R;try{R=await parse(f)}catch(e){f0++;continue}const T=(R&&(R.tx||R))||[];if(!Array.isArray(T)){f0++;continue}
-  T.forEach(p=>{const xd=p.xd||p.x||{};const k=(xd['Referentie']||'')+'|'+Math.abs(+p.a).toFixed(2);const t=want.get(k);if(!t||!xd['Tegenpartij'])return;ch.push([t,{n:t.n,tp:t.x['Tegenpartij'],md:t.x['Mededeling']}]);t.x['Tegenpartij']=xd['Tegenpartij'];if(xd['Mededeling'])t.x['Mededeling']=xd['Mededeling'];t.n=p.n||xd['Tegenpartij'];want.delete(k);ms.add('tx-'+String(t.d).slice(0,7));n++});/* één keer bewaren per bestand, niet per verrichting */if(ms.size){mark(...ms);ms.clear()}}
+  T.forEach(p=>{const xd=p.xd||p.x||{};const k=(xd['Referentie']||'')+'|'+Math.abs(+p.a).toFixed(2);const t=want.get(k);if(!t||!xd['Tegenpartij'])return;ch.push([t,{n:t.n,tp:t.x['Tegenpartij'],md:t.x['Mededeling']}]);t.x['Tegenpartij']=xd['Tegenpartij'];if(xd['Mededeling'])t.x['Mededeling']=xd['Mededeling'];t.n=p.n||xd['Tegenpartij'];want.delete(k);ms.add('tx-'+String(t.d).slice(0,7));tcFix([t]);n++});/* één keer bewaren per bestand, niet per verrichting */if(ms.size){mark(...ms);ms.clear()}}
  return{n,ch,left:want.size,f0}}
 function tpCard(){const k=S.tx.filter(tpNeed).length;if(!k)return'';return`<div class="card" id="tpC"><h3>📄 Winkelnamen terughalen</h3><p style="margin:0 0 6px">${k} kaartbetaling${k===1?'':'en'} uit oude bpost-uittreksels ${k===1?'heeft':'hebben'} geen winkelnaam: die werd bij het inlezen niet bewaard.</p><p class="mut" style="font-size:13px;margin:0 0 8px">Elk bestand dat je ooit inlas, bewaart de app ook zelf: probeer eerst die. Lukt het niet voor alles, kies dan in één keer je oude uittreksels. De app zoekt per verrichting de winkelnaam op en vult alleen die aan: er komt niets bij en je categorieën blijven.</p>${(()=>{const n=x12Files().filter(f=>/\.pdf$/i.test(f.name||'')&&(!f.kind||f.kind==='import')).length;return n?`<button class="btn" id="tpK">Uit de ${n} bewaarde pdf's in de app</button> `:''})()}<input type="file" id="tpF" accept=".pdf,application/pdf" multiple hidden><button class="btn ghost" id="tpB">Uittreksels kiezen</button><p id="tpS" class="mut" style="font-size:13px"></p></div>`}
 x3W('opschonen',()=>{try{const v=$('v-opschonen');if(!v)return;let el=$('tpC');const h=tpCard();if(!h){el?.remove();return}if(!el){v.insertAdjacentHTML('afterbegin',h)}}catch(e){console.warn(e)}});
@@ -8211,6 +8218,15 @@ function dtFix(L){const ch=[];(L||S.tx).forEach(t=>{if(t.nmTouched)return;const 
   t.n=cut(t.n);if(t.on)t.on=cut(t.on);if(t.x&&t.x['Tegenpartij'])t.x['Tegenpartij']=cut(t.x['Tegenpartij']);if(hit){ch.push([t,o]);mark('tx-'+String(t.d).slice(0,7))}});return ch}
 {let last=-1,busy=false;const _ra=renderAll;renderAll=function(){if(!busy&&S.tx.length!==last){busy=true;try{last=S.tx.length;const ch=dtFix();if(ch.length)setTimeout(()=>toast(`${ch.length} verrichting${ch.length===1?'':'en'}: datums vooraan de naam weggehaald`,()=>{ch.forEach(([t,o])=>{t.n=o.n;if(o.on!=null)t.on=o.on;if(o.tp)t.x['Tegenpartij']=o.tp;mark('tx-'+String(t.d).slice(0,7))});renderAll()},'Ongedaan maken'),2200)}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
 window.__mf&&Object.assign(window.__mf,{dtFix});
+/* ---------- datum zonder jaar, terminalnummer en 'P2P MOBILE' weg uit namen die al bewaard zijn (zie tpClean); de tekst van de bank blijft in t.on ---------- */
+function tcFix(L){const ch=[];(L||S.tx).forEach(t=>{const tp=t.x?.['Tegenpartij'],o={n:t.n,on:t.on,x:t.x?{...t.x}:undefined};const c=tp?tpClean(tp):null,p=t.nmTouched?null:tpClean(t.n);let hit=false;
+  if(c&&c.n!==String(tp).replace(/\s+/g,' ').trim()){t.x['Tegenpartij']=c.n;hit=true}
+  if(p&&p.n!==String(t.n||'').replace(/\s+/g,' ').trim()){if(!t.on)t.on=t.n;t.n=nice(p.n);hit=true}
+  if(hit){const k=(c&&c.term)||(p&&p.term);if(k&&!t.x?.['Terminal'])t.x={...(t.x||{}),'Terminal':k};ch.push([t,o]);mark('tx-'+String(t.d).slice(0,7))}});return ch}
+{let last=-1,busy=false;const _ra=renderAll;renderAll=function(){if(!busy&&S.tx.length!==last&&!S.cfg.tcOff){busy=true;try{last=S.tx.length;const ch=tcFix();if(ch.length)setTimeout(()=>toast(`${ch.length} na${ch.length===1?'am':'men'} opgekuist: datum of nummer van de bank weggehaald`,()=>{ch.forEach(([t,o])=>{t.n=o.n;if(o.on!=null)t.on=o.on;else delete t.on;if(o.x)t.x=o.x;else delete t.x;mark('tx-'+String(t.d).slice(0,7))});S.cfg.tcOff=1;mark('cfg');renderAll()},'Ongedaan maken'),2600)}catch(e){console.warn(e)}busy=false}return _ra.apply(this,arguments)}}
+/* ook meteen bij het openen, niet pas na de eerste wijziging */
+setTimeout(()=>{try{if(!S.cfg.tcOff&&S.tx.some(t=>[t.x?.['Tegenpartij'],t.nmTouched?'':t.n].some(v=>v&&tpClean(v).n!==String(v).replace(/\s+/g,' ').trim())))renderAll()}catch(e){console.warn(e)}},1500);
+window.__mf&&Object.assign(window.__mf,{tcFix,tpClean,detailsOf,dKey});
 /* ---------- je zet een verrichting op 'overdracht' en de rekening aan de andere kant is onbekend: meteen aanbieden die als eigen rekening toe te voegen ---------- */
 const odIb=t=>ibanN(t.x?.['IBAN tegenpartij']||t.cp||'');
 function odKnown(t){const ib=odIb(t);if(ib&&S.acc.some(a=>y42Nrs(a).includes(ib)))return true;if(t.to&&t.fr&&t.to!==t.fr)return true;if(t.pr&&S.tx.some(u=>u.id===t.pr))return true;return false}

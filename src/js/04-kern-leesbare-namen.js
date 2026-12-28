@@ -16,6 +16,12 @@ const ACR=/^(NV|BV|BVBA|SA|SRL|VZW|LTD|BTC|ETH|ETF|BNP|ING|KBC|CM|NMBS|SNCB|ATM|
 function nice(s){s=String(s||'').trim();const W=s.split(/\s+/),L=W.filter(w=>/[A-Za-zÀ-ÿ]{2}/.test(w)),U=L.filter(w=>w===w.toUpperCase());if(L.length&&U.length/L.length>=0.6)s=W.map(w=>w===w.toUpperCase()&&/[A-Z]{2}/.test(w)&&!ACR.test(w.replace(/[^\w&]/g,''))?w.toLowerCase().replace(/(^|[\-\/*(&.'])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()):w).join(' ');return s}
 function titleOf(t){if(t.nmTouched&&String(t.n||'').trim())return String(t.n).trim().slice(0,90);const tp=t.x?.['Tegenpartij'];let s=okName(tp)?tp:'';if(!s){const c=cleanName(t.n);s=okName(c)?c:'';if(!s&&t.x?.['Mededeling'])s=t.x['Mededeling']}if(!s)s=String(t.n||'');return nice(s).slice(0,90)}
 
+/* wat de bank rond de naam plakt: 'dd-mm' vooraan, het nummer van de betaalterminal of automaat, 'P2P MOBILE' achteraan */
+function tpClean(v){const o={n:String(v||'').replace(/\s+/g,' ').trim()};let s=o.n;
+ s=s.replace(/^(?:(?:0[1-9]|[12]\d|3[01])[-\/.](?:0[1-9]|1[0-2])(?:[-\/.](?:20)?\d{2})?\s+)+(?=\S*[A-Za-zÀ-ÿ])/,'');
+ const m=s.match(/^(\d{8,12})\s+(?=[A-Za-zÀ-ÿ])/);if(m){o.term=m[1];s=s.slice(m[0].length).replace(/(\S{2,}\s+\S{2,})\s+[A-Z]$/,'$1')/* afgekapte plaatsnaam: 'KBC BANK N' */}
+ s=s.replace(/\s+P2P(?:\s+MOB[A-Z]*)?$/i,'').trim();if(okName(s))o.n=s;else delete o.term;return o}
+
 /* ---------- details uit afschriften ---------- */
 const XORD=['Soort verrichting','Tegenpartij','IBAN tegenpartij','BIC','Mededeling','Gestructureerde mededeling','Kaart','Tijdstip','Valutadatum','Referentie','Mandaat','Schuldeiser-ID','Oorspronkelijk bedrag','Wisselkoers','Kosten','Saldo na verrichting'];
 function detailsOf(raw){const s=String(raw||'').replace(/\s+/g,' ').trim(),x={};if(!s)return x;let m;
@@ -34,6 +40,7 @@ function detailsOf(raw){const s=String(raw||'').replace(/\s+/g,' ').trim(),x={};
  if(m=s.match(/(\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2})\s?(USD|GBP|CHF|PLN|CZK|SEK|NOK|DKK|HUF|TRY|JPY|CNY|AUD|CAD|HKD|SGD|THB|MAD)\b/))x['Oorspronkelijk bedrag']=`${m[1]} ${m[2]}`;
  if(m=s.match(/wisselkoers\s*:?\s*([\d.,]+)/i))x['Wisselkoers']=m[1];
  if(m=s.match(/kosten\s*:?\s*(?:eur|€)?\s*([\d.,]+[.,]\d{2})\s?(?:eur|€)?/i))x['Kosten']=m[1]+' €';
+ if(x['Tegenpartij']){const c=tpClean(x['Tegenpartij']);x['Tegenpartij']=c.n;if(c.term)x['Terminal']=c.term}
  return x}
 function mergeX(...os){const o={};os.forEach(a=>{for(const k in a||{}){const v=String(a[k]??'').trim();if(v&&!(k in o))o[k]=v.slice(0,300)}});const ks=Object.keys(o);if(!ks.length)return null;const r={};[...XORD.filter(k=>k in o),...ks.filter(k=>!XORD.includes(k)&&k!=='Originele tekst'),...(o['Originele tekst']?['Originele tekst']:[])].slice(0,30).forEach(k=>r[k]=o[k]);return r}
 

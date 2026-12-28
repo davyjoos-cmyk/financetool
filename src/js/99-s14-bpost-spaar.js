@@ -38,7 +38,7 @@ function bpParse(L){const tx=[],nrs=new Set(),bij={};let ib='',kind='',b0=null,b
  const fc=tx.find(t=>t._y);if(fc&&!ns0){y=fc._cm>fc.mm?fc._y+1:fc._y;/* naar het begin terugrekenen */const back=tx.slice(0,tx.indexOf(fc)).some((t,i,a)=>i&&t.mm<a[i-1].mm);if(back)y--}
  tx.forEach(t=>{if(t.mm<pm-5)y++;pm=t.mm;t.d=`${y}-${String(t.mm).padStart(2,'0')}-${t.dd}`;
   if(t.bj&&bij[t.bj]){const B=bij[t.bj];if(B.Tegenpartij)t.xd['Tegenpartij']=B.Tegenpartij;if(B.Terminal)t.xd['Terminal']=B.Terminal;if(B.Datum)t.xd['Datum kaartbetaling']=B.Datum;if(B.Referentie)t.xd['Referentie']=B.Referentie}
-  const tp=t.xd['Tegenpartij'];t.n=tp?tp+(/betaling|opneming|bancontact|maestro/i.test(t.n)?'':' · '+t.n):t.n;
+  const tp=t.xd['Tegenpartij'];t.n=tp?tp+(/betaling|opneming|bancontact|maestro/i.test(t.n)?'':' · '+t.n):t.n;/* t.n blijft zoals de bank het schrijft (zo blijven dubbels herkenbaar) */if(tp){const c=tpClean(tp);t.xd['Tegenpartij']=c.n;if(c.term&&!t.xd['Terminal'])t.xd['Terminal']=c.term}
   delete t._l;delete t._y;delete t._cm;delete t.mm;delete t.dd;delete t.bj});
  const ds=tx.map(t=>t.d).sort();const yr=ds.length?ds[ds.length-1].slice(0,4):'';
  return{tx,ib,nrs:[...nrs].map(n=>yr+'-'+n),kind,meta:{bic:'BPOTBEB1',...(b0!=null?{b0}:{}),...(b1!=null?{b1,b1d}:{}),...(ds.length?{from:ds[0],to:ds[ds.length-1]}:{})}}}
