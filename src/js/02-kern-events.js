@@ -397,6 +397,7 @@ const AND=window.MF_APK&&window.Android&&window.Android.takeNotifs;
 const N_AMT=/([+-])?\s?€\s?(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2}|\.\d{2}))|([+-])?(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2}|\.\d{2}))\s?(?:€|EUR)/i;
 function notifToTx(o){const t=(String(o.t||'')+' '+String(o.x||'')).replace(/\s+/g,' ').trim();
  if(/saldo|balance|limiet|aanbieding|promo|cashback|verificatie|bevestig|aanmeld|login|code|wachtwoord|rente|interest/i.test(t)&&!/betaald|paid|spent|uitgegeven|ontvangen|received|afgeschreven/i.test(t))return null;
+ if(!ntPay(String(o.l||'')+' '+String(o.p||''),t))return null;
  const m=t.match(N_AMT);if(!m)return null;const v=+num((m[2]||m[4]||'').replace(/\s/g,''));if(!v)return null;const sg=m[1]||m[3]||'';
  const inc=sg==='+'||(sg!=='-'&&/ontvangen|received|gestort|storting|terugbetaling|refund|teruggestort|bijgeschreven|credited|added|money in|payment from|betaling van/i.test(t)&&!/betaald|paid|spent|uitgegeven|afgeschreven|debited|aankoop|purchase/i.test(t));
  let n='';const mm=t.replace(m[0],' ').match(/\b(?:bij|at|aan|to|naar|van|from|in)\s+([A-Za-zÀ-ÿ0-9&'*][^.,!?\n€]{1,50})/i);n=(mm?mm[1]:String(o.t||'')).replace(/\s+(op|on|om|at)\s+\d.*$/i,'').trim().slice(0,60)||String(o.l||'Melding');
@@ -410,7 +411,7 @@ function pullNotifs(){if(!AND||!S.cfg.nl||S.demo)return;let q=[];try{q=JSON.pars
 function rAuto(){if(!AND)return;$('aiCard').hidden=false;let acc=false;try{acc=window.Android.notifAccess()}catch(e){}
  $('nlState').textContent=acc?'Toegang tot meldingen staat aan.':'Toegang tot meldingen staat nog uit.';$('nlAccess').hidden=acc;$('nlOn').checked=!!S.cfg.nl;
  let apps={};try{apps=JSON.parse(window.Android.notifApps()||'{}')}catch(e){}const E=Object.entries(apps).sort((a,b)=>b[1].n-a[1].n);
- $('nlApps').innerHTML=E.length?E.map(([p,a])=>`<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" data-nla="${esc(p)}"${a.on?' checked':''} style="width:18px;height:18px;min-height:18px;accent-color:var(--sky)"> ${esc(a.l||p)} <span class="mut" style="font-size:12px">${a.n} meldingen met een bedrag</span></label>`).join(''):`<p class="mut" style="font-size:13px">${acc?'Nog geen meldingen met een bedrag gezien. Zodra je bankapp er een stuurt, verschijnt die hier.':''}</p>`;
+ $('nlApps').innerHTML=E.length?E.map(([p,a])=>`<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" data-nla="${esc(p)}"${a.on?' checked':''} style="width:18px;height:18px;min-height:18px;accent-color:var(--sky)"> ${esc(a.l||p)} <span class="mut" style="font-size:12px">${a.n} meldingen met een bedrag${NT_MAIL.test(a.l+' '+p)?' · enkel betaalberichten van je bank':''}</span></label>`).join(''):`<p class="mut" style="font-size:13px">${acc?'Nog geen meldingen met een bedrag gezien. Zodra je bankapp er een stuurt, verschijnt die hier.':''}</p>`;
  let fn='';try{fn=window.Android.folderName()}catch(e){}$('fdState').textContent=fn?`Gevolgde map: ${fn}`:'Nog geen map gekozen.';$('fdScan').hidden=$('fdStop').hidden=!fn;$('fdPick').textContent=fn?'Andere map kiezen':'Map kiezen'}
 $('nlAccess').onclick=()=>{try{window.Android.openNotifAccess()}catch(e){}};
 $('nlOn').onchange=()=>{S.cfg.nl=$('nlOn').checked;mark('cfg');if(S.cfg.nl)pullNotifs()};
