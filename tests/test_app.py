@@ -2586,6 +2586,18 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     mis=r.pop('mis')
     check('sneltoetsen bovenaan springen altijd naar het juiste kaartje', not mis and all(r.values()) and not errJ, str(mis)+str(r)+str(errJ)[:300])
     pgJ.close()
+    # ---- niets breder dan het scherm, zoals op een echte telefoon ----
+    cw = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); pw = cw.new_page(); errs_w = []
+    pw.on('pageerror', lambda e: errs_w.append(str(e))); pw.add_init_script("window.claude={use:async()=>null}")
+    pw.goto('file://' + page_file); pw.wait_for_timeout(2000)
+    pw.evaluate("""()=>{const S=window.__mf.S,t=(id,j,a,d,st,x)=>({id,k:'tax',j,a,d,st,soort:'Personenbelasting',...x});S.demo=false;
+      S.pl.push(t('w1','2026',-2414.5,'2026-12-15','ok',{inv:'zz'}),t('w2','2026',1200.25,'','open',{ib:'BE68 5390 0754 7034'}),t('w3','2026',1200.25,'','open',{ib:'BE68 5390 0754 7034',ogm:'+++123/4567/89002+++'}),t('w4','2025',-300,'2025-12-23','ok'));window.__mf.mark('pl');location.hash='loon'}"""); pw.wait_for_timeout(1500)
+    r = pw.evaluate("""async()=>{const w=n=>new Promise(r=>setTimeout(r,n)),M=window.__mf,S=M.S,o={},el=document.getElementById('txX');document.querySelectorAll('.nvgX').forEach(c=>c.classList.remove('nvgX'));
+      const br=()=>[...el.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>el.getBoundingClientRect().right+1).length;o.breed=br()===0&&el.querySelectorAll('.r-tax').length===4&&innerWidth===390;o.leesbaar=[...el.querySelectorAll('.r-tax select')].every(s=>s.offsetWidth>100);o.titel=[...document.querySelectorAll('h2')].filter(h=>h.offsetParent&&/^Belasting/.test(h.textContent)).length===1;o.punten=!/· ·/.test(el.textContent);
+      const b=el.querySelectorAll('[data-txdup]');o.dubbel=b.length===1;b[0].click();await w(300);const T=S.pl.filter(x=>x.k==='tax'&&x.a===1200.25);o.samen=T.length===1&&!!T[0].ogm;document.getElementById('toastU').click();await w(300);o.terug=S.pl.filter(x=>x.k==='tax'&&x.a===1200.25).length===2;
+      /* zelfs als er toch iets te breed is, blijft een venster onderaan in beeld */const d=document.createElement('div');d.style.cssText='width:560px;height:20px';document.getElementById('v-loon').prepend(d);await w(300);M.dlShow({t:'Proef',L:S.tx.slice(0,2),how:'x'});await w(200);const q=document.querySelector('#x32W>.card').getBoundingClientRect();o.venster=q.right<=391&&q.bottom<=845&&innerWidth===390;o.maten=[Math.round(q.right),Math.round(q.bottom),innerWidth,innerHeight];M.x32Close();d.remove();return o}""")
+    mt = r.pop('maten'); check('telefoon: aanslagbiljet past, venster blijft in beeld, dubbel samenvoegen', all(r.values()) and not errs_w, str(r)+str(mt)+str(errs_w)[:300])
+    pw.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
