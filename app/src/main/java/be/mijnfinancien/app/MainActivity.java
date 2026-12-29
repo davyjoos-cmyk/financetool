@@ -1204,6 +1204,56 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void mailStop() { Mail.stop = true; }
 
+        /* rekeningnummers en stortingen op beurzen in alle mails zoeken */
+        @JavascriptInterface
+        public void mailIb(int days, boolean pdf) {
+            new Thread(() -> {
+                android.os.PowerManager.WakeLock wl = null;
+                android.net.wifi.WifiManager.WifiLock wf = null;
+                try {
+                    android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                    if (pm != null) { wl = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "mf:mailib"); wl.acquire(90 * 60 * 1000L); }
+                    android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+                    if (wm != null) { wf = wm.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "mf:mailib"); wf.acquire(); }
+                } catch (Exception ignored) { }
+                String js;
+                try {
+                    Mail.scan(MainActivity.this, days, pdf, new Mail.Progress() {
+                        public void step(int done, int total, int found) { run("window.__mibP&&window.__mibP(" + done + "," + total + ")"); }
+                        public void batch(JSONArray part) { run("window.__mibB&&window.__mibB(" + JSONObject.quote(part.toString()) + ")"); }
+                    });
+                    js = "window.__mibE&&window.__mibE(true,''" + (Mail.stopScan ? ",1" : "") + ")";
+                } catch (Exception e) { js = "window.__mibE&&window.__mibE(false," + JSONObject.quote(mailErr(e)) + ")"; }
+                try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception ignored) { }
+                try { if (wf != null && wf.isHeld()) wf.release(); } catch (Exception ignored) { }
+                run(js);
+            }).start();
+        }
+
+        private void run(final String js) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); }); }
+
+        private String mailErr(Exception e) {
+            String m = String.valueOf(e.getMessage());
+            if (m.contains("AUTHENTICATIONFAILED") || m.toLowerCase().contains("invalid credentials")) return "aanmelden geweigerd: controleer het adres en het app-wachtwoord";
+            return Mail.isConn(e) ? "de verbinding met je mailbox viel weg. Wat al gevonden is, blijft staan" : m;
+        }
+
+        @JavascriptInterface
+        public void mailIbStop() { Mail.stopScan = true; Mail.ROOM.release(); }
+
+        @JavascriptInterface
+        public void mailIbAck() { Mail.ROOM.release(); }
+
+        @JavascriptInterface
+        public void mailOne(String uid, String val) {
+            new Thread(() -> {
+                String js;
+                try { js = "window.__mibM&&window.__mibM(true," + JSONObject.quote(Mail.one(MainActivity.this, uid, val).toString()) + "," + JSONObject.quote(uid) + ")"; }
+                catch (Exception e) { js = "window.__mibM&&window.__mibM(false," + JSONObject.quote(mailErr(e)) + "," + JSONObject.quote(uid) + ")"; }
+                run(js);
+            }).start();
+        }
+
         @JavascriptInterface
         public String mailTake() {
             SharedPreferences sp = getSharedPreferences("mail", MODE_PRIVATE);
