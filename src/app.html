@@ -757,6 +757,18 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
 <div id="lock" hidden><div class="lk"><h2>Mijn financiën</h2><p class="mut" id="lkMsg">Voer je pincode in</p><input id="lkIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Pincode"><div class="btns" style="justify-content:center"><button class="btn" id="lkGo">Ontgrendelen</button></div><button class="btn ghost" id="lkBio" hidden style="margin-top:12px">Vingerafdruk gebruiken</button><br><button class="btn ghost" id="lkRec" style="margin-top:18px">Pincode vergeten? Herstelcode gebruiken</button></div></div>
 <div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">Ongedaan maken</button></div>
 
+<script>
+/* vangnet: loopt het opstarten vast, dan zie je dat meteen, met een uitweg. Gebruikt niets van de app zelf */
+(function(){var shown=0;window.addEventListener('error',function(e){if(window.__mfOk||shown||!e.message)return;shown=1;var m=String(e.message).slice(0,200)+' ('+(e.lineno||0)+':'+(e.colno||0)+')';
+ var d=document.createElement('div');d.id='bootErr';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:99998;background:#10305a;color:#fff;border:1px solid #ff5c8a;border-radius:16px;padding:16px;font:16px/1.45 system-ui,sans-serif;max-height:70vh;overflow:auto';
+ var h=document.createElement('b');h.textContent='De app kon niet volledig starten';var p=document.createElement('p');p.style.margin='6px 0';p.textContent='Je gegevens zijn niet gewist. Verwijder de app niet. Tik bovenaan op Update, of haal hier de nieuwste versie op.';var c=document.createElement('p');c.style.cssText='margin:6px 0;font-size:13px;opacity:.8;overflow-wrap:anywhere';c.textContent=m;
+ var r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin-top:10px';function k(t,f){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid #8fd3ff;background:none;color:#8fd3ff;font:inherit;font-weight:600';b.onclick=function(){f(b)};r.appendChild(b)}
+ k('Nieuwste versie downloaden',function(){location.href='https://github.com/davyjoos-cmyk/financetool/releases/latest/download/mijn-financien.apk'});
+ k('Back-up bewaren',function(b){function save(v){if(!v){b.textContent='Geen gegevens gevonden';return}try{var n='noodback-up-'+new Date().toISOString().slice(0,10)+'.json';if(window.Android&&window.Android.saveFile){var u=new TextEncoder().encode(v),s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));window.Android.saveFile(n,'application/json',btoa(s))}else{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v]));a.download=n;a.click()}b.textContent='Bewaard'}catch(x){b.textContent='Bewaren lukte niet'}}
+  var v=null;try{v=localStorage.getItem('mijn-financien-v2')}catch(x){}if(v&&localStorage.getItem('mf-idb')!=='1'){save(v);return}try{var q=indexedDB.open('mf-state',1);q.onupgradeneeded=function(){q.transaction.abort()};q.onerror=function(){save(v)};q.onsuccess=function(){try{var g=q.result.transaction('kv').objectStore('kv').get('state');g.onsuccess=function(){save(g.result||v)};g.onerror=function(){save(v)}}catch(x){save(v)}}}catch(x){save(v)}});
+ k('Opnieuw proberen',function(){location.reload()});
+ d.appendChild(h);d.appendChild(p);d.appendChild(c);d.appendChild(r);document.body.appendChild(d)})})();
+</script>
 <script>/*@@JS@@*/</script>
 </body>
 </html>
