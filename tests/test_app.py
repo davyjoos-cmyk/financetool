@@ -2487,6 +2487,22 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('op je plek: lijst, scherm en maand blijven na bewerken', r['open1'] and nr(r['lijst']) and nr(r['scherm']) and nr(r['boven']) and r['maand'][0]==r['maand'][1] and r['sprong'] and r['later'][1] is not None and 0 <= r['later'][0]-r['later'][1] < 260, str(r))
     check('op je plek: lijst in een venster komt terug op dezelfde plek', all(r[k][0] and abs(r[k][1]-700)<4 for k in ('zelfde','terug','sluit')) and r['dicht'] and r['skLijst'] and r['skTerug'] and not errO, str(r)+str(errO)[:300])
     pgO.close()
+    pgK, errK = fresh(b)
+    r=pgK.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},$=i=>document.getElementById(i),w=n=>new Promise(r=>setTimeout(r,n)),I1='BE68539007547034',I2='BE71096123456769',I3='BE43068999999501';S.demo=false;S.cfg.holder='Jan Testman';
+      S.acc=[{id:'z1',n:'Zicht',t:'Zichtrekening',nr:'BE62510007547061',s:100},{id:'bi',n:'Binance',t:'Crypto',inst:'Binance',s:0,h:[]},{id:'by',n:'Mijn beurs',t:'Crypto',inst:'',s:0,h:[]}];
+      const T=(id,d,ib,n,x)=>({id,d,a:-50,n,c:'tr',ac:'z1',src:'imp',fr:'z1',to:'',x:{'IBAN tegenpartij':ib,'Tegenpartij':n},...x});
+      S.tx=[T('a1','2026-10-01',I1,'UAB Fity binance'),T('a2','2026-10-05',I1,'UAB Fity binance'),T('a3','2026-10-06',I1,'UAB Fity binance',{c:'huis'}),T('b1','2026-10-02',I2,'Jan Testman Iets'),T('b2','2026-10-03',I2,'Jan Testman Iets'),{id:'s1',d:'2026-10-07',a:-225,n:'Bitstamp',c:'bood',ac:'z1',src:'imp',x:{Tegenpartij:'Bitstamp'}}];M.mark('tx','acc','cfg');
+      o.gok=M.naGuess(I1,'UAB Fity binance')?.id==='bi'&&!M.naGuess(I2,'Jan Testman Iets');
+      location.hash='instellingen';await w(900);const bt=document.querySelector(`[data-na="${I1}"]`);o.knop=!!bt&&bt.closest('.card').textContent.includes('Lijkt op je rekening Binance');bt.click();await w(150);o.voorkeur=document.querySelector('[name=naA]:checked')?.value==='bi'&&$('x32W').textContent.includes('Mijn beurs');
+      $('naOk').click();await w(400);const t=i=>S.tx.find(x=>x.id===i),A=i=>S.acc.find(a=>a.id===i);o.gekoppeld=S.acc.filter(a=>a.t!=='Ander bezit').length===3&&(A('bi').nrs||[]).length===1&&t('a1').to==='bi'&&t('a2').to==='bi'&&t('a3').c==='huis'&&A('z1').s===100&&!document.querySelector(`[data-na="${I1}"]`);
+      $('toastU').click();await w(300);o.terug=!A('bi').nrs&&t('a1').to===''&&!!document.querySelector(`[data-na="${I1}"]`);
+      /* een nieuwe betaling naar dat nummer hoort er vanzelf bij */M.naLink(I1,'bi');S.tx.push(T('a4','2026-11-01',I1,'Zomaar iets',{c:'',to:undefined,fr:undefined}));M.mark('tx');M.renderAll();o.later=t('a4').c==='tr'&&t('a4').to==='bi';
+      /* zonder naam die klopt: zelf kiezen */document.querySelector(`[data-na="${I2}"]`).click();await w(150);const leeg=!document.querySelector('[name=naA]:checked');document.querySelector('[name=naA][value=by]').click();$('naOk').click();await w(300);o.zelf=leeg&&t('b1').to==='by';
+      /* beurs zonder nummer: naam onthouden */const bs=document.querySelector('[data-na="bitstamp" i]');o.beurs=!!bs;if(bs){bs.click();await w(150);document.querySelector('[name=naA][value=by]').click();$('naOk').click();await w(300);o.naam=(A('by').alt||[]).some(x=>/bitstamp/i.test(x))&&!document.querySelector('[data-na="bitstamp" i]')&&t('s1').c==='bood'}
+      o.tags=M.naTags(A('by')).includes('ook bekend als')&&M.naTags(A('bi')).includes('BE68');
+      /* nieuwe rekening kan nog altijd, met keuze van naam en soort */A('bi').nrs=[];M.mark('acc');M.renderAll();await w(200);document.querySelector(`[data-nanw="${I1}"]`).click();await w(200);o.nieuw=!!$('odN')&&!!$('odLink')&&S.acc.filter(a=>a.t!=='Ander bezit').length===3;$('odLink').click();await w(150);o.vanuitNieuw=!!$('naOk')&&document.querySelector('[name=naA]:checked')?.value==='bi';$('naOk').click();await w(300);o.vanuitNieuw=o.vanuitNieuw&&(A('bi').nrs||[]).length===1;return o}""")
+    check('onbekend rekeningnummer koppelen aan bestaande rekening', all(r.values()) and not errK, str(r)+str(errK)[:300])
+    pgK.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
