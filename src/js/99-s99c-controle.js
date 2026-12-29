@@ -25,12 +25,22 @@ function skCheck(a){const k=txVer+'|'+S.imp.length+'|'+(typeof dqVer!=='undefine
 /* de verrichtingen die niet op het uittreksel staan en samen precies het verschil verklaren, en hun tweelingzus die er wel op staat */
 function skExtra(b){const N=S.cfg.skN;if(!N)return[];const v=skC(b.diff),no=b.L.filter(t=>N[t.id]),h=no.filter(t=>skAmt(t)===v);return h.length?h.slice(0,1):no.length&&sum(no,skAmt)===v?no:[]}
 function skTwin(t,not){const N=S.cfg.skN||{};return S.tx.filter(u=>u!==t&&u.ac===t.ac&&u.c!=='set'&&skAmt(u)===skAmt(t)&&!N[u.id]&&!(not&&not.has(u.id))&&Math.abs(xDays(u.d,t.d))<=10).sort((p,q)=>(sameTx(q,titleOf(t))?1:0)-(sameTx(p,titleOf(t))?1:0)||Math.abs(xDays(p.d,t.d))-Math.abs(xDays(q.d,t.d)))[0]}
+/* dezelfde betaling op een andere rekening van jou */
+function skOther(t){if(t.c==='tr')return;return S.tx.filter(u=>u!==t&&u.ac&&u.ac!==t.ac&&u.c!=='tr'&&u.c!=='set'&&skAmt(u)===skAmt(t)&&Math.abs(xDays(u.d,t.d))<=5&&own(S.acc.find(a=>a.id===u.ac)||{})).sort((p,q)=>(sameTx(q,titleOf(t))?1:0)-(sameTx(p,titleOf(t))?1:0)||Math.abs(xDays(p.d,t.d))-Math.abs(xDays(q.d,t.d)))[0]}
+/* waar kwam ze vandaan */
+function skFrom(t){const s=t.src||'',f=t.sr&&t.sr.f||'';return s==='notif'?'Ze kwam uit een melding van je bankapp.':t.xs||s==='eb'?'Ze kwam via de bankkoppeling.':s==='rec'?'De app voegde ze zelf toe als terugkerende verrichting.':(t.it&&t.it.length)||t.r||t.x?.['Winkel (bonnetje)']?'Ze kwam van een kasticket.':s==='imp'?`Ze kwam uit een ingelezen bestand${f?` (${f})`:''}.`:!s?'Ze is met de hand ingevoerd.':''}
+/* één verrichting die niet op het uittreksel staat: de waarschijnlijkste verklaring */
+function skCause(t){const m=f2(Math.abs(+t.a)),h=`${titleOf(t)}, ${dLbl(t.d)}, ${m}: staat niet op het uittreksel van deze rekening. ${skFrom(t)}`,N=S.cfg.skN||{},o=skOther(t);
+ if(o)return{s:`${h} Op ${accName(o.ac)} staat hetzelfde bedrag op ${dLbl(o.d)}. ${sameTx(o,titleOf(t))?'Dat is waarschijnlijk dezelfde betaling, dan mag deze weg.':'Kijk na of het dezelfde betaling is.'}`,L:[t,o]};
+ const g=S.tx.filter(u=>u!==t&&u.ac===t.ac&&!N[u.id]&&u.c!=='tr'&&(+u.a<0)===(+t.a<0)&&skAmt(u)!==skAmt(t)&&Math.abs(xDays(u.d,t.d))<=3&&sameTx(u,titleOf(t))).sort((p,q)=>Math.abs(xDays(p.d,t.d))-Math.abs(xDays(q.d,t.d)))[0];
+ if(g){const r=Math.abs(+t.a)-Math.abs(+g.a);return{s:`${h} Je bank boekte bij dezelfde zaak wel ${f2(Math.abs(+g.a))} op ${dLbl(g.d)}. ${r>0?`Misschien betaalde je de andere ${f2(r)} met cheques, of was dit eerst een hoger voorlopig bedrag.`:'Misschien was dit eerst een lager voorlopig bedrag.'}`,L:[t,g]}}
+ return{s:`${h} Betaalde je met een andere rekening, cash of cheques? Tik ze aan en kies de juiste rekening.`,L:[t]}}
 /* wat kan het zijn: dezelfde betaling twee keer, een bedrag te veel, of iets dat ontbreekt */
 function skWhy(b){const v=skC(b.diff),same=b.L.filter(t=>skAmt(t)===v),tw=same.filter(t=>b.L.some(u=>u!==t&&skAmt(u)===v&&Math.abs(xDays(t.d,u.d))<=3)),m=f2(Math.abs(b.diff));
  /* na het nalezen van de pdf's weet de app wat op je uittreksels staat en wat niet */
  const N=S.cfg.skN,X=skExtra(b);
  if(X.length){const t=X[0],w=X.length===1&&skTwin(t);
-  return w?{s:`${m} staat één keer op je uittreksels, maar twee keer in de app. Eén van deze twee mag weg.`,L:[t,w]}:{s:X.length===1?`Deze verrichting van ${m} staat in de app, maar niet op het uittreksel van deze rekening. Misschien betaalde je met een andere rekening.`:`Deze ${X.length} verrichtingen staan in de app, maar niet op het uittreksel van deze rekening.`,L:X}}
+  return w?{s:`${m} staat één keer op je uittreksels, maar twee keer in de app. Eén van deze twee mag weg.`,L:[t,w]}:X.length===1?skCause(t):{s:`Deze ${X.length} verrichtingen staan in de app, maar niet op het uittreksel van deze rekening.`,L:X}}
  if(!b.L.length)return{s:`Er staan geen verrichtingen in deze periode. Waarschijnlijk ontbreekt een uittreksel.`,L:[]};
  if(tw.length)return{s:`${m} staat misschien dubbel.`,L:tw};if(same.length&&!N)return{s:`Er is een verrichting van precies ${m} die misschien niet op deze rekening hoort.`,L:same};
  return{s:b.diff>0?`Er ontbreekt een uitgave van ${m}, of er staat ${m} te veel inkomsten.`:`Er ontbreekt ${m} aan inkomsten, of er staat ${m} te veel uitgaven.`,L:[]}}

@@ -2446,6 +2446,14 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     r=pgD.evaluate("""async()=>{const M=window.__mf,S=M.S;S.tx=[{id:'k1',d:'2025-04-01',a:-5.5,n:'Maandkost pakket',on:'Maandkost pakket',c:'x',ac:'g1',src:'imp'}];S.cfg.skX={};M.mark('tx','cfg');
       const O='0001 Maandkost pakket | Bankreferentie : 2504050000000001';M.pdfToCsv([{d:'2025-04-05',a:-5.5,n:'Maandkost pakket',xd:{'Originele tekst':O},ac:'g1'},{d:'2025-04-20',a:-5.5,n:'Maandkost pakket',xd:{'Originele tekst':O.replace('250405','250420')},ac:'g1'}],null);const R=M.analyse();return R.map(x=>x.st).join()}""")
     check('import: zelfde betaling op een andere dag wordt eerst gevraagd', r=='maybe,new' and not errD, str(r)+str(errD)[:300])
+    r=pgD.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},I='BE71096123456769';S.acc=[{id:'g1',n:'Zicht',t:'Zichtrekening',nr:I,s:0},{id:'g2',n:'Tweede',t:'Zichtrekening',s:0}];S.imp=[];['skP','skX','skN','skPv'].forEach(k=>delete S.cfg[k]);
+      const D=['2025-05-05','2025-05-06','2025-05-15','2025-05-25','2025-06-10'],A=[-7,-14.5,-9],F=[...A,-3].map((a,i)=>({name:I+'-EX-2025-'+(i+3)+'.pdf',r:{ib:I,meta:{b0:500+A.slice(0,i).reduce((p,q)=>p+q,0),b0d:D[i],b1:500+[...A,-3].slice(0,i+1).reduce((p,q)=>p+q,0),b1d:D[i+1]},tx:[{d:D[i+1],a,n:'Bakker noord'+i,xd:{'Originele tekst':'0001 x | Bankreferentie : '+D[i+1].slice(2).replace(/-/g,'')+'0000000001'}}]}}));
+      S.tx=[...A,-3].map((a,i)=>({id:'n'+i,d:D[i+1],a,n:['Bakker','Slager zuid','Kiosk','Post'][i],c:'x',ac:'g1',src:'imp',x:F[i].r.tx[0].xd}));
+      S.tx.push({id:'v1',d:'2025-05-14',a:-38.5,n:'Slager zuid',c:'x',ac:'g1',it:[{n:'vlees',p:38.5}]},{id:'v2',d:'2025-05-20',a:-61.2,n:'Kledij oost',c:'x',ac:'g1',src:'notif'},{id:'v3',d:'2025-05-21',a:-61.2,n:'Kledij oost',c:'x',ac:'g2',src:'imp'},{id:'v4',d:'2025-06-01',a:-17,n:'Fietsenmaker',c:'x',ac:'g1'});M.mark('tx','acc','cfg','imp');
+      await M.ogScan(F,null,async f=>f.r);const B=M.skCheck(S.acc[0]).bad.map(b=>M.skWhy(b));const z=k=>B.find(w=>w.L[0]&&w.L[0].id===k);
+      o.cheques=!!z('v1')&&/kasticket/.test(z('v1').s)&&/boekte bij dezelfde zaak wel/.test(z('v1').s)&&/24,00 met cheques/.test(z('v1').s);o.andere=!!z('v2')&&/melding/.test(z('v2').s)&&/Op Tweede/.test(z('v2').s)&&z('v2').L.length===2;o.los=!!z('v4')&&/met de hand/.test(z('v4').s)&&z('v4').L.length===1;
+      const P=M.bwdPairs();o.paar=P.length===1&&P[0].t.id==='v2'&&P[0].w.id==='v3'&&P[0].sure;return[o,B.map(w=>w.s)]}""")
+    check('saldo: uitleg waarom een verrichting niet op het uittreksel staat', all(r[0].values()) and not errD, str(r)+str(errD)[:300])
     pgD.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
