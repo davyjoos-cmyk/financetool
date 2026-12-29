@@ -26,7 +26,7 @@ function dtIdIn(row){if(!row)return null;const ids=new Set();row.querySelectorAl
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('button,a,input,select,textarea,label,summary,[data-tx],#x32W,.sheet,[role=dialog]'))return;const card=t.closest('[id^="v-"] .card');if(!card)return;
  const row=t.closest('.hb,.gap,.row,li');if(!row||!card.contains(row))return;const id=dtIdIn(row);if(!id)return;e.preventDefault();dtOpen(id)});
 /* rijen die naar een verrichting verwijzen tonen dat je erop kan tikken */
-{const css=document.createElement('style');css.textContent='.dtTap{cursor:pointer}.dtTap>span:first-child{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.35)}';document.head.appendChild(css)}
+{const css=document.createElement('style');css.textContent='.dtTap{cursor:pointer}.dtTap>span:first-child{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.35)}.dtTap>span:first-child:has(.btns){text-decoration:none}.dtTap>span:first-child:has(.btns)>b{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.35)}';document.head.appendChild(css)}
 function dtMark(){const sec=document.getElementById('v-'+view);if(!sec)return;sec.querySelectorAll('.card .hb,.card .gap').forEach(r=>{if(r._dt)return;r._dt=1;if(r.querySelector('[data-tx]'))return;if(dtIdIn(r))r.classList.add('dtTap')})}
 {let tm=null;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{try{dtMark()}catch(e){}},250)}).observe(document.body,{childList:true,subtree:true})}
 window.__mf&&Object.assign(window.__mf,{dtOpen,dtIdIn});

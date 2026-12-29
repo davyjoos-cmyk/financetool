@@ -2571,6 +2571,21 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     pz.reload(); pz.wait_for_timeout(2500)
     check('kleine opslag leeg: gegevens komen uit de grote opslag, geen voorbeeldcijfers', pz.evaluate("window.__mf.S.tx.some(t=>t.id==='ECHT')&&(localStorage.getItem('mijn-financien-v2')||'').includes('ECHT')") is True)
     pz.close()
+    pgJ, errJ = fresh(b)
+    r=pgJ.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},$=i=>document.getElementById(i),w=n=>new Promise(r=>setTimeout(r,n));S.demo=false;const X={A:'1',B:'2',Mededeling:'oud'};
+      S.tx.push(...[1,2,3,4].map(i=>({id:'af'+i,d:'2026-12-0'+i,a:-i,n:'Aanvul '+'abcd'[i-1]+'xy',c:'ov',ac:'',x:{...X}})));const g=i=>S.tx.find(t=>t.id==='af'+i);S.cfg.afQ=[];
+      const q=(i,f)=>{const b=M.afSnap(g(i));f(g(i));M.afQueue(g(i),b,'samenvoegen')};q(1,t=>{t.x={...t.x,Mededeling:'nieuw',Kaart:'x1'}});q(2,t=>{t.x={Mededeling:'oud',B:'2',A:'1'}});q(3,t=>{t.c='bood'});q(4,t=>{t.nt='hallo'});M.mark('tx','cfg');
+      o.volgorde=M.afList().length===3;location.hash='verrichtingen';M.renderAll();await w(900);M.nvgPass();await w(200);const kaart=()=>[...document.querySelectorAll('#v-verrichtingen .card')].find(c=>/Aanvullingen nakijken/.test(c.firstElementChild?.textContent||''));
+      o.velden=/Mededeling: oud → nieuw/.test(kaart().textContent)&&/Kaart: x1/.test(kaart().textContent)&&!/velden/.test(kaart().textContent);
+      /* elke sneltoets brengt het juiste kaartje in beeld, ook als de kaartjes intussen opnieuw getekend zijn */
+      const mis=[];o.aantal=true;for(const v of ['overzicht','opschonen']){location.hash=v;await w(1500);M.nvgPass();await w(250);const chips=()=>[...document.querySelectorAll(`#v-${v} #nvgJ [data-nvgj]`)];o.aantal=o.aantal&&chips().length>=6;const N=chips().map(c=>c.textContent);
+      for(const redraw of [0,1])for(const n of N){scrollTo(0,0);await w(60);const b=chips().find(c=>c.textContent===n);if(!b){mis.push([v,redraw,n,'weg']);continue}if(redraw)document.querySelectorAll(`#v-${v} .card`).forEach(c=>{if(!c.isConnected||c.querySelector('input,select,textarea,svg'))return;c.replaceWith(c.cloneNode(true))});b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));b.click();await w(1000);
+       const kop=c=>{const h=c.firstElementChild;if(!h||!/^H[23]$/.test(h.tagName))return'';const k=h.cloneNode(true);k.querySelectorAll('button,a,small,.mut,select,input,.badge,[data-ck]').forEach(x=>x.remove());return k.textContent.replace(/[▾⋯]/g,'').replace(/\\s+/g,' ').trim()};
+       const c=[...document.querySelectorAll(`#v-${v} .card`)].find(c=>c.offsetParent&&kop(c).startsWith(n.replace('…','').trim()));const t=c&&c.getBoundingClientRect().top,einde=innerHeight+scrollY>=document.documentElement.scrollHeight-4;if(!c||!(t>=0&&t<260||einde&&t<innerHeight))mis.push([v,redraw,n,c&&Math.round(t)])}}
+      o.mis=mis;return o}""")
+    mis=r.pop('mis')
+    check('sneltoetsen bovenaan springen altijd naar het juiste kaartje', not mis and all(r.values()) and not errJ, str(mis)+str(r)+str(errJ)[:300])
+    pgJ.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

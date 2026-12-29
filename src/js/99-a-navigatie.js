@@ -66,11 +66,15 @@ const nvgIO=typeof IntersectionObserver==='function'?new IntersectionObserver(E=
 document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.card.nvgC>h3:first-child,.card.nvgC>h2:first-child');if(h){const c=h.parentElement;setTimeout(()=>{if(!c.classList.contains('nvgX'))nvgMarkOpen(c)},0)}});
 /* 9. spring-naar-menu bovenaan lange schermen */
 function nvgJump(sec){const cs=[...sec.querySelectorAll('.card')].filter(c=>{const h=c.firstElementChild;return h&&/^H[23]$/.test(h.tagName)&&!c.closest('.sheet,[role=dialog]')&&c.offsetParent!==null});let j=document.getElementById('nvgJ');
- if(cs.length<6){if(j&&j.parentElement===sec)j.remove();return}const T=cs.map(c=>{const h=c.firstElementChild.cloneNode(true);h.querySelectorAll('button,small,.mut,select,input,.badge,[data-ck]').forEach(x=>x.remove());return h.textContent.replace(/[▾⋯]/g,'').replace(/\s+/g,' ').trim()}).map(t=>t.length>52?t.slice(0,51)+'…':t);const sig=view+T.join('|');
- if(j&&j.parentElement===sec&&j._sig===sig&&j===sec.firstElementChild)return;if(!j){j=document.createElement('nav');j.id='nvgJ';j.setAttribute('aria-label','Spring naar')}j._sig=sig;j._cs=cs;
+ if(cs.length<6){if(j&&j.parentElement===sec)j.remove();return}const T=cs.map(c=>{const h=c.firstElementChild.cloneNode(true);h.querySelectorAll('button,a,small,.mut,select,input,.badge,[data-ck]').forEach(x=>x.remove());return h.textContent.replace(/[▾⋯]/g,'').replace(/\s+/g,' ').trim()}).map(t=>t.length>52?t.slice(0,51)+'…':t);const sig=view+T.join('|');
+ /* zelfde titels, maar de kaartjes zelf kunnen intussen vervangen zijn: altijd de nieuwe onthouden */if(j)j._cs=cs;if(j&&j.parentElement===sec&&j._sig===sig&&j===sec.firstElementChild)return;if(!j){j=document.createElement('nav');j.id='nvgJ';j.setAttribute('aria-label','Spring naar')}j._sig=sig;j._cs=cs;
  j.innerHTML=`<button type="button" data-nvgall="1">↕️ Alles open/dicht</button>`+T.map((t,i)=>`<button type="button" data-nvgj="${i}">${esc(t)}</button>`).join('');sec.insertBefore(j,sec.firstChild)}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nvgj]');if(!b)return;const j=document.getElementById('nvgJ'),c=j&&j._cs&&j._cs[+b.dataset.nvgj];if(!c||!c.isConnected)return;
- if(c.classList.contains('nvgX')){c.classList.remove('nvgX');const o=nvgSt('nvgK');o[nvgCKey(c)]=0;nvgPut('nvgK',o,600)}c.scrollIntoView({block:'start'});c.classList.remove('nvgHl');void c.offsetWidth;c.classList.add('nvgHl')});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nvgj]');if(!b)return;const j=document.getElementById('nvgJ'),sec=nvgSec();if(!j||!sec)return;const ttl=b.textContent;let c=j._cs&&j._cs[+b.dataset.nvgj];
+ /* kaartje intussen opnieuw getekend: zoek het nieuwe met dezelfde titel */
+ if(!c||!c.isConnected||c.offsetParent===null){nvgJump(sec);const J=document.getElementById('nvgJ'),nb=J&&[...J.querySelectorAll('[data-nvgj]')].find(x=>x.textContent===ttl);c=nb&&J._cs[+nb.dataset.nvgj]}if(!c||!c.isConnected){toast('Dit kaartje staat hier niet meer');nvgPass();return}
+ if(c.classList.contains('nvgX')){c.classList.remove('nvgX');const o=nvgSt('nvgK');o[nvgCKey(c)]=0;nvgPut('nvgK',o,600)}nvgMarkOpen(c);nvgLock=Date.now()+300;c.scrollIntoView({block:'start'});c.classList.remove('nvgHl');void c.offsetWidth;c.classList.add('nvgHl');
+ /* verschuift er daarna nog iets boven het kaartje, dan blijft het toch in beeld */
+ const h=c.firstElementChild;if(typeof OP!=='undefined'){OP.a={v:view,y:scrollY,L:[{k:opKey(h),top:h.getBoundingClientRect().top}],self:null};opSettle()}});
 
 function nvgPass(){const sec=nvgSec();if(!sec||sec.hidden)return;try{nvgDetails(sec);nvgCards(sec);nvgJump(sec)}catch(e){console.warn(e)}}
 {let t=null;new MutationObserver(m=>{if(m.every(r=>r.target.closest&&r.target.closest('#nvgJ')))return;clearTimeout(t);t=setTimeout(nvgPass,150)}).observe(document.body,{childList:true,subtree:true})}
