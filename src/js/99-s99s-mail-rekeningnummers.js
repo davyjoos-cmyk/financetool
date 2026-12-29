@@ -4,7 +4,7 @@
 const mibHas=()=>x3Mail()&&!!window.Android.mailIb;
 let MIB=null,mibRun=null,mibTab='',mibMax=15,mibWait=null;
 const mibGet=()=>{if(!MIB){try{MIB=JSON.parse(localStorage.getItem('mf-mib')||'null')}catch(e){}MIB=MIB&&MIB.L?MIB:{L:{},E:{},at:'',days:365}}return MIB};
-const mibPut=()=>{try{localStorage.setItem('mf-mib',JSON.stringify(mibGet()))}catch(e){}};
+const mibPut=()=>{try{let j=JSON.stringify(mibGet());if(j.length>400000){/* ruimte laten voor je gegevens: per nummer enkel de laatste mails */Object.values(MIB.L).forEach(r=>{r.M=r.M.slice(0,2).map(m=>({...m,c:m.c?m.c.slice(0,120):undefined}))});j=JSON.stringify(MIB)}if(j.length<900000)localStorage.setItem('mf-mib',j)}catch(e){}};
 const MIB_EX=[['Kraken',/kraken|payward/i],['Bitvavo',/bitvavo/i],['Binance',/binance/i],['KuCoin',/kucoin/i],['Coinbase',/coinbase/i],['Bitpanda',/bitpanda/i],['Crypto.com',/crypto\.com/i],['Finst',/finst/i],['Bitonic',/bitonic/i],['Robinhood',/robinhood/i],['Bitstamp',/bitstamp/i],['Gate.io',/gate\.io/i],['OKX',/\bokx\b/i],['Bybit',/bybit/i],['Coinmerce',/coinmerce/i],['Revolut X',/revolut ?x\b/i],['BUX',/\bbux\b|getbux/i],['DEGIRO',/degiro/i],['Bolero',/bolero/i],['Trade Republic',/trade ?republic/i]];
 /* ---- namen ---- */
 const mibFrom=f=>{const m=String(f||'').match(/^(.*?)\s*<([^>]*)>\s*$/);const n=(m?m[1]:'').replace(/["']/g,'').trim(),a=m?m[2]:String(f||'');return{n:n&&!/@/.test(n)?n:'',a}};

@@ -1,6 +1,11 @@
 
 {
 const LKEY='mijn-financien-v2',OLD='mijn-financien-v1';
+/* welke meldingen een betaling kunnen zijn (zie 99-s99q); staat hier omdat de lijst van apps al tijdens het opstarten getekend wordt */
+const NT_BANK=/revolut|easy ?banking|bnp|fortis|keytrade|\bkbc\b|\bcbc\b|belfius|argenta|\bing\b|ingbank|bunq|\bn26\b|\bwise\b|crelan|beobank|\bvdk\b|\baxa\b|paypal|payconiq|bancontact|\bwero\b|google wallet|walletnfcrel|google pay/i;
+const NT_MAIL=/gmail|outlook|android\.gm\b|\bmail\b|e-?mail|proton|thunderbird|\bk-?9\b|yahoo|hotmail|telenet webmail/i;
+const NT_DONE=/\b(?:betaald|afgeschreven|gedebiteerd|gecrediteerd|bijgeschreven|gestort|overgeschreven|teruggestort|uitgegeven|debited|credited)\b|betaling (?:van|aan|bij|geslaagd|ontvangen|uitgevoerd|gelukt)|(?:geld|overschrijving|storting) (?:ontvangen|van)|(?:you(?:'ve| have)? |heb(?:t)? )(?:paid|spent|sent|received|betaald|ontvangen)|\bpaid\b.{0,30}\b(?:at|to)\b|\bspent\b.{0,30}\bat\b|payment (?:of|to|from|received|successful|completed|sent)|purchase (?:of|at)|received .{0,25}from|refund/i;
+const NT_AD=/korting|cadeau|gratis|\bwin\b|\bdeals?\b|aanbieding|promo|\bsale\b|bespaar|voordeel|coupon|voucher|\bsavings?\b|\boff\b|\bfree\b|duty-free|worry-free|ontdek|discover|\bshop now\b|made the cut|rotated in|just dropped|laatste kans|last chance|nieuwsbrief|newsletter|vanaf €|starting (?:at|from)|as low as|unsubscribe|uitschrijven|black friday|tot \d+ ?%|\d+ ?% /i;
 /* zoeken: alle woorden moeten ergens voorkomen (naam, originele tekst, details, notitie, tags, artikelen, categorie, rekening), hoofdletters en accenten tellen niet */
 const qNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function qMatch(t,q){const W=qNorm(q).split(/\s+/).filter(Boolean);if(!W.length)return true;const a=(typeof S!=='undefined'&&S&&S.acc||[]).find(x=>x.id===t.ac);
@@ -141,7 +146,7 @@ if(!S||!S.cats){
   S.sub=(o.sub||[]).map(x=>({id:uid(),n:x.n,a:x.a,f:x.f||'m',nx:''}));
   S.goal=(o.goal||[]).map(x=>({id:uid(),n:x.n,d:x.d,h:x.h,m:x.m,by:''}));
   (o.acc||[]).forEach(x=>+x.s<0?S.debt.push({id:uid(),n:x.n,s:-x.s,r:0,m:0}):S.acc.push({id:uid(),n:x.n,t:TYPES.includes(x.t)?x.t:'Ander bezit',s:x.s}));
- }else S=demo();
+ }else{S=demo();window.__mfLeeg=1}
 }
 function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['pl','docs','scen','rules','pay','imp','lb','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
 norm();

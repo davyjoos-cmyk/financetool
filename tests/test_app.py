@@ -2560,6 +2560,17 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     dx=r.pop('depx')
     check('mail: rekeningnummers en stortingen zoeken, bekijken, opslaan en koppelen', all(r.values()) and not errI, str(r)+str(dx)+str(errI)[:300])
     pgI.close()
+    # ---- opstarten zoals op het toestel: gevulde lijst van meldingen-apps, en gegevens die alleen in de grote opslag staan ----
+    pz = b.new_context(viewport={'width': 390, 'height': 844}).new_page(); errs_z = []
+    pz.on('pageerror', lambda e: errs_z.append(str(e)))
+    pz.add_init_script("""window.claude={use:async()=>null};window.MF_APK=true;window.MF_HTTP=async()=>{throw 0};window.Android=new Proxy({takeNotifs:()=>'[]',folderName:()=>'Map',notifAccess:()=>true,notifApps:()=>JSON.stringify({'com.google.android.gm':{l:'Gmail',n:12,on:true},'com.revolut.revolut':{l:'Revolut',n:9,on:true}}),mailHas:()=>true,mailTake:()=>'[]',exHas:()=>true,keysSafe:()=>true,versionCode:()=>1,versionName:()=>'1.0.1'},{get:(t,k)=>k in t?t[k]:()=>''})""")
+    pz.goto('file://' + page_file); pz.wait_for_timeout(2500)
+    o = pz.evaluate("({ok:window.__mfOk===1,apps:document.querySelectorAll('[data-nla]').length,net:!!document.getElementById('bootErr'),sync:document.getElementById('sync').textContent})")
+    check('opstarten op het toestel met apps in de meldingenlijst', o['ok'] and o['apps'] == 2 and not o['net'] and o['sync'] != 'Laden…' and not errs_z, str(o)+str(errs_z)[:300])
+    pz.evaluate("""(async()=>{const S=JSON.parse(localStorage.getItem('mijn-financien-v2')||'null')||window.__mf.S;S.demo=false;S.tx.push({id:'ECHT',d:'2026-12-01',a:-1,n:'Echt',c:'',ac:''});await new Promise(r=>setTimeout(r,900));await window.__mf.opsDB.put(JSON.stringify(S));localStorage.clear()})()""")
+    pz.reload(); pz.wait_for_timeout(2500)
+    check('kleine opslag leeg: gegevens komen uit de grote opslag, geen voorbeeldcijfers', pz.evaluate("window.__mf.S.tx.some(t=>t.id==='ECHT')&&(localStorage.getItem('mijn-financien-v2')||'').includes('ECHT')") is True)
+    pz.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

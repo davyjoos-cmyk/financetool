@@ -9,5 +9,6 @@ Object.assign(window.__mf,{x2IsBroker,x2BrokerRoute,x2ImportPurchases,piSetup,x2
 if(S.cfg.pin)lockNow();
 /* online synchroniseren bestaat alleen in de webversie; in de app niet proberen */
 if(window.Android||typeof claude==='undefined'){try{setSync('Alleen op dit toestel bewaard','#a9c3dd')}catch(e){}}else initSync();
+window.__mfOk=1;
 }
 

@@ -799,8 +799,25 @@ footer{padding:20px 0 110px;color:var(--mut);font-size:13px}
 <div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">Ongedaan maken</button></div>
 
 <script>
+/* vangnet: loopt het opstarten vast, dan zie je dat meteen, met een uitweg. Gebruikt niets van de app zelf */
+(function(){var shown=0;window.addEventListener('error',function(e){if(window.__mfOk||shown||!e.message)return;shown=1;var m=String(e.message).slice(0,200)+' ('+(e.lineno||0)+':'+(e.colno||0)+')';
+ var d=document.createElement('div');d.id='bootErr';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:99998;background:#10305a;color:#fff;border:1px solid #ff5c8a;border-radius:16px;padding:16px;font:16px/1.45 system-ui,sans-serif;max-height:70vh;overflow:auto';
+ var h=document.createElement('b');h.textContent='De app kon niet volledig starten';var p=document.createElement('p');p.style.margin='6px 0';p.textContent='Je gegevens zijn niet gewist. Verwijder de app niet. Tik bovenaan op Update, of haal hier de nieuwste versie op.';var c=document.createElement('p');c.style.cssText='margin:6px 0;font-size:13px;opacity:.8;overflow-wrap:anywhere';c.textContent=m;
+ var r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin-top:10px';function k(t,f){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid #8fd3ff;background:none;color:#8fd3ff;font:inherit;font-weight:600';b.onclick=function(){f(b)};r.appendChild(b)}
+ k('Nieuwste versie downloaden',function(){location.href='https://github.com/davyjoos-cmyk/financetool/releases/latest/download/mijn-financien.apk'});
+ k('Back-up bewaren',function(b){function save(v){if(!v){b.textContent='Geen gegevens gevonden';return}try{var n='noodback-up-'+new Date().toISOString().slice(0,10)+'.json';if(window.Android&&window.Android.saveFile){var u=new TextEncoder().encode(v),s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));window.Android.saveFile(n,'application/json',btoa(s))}else{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v]));a.download=n;a.click()}b.textContent='Bewaard'}catch(x){b.textContent='Bewaren lukte niet'}}
+  var v=null;try{v=localStorage.getItem('mijn-financien-v2')}catch(x){}if(v&&localStorage.getItem('mf-idb')!=='1'){save(v);return}try{var q=indexedDB.open('mf-state',1);q.onupgradeneeded=function(){q.transaction.abort()};q.onerror=function(){save(v)};q.onsuccess=function(){try{var g=q.result.transaction('kv').objectStore('kv').get('state');g.onsuccess=function(){save(g.result||v)};g.onerror=function(){save(v)}}catch(x){save(v)}}}catch(x){save(v)}});
+ k('Opnieuw proberen',function(){location.reload()});
+ d.appendChild(h);d.appendChild(p);d.appendChild(c);d.appendChild(r);document.body.appendChild(d)})})();
+</script>
+<script>
 {
 const LKEY='mijn-financien-v2',OLD='mijn-financien-v1';
+/* welke meldingen een betaling kunnen zijn (zie 99-s99q); staat hier omdat de lijst van apps al tijdens het opstarten getekend wordt */
+const NT_BANK=/revolut|easy ?banking|bnp|fortis|keytrade|\bkbc\b|\bcbc\b|belfius|argenta|\bing\b|ingbank|bunq|\bn26\b|\bwise\b|crelan|beobank|\bvdk\b|\baxa\b|paypal|payconiq|bancontact|\bwero\b|google wallet|walletnfcrel|google pay/i;
+const NT_MAIL=/gmail|outlook|android\.gm\b|\bmail\b|e-?mail|proton|thunderbird|\bk-?9\b|yahoo|hotmail|telenet webmail/i;
+const NT_DONE=/\b(?:betaald|afgeschreven|gedebiteerd|gecrediteerd|bijgeschreven|gestort|overgeschreven|teruggestort|uitgegeven|debited|credited)\b|betaling (?:van|aan|bij|geslaagd|ontvangen|uitgevoerd|gelukt)|(?:geld|overschrijving|storting) (?:ontvangen|van)|(?:you(?:'ve| have)? |heb(?:t)? )(?:paid|spent|sent|received|betaald|ontvangen)|\bpaid\b.{0,30}\b(?:at|to)\b|\bspent\b.{0,30}\bat\b|payment (?:of|to|from|received|successful|completed|sent)|purchase (?:of|at)|received .{0,25}from|refund/i;
+const NT_AD=/korting|cadeau|gratis|\bwin\b|\bdeals?\b|aanbieding|promo|\bsale\b|bespaar|voordeel|coupon|voucher|\bsavings?\b|\boff\b|\bfree\b|duty-free|worry-free|ontdek|discover|\bshop now\b|made the cut|rotated in|just dropped|laatste kans|last chance|nieuwsbrief|newsletter|vanaf €|starting (?:at|from)|as low as|unsubscribe|uitschrijven|black friday|tot \d+ ?%|\d+ ?% /i;
 /* zoeken: alle woorden moeten ergens voorkomen (naam, originele tekst, details, notitie, tags, artikelen, categorie, rekening), hoofdletters en accenten tellen niet */
 const qNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function qMatch(t,q){const W=qNorm(q).split(/\s+/).filter(Boolean);if(!W.length)return true;const a=(typeof S!=='undefined'&&S&&S.acc||[]).find(x=>x.id===t.ac);
@@ -941,7 +958,7 @@ if(!S||!S.cats){
   S.sub=(o.sub||[]).map(x=>({id:uid(),n:x.n,a:x.a,f:x.f||'m',nx:''}));
   S.goal=(o.goal||[]).map(x=>({id:uid(),n:x.n,d:x.d,h:x.h,m:x.m,by:''}));
   (o.acc||[]).forEach(x=>+x.s<0?S.debt.push({id:uid(),n:x.n,s:-x.s,r:0,m:0}):S.acc.push({id:uid(),n:x.n,t:TYPES.includes(x.t)?x.t:'Ander bezit',s:x.s}));
- }else S=demo();
+ }else{S=demo();window.__mfLeeg=1}
 }
 function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['pl','docs','scen','rules','pay','imp','lb','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
 norm();
@@ -8230,7 +8247,7 @@ let opsBlock=false,opsLast=null,opsT=null;
 const opsQueue=v=>{opsLast=v;clearTimeout(opsT);opsT=setTimeout(()=>{const x=opsLast;opsLast=null;if(x)opsDB.put(x)},400)};
 {const _si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===window.localStorage&&k===LKEY){if(opsBlock)return;opsQueue(v);try{_si.call(this,k,v);if(localStorage.getItem('mf-idb'))localStorage.removeItem('mf-idb');return}catch(e){/* klein geheugen vol: geen verouderde kopie laten staan, de volledige versie staat in IndexedDB */try{localStorage.removeItem(LKEY)}catch(_){}try{_si.call(this,'mf-idb','1')}catch(_){}S.cfg.opsFull=today();return}}return _si.apply(this,arguments)}}
 /* bij het opstarten: stond alles alleen in IndexedDB, dan daar laden */
-if(localStorage.getItem('mf-idb')==='1'){opsBlock=true;opsDB.get().then(v=>{try{if(v){const o=JSON.parse(v);if(o&&o.cats){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,o);try{norm()}catch(e){}}}}catch(e){console.warn(e)}opsBlock=false;try{saveLocal()}catch(e){}try{renderAll()}catch(e){}})}
+if(localStorage.getItem('mf-idb')==='1'||window.__mfLeeg){opsBlock=true;opsDB.get().then(v=>{try{if(v){const o=JSON.parse(v);if(o&&o.cats&&!(o.demo&&!localStorage.getItem('mf-idb'))){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,o);try{norm()}catch(e){}}}}catch(e){console.warn(e)}opsBlock=false;window.__mfLeeg=0;try{saveLocal()}catch(e){}try{renderAll()}catch(e){}})}
 window.addEventListener('pagehide',()=>{if(opsLast){opsDB.put(opsLast);opsLast=null}});
 /* de waarschuwing klopte niet: de browser laat ongeveer 10 MB toe, en de gegevens staan nu ook in IndexedDB */
 x6Storage=async function(){let used=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);used+=((localStorage.getItem(k)||'').length+k.length)*2}}catch(e){}let q=null;try{q=await navigator.storage?.estimate?.()}catch(e){}const mb=used/1048576;const full=localStorage.getItem('mf-idb')==='1';
@@ -9427,10 +9444,6 @@ document.addEventListener('click',e=>{const T=e.target.closest&&e.target.closest
 window.__mf&&Object.assign(window.__mf,{naTx,naGuess,naSheet,naLink,naTags,x4NewAcc,y42Show:()=>y42Show()});
 /* ---------- meldingen: alleen echte betalingen worden een verrichting ----------
    Een melding van een mail-app is bijna nooit een betaling: reclame noemt ook bedragen, en een orderbevestiging staat al op je rekening. Bij een andere app dan je bank moet er letterlijk staan dat er betaald of ontvangen is. */
-const NT_BANK=/revolut|easy ?banking|bnp|fortis|keytrade|\bkbc\b|\bcbc\b|belfius|argenta|\bing\b|ingbank|bunq|\bn26\b|\bwise\b|crelan|beobank|\bvdk\b|\baxa\b|paypal|payconiq|bancontact|\bwero\b|google wallet|walletnfcrel|google pay/i;
-const NT_MAIL=/gmail|outlook|android\.gm\b|\bmail\b|e-?mail|proton|thunderbird|\bk-?9\b|yahoo|hotmail|telenet webmail/i;
-const NT_DONE=/\b(?:betaald|afgeschreven|gedebiteerd|gecrediteerd|bijgeschreven|gestort|overgeschreven|teruggestort|uitgegeven|debited|credited)\b|betaling (?:van|aan|bij|geslaagd|ontvangen|uitgevoerd|gelukt)|(?:geld|overschrijving|storting) (?:ontvangen|van)|(?:you(?:'ve| have)? |heb(?:t)? )(?:paid|spent|sent|received|betaald|ontvangen)|\bpaid\b.{0,30}\b(?:at|to)\b|\bspent\b.{0,30}\bat\b|payment (?:of|to|from|received|successful|completed|sent)|purchase (?:of|at)|received .{0,25}from|refund/i;
-const NT_AD=/korting|cadeau|gratis|\bwin\b|\bdeals?\b|aanbieding|promo|\bsale\b|bespaar|voordeel|coupon|voucher|\bsavings?\b|\boff\b|\bfree\b|duty-free|worry-free|ontdek|discover|\bshop now\b|made the cut|rotated in|just dropped|laatste kans|last chance|nieuwsbrief|newsletter|vanaf €|starting (?:at|from)|as low as|unsubscribe|uitschrijven|black friday|tot \d+ ?%|\d+ ?% /i;
 function ntPay(lab,txt){const t=String(txt||'');if(NT_MAIL.test(lab)&&!NT_BANK.test(lab))return NT_BANK.test(t.slice(0,60))&&NT_DONE.test(t)&&!NT_AD.test(t);if(NT_BANK.test(lab))return NT_DONE.test(t)||!NT_AD.test(t);return NT_DONE.test(t)&&!NT_AD.test(t)}
 /* wat er vroeger al verkeerd binnenkwam: alleen wat uit een melding komt en nooit door je bank bevestigd is */
 function ntBad(){const no=S.cfg.ntOk||{};return S.tx.filter(t=>{if(t.src!=='notif'||t.bt||t.pr||no[t.id])return false;const x=t.x||{},b=String(x['Bron']||'');if(!b.startsWith('Melding van ')||!x['Originele tekst']||ogRef(x,t)||/Bankreferentie/i.test(x['Originele tekst']))return false;return!ntPay(b.slice(12),x['Originele tekst'])}).sort((a,b)=>a.d<b.d?1:-1)}
@@ -9501,7 +9514,7 @@ window.__mf&&Object.assign(window.__mf,{sbShop,sbSoort,sbGroup,sbEat,sbKaart,pgO
 const mibHas=()=>x3Mail()&&!!window.Android.mailIb;
 let MIB=null,mibRun=null,mibTab='',mibMax=15,mibWait=null;
 const mibGet=()=>{if(!MIB){try{MIB=JSON.parse(localStorage.getItem('mf-mib')||'null')}catch(e){}MIB=MIB&&MIB.L?MIB:{L:{},E:{},at:'',days:365}}return MIB};
-const mibPut=()=>{try{localStorage.setItem('mf-mib',JSON.stringify(mibGet()))}catch(e){}};
+const mibPut=()=>{try{let j=JSON.stringify(mibGet());if(j.length>400000){/* ruimte laten voor je gegevens: per nummer enkel de laatste mails */Object.values(MIB.L).forEach(r=>{r.M=r.M.slice(0,2).map(m=>({...m,c:m.c?m.c.slice(0,120):undefined}))});j=JSON.stringify(MIB)}if(j.length<900000)localStorage.setItem('mf-mib',j)}catch(e){}};
 const MIB_EX=[['Kraken',/kraken|payward/i],['Bitvavo',/bitvavo/i],['Binance',/binance/i],['KuCoin',/kucoin/i],['Coinbase',/coinbase/i],['Bitpanda',/bitpanda/i],['Crypto.com',/crypto\.com/i],['Finst',/finst/i],['Bitonic',/bitonic/i],['Robinhood',/robinhood/i],['Bitstamp',/bitstamp/i],['Gate.io',/gate\.io/i],['OKX',/\bokx\b/i],['Bybit',/bybit/i],['Coinmerce',/coinmerce/i],['Revolut X',/revolut ?x\b/i],['BUX',/\bbux\b|getbux/i],['DEGIRO',/degiro/i],['Bolero',/bolero/i],['Trade Republic',/trade ?republic/i]];
 /* ---- namen ---- */
 const mibFrom=f=>{const m=String(f||'').match(/^(.*?)\s*<([^>]*)>\s*$/);const n=(m?m[1]:'').replace(/["']/g,'').trim(),a=m?m[2]:String(f||'');return{n:n&&!/@/.test(n)?n:'',a}};
@@ -9587,6 +9600,7 @@ Object.assign(window.__mf,{x2IsBroker,x2BrokerRoute,x2ImportPurchases,piSetup,x2
 if(S.cfg.pin)lockNow();
 /* online synchroniseren bestaat alleen in de webversie; in de app niet proberen */
 if(window.Android||typeof claude==='undefined'){try{setSync('Alleen op dit toestel bewaard','#a9c3dd')}catch(e){}}else initSync();
+window.__mfOk=1;
 }
 
 </script>
