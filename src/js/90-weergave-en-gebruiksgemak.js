@@ -90,7 +90,7 @@ function x6RepCard(){if(!x6Unknown)return'';return x2Card('🧪 Document niet he
 
 /* --- 5. werk en belastingen samen --- */
 {const i=NAVG.findIndex(g=>g[0]==='meer');if(i>=0)NAVG[i][2]=NAVG[i][2].filter(k=>k!=='belasting');const v=VIEWS.find(v=>v[0]==='loon');if(v)v[1]='Werk en belastingen'}
-{const _sh=show;show=function(){_sh.apply(this,arguments);try{x6Theme();x6Badge();if(view==='loon'){$('v-belasting').hidden=false;let hd=$('x6BelHd');if(!hd){hd=document.createElement('h2');hd.id='x6BelHd';hd.textContent='Belastingen';hd.style.cssText='margin:28px 0 12px';$('v-belasting').prepend(hd)}hd.hidden=false;R.belasting()}else{const hd=$('x6BelHd');if(hd)hd.hidden=true}}catch(e){console.warn(e)}}}
+{const _sh=show;show=function(){_sh.apply(this,arguments);try{x6Theme();x6Badge();if(view==='loon'){$('v-belasting').hidden=false;let hd=$('x6BelHd');if(!hd){hd=document.createElement('h2');hd.id='x6BelHd';hd.textContent='Belastingen';hd.style.cssText='margin:28px 0 12px';$('v-belasting').prepend(hd)}hd.hidden=true;R.belasting()}else{const hd=$('x6BelHd');if(hd)hd.hidden=true}}catch(e){console.warn(e)}}}
 
 /* --- 2/19. dubbels en volgorde: minder op Overzicht, geen dubbele kaartjes --- */
 {const _f=x4InvOpen;x4InvOpen=function(){const h=_f.apply(this,arguments);if(!h)return h;const d=document.createElement('div');d.innerHTML=h;const c=d.querySelector('.card');if(!c)return h;const ps=[...c.querySelectorAll('p')];const i=ps.findIndex(p=>/Nog niet betaald/.test(p.textContent));if(i>=0){let n=ps[i];const stop=ps.find((p,j)=>j>i&&/Betaald zonder factuur/.test(p.textContent));let el=n;while(el&&el!==stop){const nx=el.nextElementSibling;el.remove();el=nx}}return c.querySelectorAll('.hb').length?d.innerHTML:''}}
