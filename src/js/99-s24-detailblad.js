@@ -37,7 +37,7 @@ document.addEventListener('click',e=>{if(e.target.id==='dlTr'){const ids=dlSelId
 {const _d=dtOpen;dtOpen=function(id){const r=_d.apply(this,arguments);try{if(DL.from&&DL.last){const B=$('x32B');if(B&&!B.querySelector('#dlBack'))B.insertAdjacentHTML('afterbegin','<button class="lnk" id="dlBack" style="margin:0 0 6px">← Terug naar de lijst</button>')}}catch(e){}DL.from=0;return r}}
 document.addEventListener('click',e=>{if(e.target.id==='dlBack'&&DL.last)dlOpen(DL.last)});
 {const _c=closeSheet;closeSheet=function(){const back=DL.last&&DL.ret;const r=_c.apply(this,arguments);if(back){DL.ret=0;setTimeout(()=>dlOpen(DL.last),120)}return r}}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#x32B')&&$('dlBack')&&/bewerk/i.test(e.target.textContent||''))DL.ret=1},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#x32W')&&$('dlBack')&&/bewerk/i.test(e.target.textContent||''))DL.ret=1},true);
 
 /* koppelen aan bestaande getallen */
 const dlMark=(el,spec,lbl)=>{if(!el||el.dataset.dl)return;el.dataset.dl=spec;el.setAttribute('role','button');el.setAttribute('tabindex','0');el.style.cursor='pointer';el.title=lbl||'Toon de verrichtingen'};

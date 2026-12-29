@@ -2455,6 +2455,38 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const P=M.bwdPairs();o.paar=P.length===1&&P[0].t.id==='v2'&&P[0].w.id==='v3'&&P[0].sure;return[o,B.map(w=>w.s)]}""")
     check('saldo: uitleg waarom een verrichting niet op het uittreksel staat', all(r[0].values()) and not errD, str(r)+str(errD)[:300])
     pgD.close()
+    pgO, errO = fresh(b)
+    r=pgO.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},$=i=>document.getElementById(i),w=n=>new Promise(r=>setTimeout(r,n));S.demo=false;
+      const d0=new Date(),dd=n=>{const d=new Date(d0-n*864e5);return d.toISOString().slice(0,10)};
+      S.acc=[{id:'g1',n:'Zicht',t:'Zichtrekening',s:0}];S.tx=[];for(let i=0;i<120;i++)S.tx.push({id:'p'+i,d:dd(i%20),a:-(5+i),n:'Winkel nummer '+String.fromCharCode(97+i%26)+String.fromCharCode(97+(i*7)%26)+'x',c:i%3?'bood':'',ac:'g1',src:'imp'});
+      for(let i=0;i<40;i++)S.tx.push({id:'o'+i,d:dd(400+i),a:-(300+i*3),n:'Oude zaak '+String.fromCharCode(97+i%26)+'q'+String.fromCharCode(97+(i*5)%26),c:'',ac:'g1',src:'imp'});M.mark('tx','acc','cfg');M.renderAll();
+      const top=q=>{const e=[...document.querySelectorAll(q)].find(e=>e.offsetParent);return e?Math.round(e.getBoundingClientRect().top):null};
+      const go=async(v,y)=>{location.hash=v;await w(900);scrollTo(0,y);await w(250)};
+      const save=async()=>{await w(150);$('fSave').click();await w(1500)};
+      /* 1 lijst van verrichtingen: categorie wijzigen */
+      await go('verrichtingen',0);let R=[...document.querySelectorAll('#v-verrichtingen [data-tx]')].filter(e=>e.offsetParent);const k=R[Math.min(30,R.length-3)];k.scrollIntoView({block:'center'});await w(300);
+      const nb=R[R.indexOf(k)+1].dataset.tx;let a=top(`[data-tx="${nb}"]`);k.click();await w(250);if($('sheet').hidden){const e=$('dtEdit');e&&e.click()}await w(200);o.open1=!$('sheet').hidden;$('fC').value='bood';$('fN').value='Andere naam';await save();o.lijst=[a,top(`[data-tx="${nb}"]`)];
+      /* 2 na te kijken: Later op de zesde */
+      await go('opschonen',0);await w(400);let N=[...document.querySelectorAll('#v-opschonen .nkR [data-nkl]')];o.nk=N.length;const b6=N[5],nx=N[6].dataset.nkl;b6.scrollIntoView({block:'center'});await w(300);a=top(`[data-nkl="${nx}"]`);b6.click();await w(1500);const nz=top(`[data-nkl="${nx}"]`);o.later=[a,nz,b6.closest?100:0];
+      /* 3 oude verrichting bewerken vanuit een ander scherm: maand blijft */
+      const m0=$('monLbl').textContent;scrollTo(0,600);await w(250);a=scrollY;M.dtOpen('o3');await w(150);$('dtEdit').click();await w(200);$('fN').value='Oude zaak anders';await save();o.maand=[m0,$('monLbl').textContent];o.scherm=[a,Math.round(scrollY)];
+      /* 4 lijst in een venster: na bewerken terug naar dezelfde lijst op dezelfde plek */
+      M.dlOpen('ids|Eerste|p1,p2');await w(100);const L=S.tx.filter(t=>t.id[0]==='o');M.dlShow({t:'Tweede lijst',L,how:'x'});await w(150);const sc=()=>[...document.querySelectorAll('#x32W,#x32W *')].find(e=>e.scrollHeight>e.clientHeight+50&&/auto|scroll/.test(getComputedStyle(e).overflowY));sc().scrollTop=700;await w(150);
+      const s=document.querySelector('[data-dlcat="o20"]');s.value='bood';s.dispatchEvent(new Event('change',{bubbles:true}));await w(400);o.zelfde=[$('x32W')?.textContent.includes('Tweede lijst'),sc()?.scrollTop];
+      sc()&&(sc().scrollTop=700);await w(150);document.querySelector('[data-dldt="o20"]')?.click();await w(200);$('dtEdit')?.click();await w(200);if(!$('sheet').hidden)await save();o.terug=[!!$('x32W')?.textContent.includes('Tweede lijst'),sc()?.scrollTop];
+      /* 5 detail sluiten: terug naar de lijst; lijst sluiten: klaar */
+      document.querySelector('[data-dldt="o20"]').click();await w(200);$('x32X').click();await w(400);o.sluit=[!!$('x32W')?.textContent.includes('Tweede lijst'),sc()?.scrollTop];$('x32X').click();await w(500);o.dicht=!$('x32W');
+      /* 6 er komt iets bij boven je tijdens het bewaren */
+      await go('verrichtingen',0);R=[...document.querySelectorAll('#v-verrichtingen [data-tx]')].filter(e=>e.offsetParent);const k2=R[30],nb2=R[29].dataset.tx;k2.scrollIntoView({block:'center'});await w(300);a=top(`[data-tx="${nb2}"]`);k2.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k2.click();await w(250);if($('sheet').hidden)$('dtEdit')?.click();await w(150);const dv=document.createElement('div');dv.style.height='180px';$('v-verrichtingen').prepend(dv);$('fNt').value='notitie';await save();o.boven=[a,top(`[data-tx="${nb2}"]`)];dv.remove();
+      /* 7 bewust ergens heen springen blijft werken */
+      R=[...document.querySelectorAll('#v-verrichtingen [data-tx]')].filter(e=>e.offsetParent);R[5].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));M.renderAll();const verR=[...document.querySelectorAll('#v-verrichtingen [data-tx]')].filter(e=>e.offsetParent)[50];verR.scrollIntoView({block:'center'});await w(1200);o.sprong=Math.abs(verR.getBoundingClientRect().top-422)<140;
+      /* 8 vanuit 'Klopt niet' naar een lijst en terug */
+      S.imp=[{id:'i1',ac:'g1',from:dd(60),to:dd(50),b0:1000,b0d:dd(60),b1:900,b1d:dd(50),f:'x'},{id:'i2',ac:'g1',from:dd(50),to:dd(1),b0:900,b0d:dd(50),b1:850,b1d:dd(1),f:'y'}];M.mark('imp','tx');M.skOpen('g1');await w(150);const q=[...document.querySelectorAll('[data-skl]')].find(e=>/\\|a$/.test(e.dataset.skl));o.sk=!!q;if(q){q.click();await w(300);o.skLijst=!!document.querySelector('#x32B .dlR');$('x32X').click();await w(700);o.skTerug=!$('x32W')&&/Klopt niet/.test($('dhSheet')?.textContent||'')||/Klopt niet/.test($('dhSheet')?.getAttribute('aria-label')||'')}
+      return o}""")
+    nr = lambda p, m=4: p[0] is not None and p[1] is not None and abs(p[0]-p[1]) <= m
+    check('op je plek: lijst, scherm en maand blijven na bewerken', r['open1'] and nr(r['lijst']) and nr(r['scherm']) and nr(r['boven']) and r['maand'][0]==r['maand'][1] and r['sprong'] and r['later'][1] is not None and 0 <= r['later'][0]-r['later'][1] < 260, str(r))
+    check('op je plek: lijst in een venster komt terug op dezelfde plek', all(r[k][0] and abs(r[k][1]-700)<4 for k in ('zelfde','terug','sluit')) and r['dicht'] and r['skLijst'] and r['skTerug'] and not errO, str(r)+str(errO)[:300])
+    pgO.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

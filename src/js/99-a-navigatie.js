@@ -27,9 +27,9 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.includes(
 /* 2 + 11. na bewaren of sluiten op dezelfde plek blijven, zonder verspringen */
 {const _ra=renderAll;renderAll=function(){const v=view,y=scrollY,sec=nvgSec();if(sec&&sec.offsetHeight>innerHeight){sec.style.minHeight=sec.offsetHeight+'px';clearTimeout(renderAll._t);renderAll._t=setTimeout(()=>{sec.style.minHeight=''},1200)}
  const r=_ra.apply(this,arguments);try{if(view===v&&y>0&&Math.abs(scrollY-y)>2&&!document.body.classList.contains('sheet-open')){nvgLock=Date.now()+600;scrollTo(0,y)}nvgPass()}catch(e){console.warn(e)}return r}}
-function nvgFlash(id){const sec=nvgSec();if(!sec||!id)return false;const e=sec.querySelector(`[data-tx="${CSS.escape(id)}"],[data-id="${CSS.escape(id)}"]`);if(!e)return false;const el=e.closest('.bl,li,tr,.card,[data-tx]')||e;
- const r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-80)el.scrollIntoView({block:'center'});el.classList.remove('nvgHl');void el.offsetWidth;el.classList.add('nvgHl');setTimeout(()=>el.classList.remove('nvgHl'),2400);return true}
-{const _cs=closeSheet;closeSheet=function(){const id=editId,y=scrollY;const r=_cs.apply(this,arguments);if(id){setTimeout(()=>{if(Math.abs(scrollY-y)>2&&y>0)scrollTo(0,y);nvgFlash(id)},80)}return r}}
+function nvgFlash(id,stil){const sec=nvgSec();if(!sec||!id)return false;const e=sec.querySelector(`[data-tx="${CSS.escape(id)}"],[data-id="${CSS.escape(id)}"]`);if(!e)return false;const el=e.closest('.bl,li,tr,.card,[data-tx]')||e;
+ const r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-80){if(stil)return false;el.scrollIntoView({block:'center'})}el.classList.remove('nvgHl');void el.offsetWidth;el.classList.add('nvgHl');setTimeout(()=>el.classList.remove('nvgHl'),2400);return true}
+{const _cs=closeSheet;closeSheet=function(){const id=editId,y=scrollY;const r=_cs.apply(this,arguments);if(id){setTimeout(()=>{if(Math.abs(scrollY-y)>2&&y>0)scrollTo(0,y);nvgFlash(id,1)},80)}return r}}
 
 /* 3. terugknop: eerst een open venster sluiten */
 function nvgBack(){const L=[...document.querySelectorAll('#sheet,#pasteBox,.sheet,[role=dialog],dialog[open]')].filter(e=>!e.hidden&&e.isConnected&&getComputedStyle(e).display!=='none'&&e.getClientRects().length);
