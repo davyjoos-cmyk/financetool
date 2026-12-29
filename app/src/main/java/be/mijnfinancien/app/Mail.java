@@ -119,6 +119,134 @@ public class Mail extends BroadcastReceiver {
         return "";
     }
 
+    /* ---- rekeningnummers en stortingen op beurzen zoeken: alle mails, alleen lezen, niets verlaat het toestel ---- */
+    static final Pattern IBAN = Pattern.compile("\\b[A-Z]{2}\\d{2}(?:[ .\\-\\u00a0]{0,2}[A-Z0-9]){11,30}|\\b\\d{3}-\\d{7}-\\d{2}\\b");
+    static final Pattern EXCHANGE = Pattern.compile("kraken|payward|bitvavo|binance|kucoin|coinbase|bitpanda|crypto\\.com|finst|bitonic|robinhood|bitstamp|gate\\.io|\\bokx\\b|bybit|coinmerce|revolut ?x|\\bbux\\b|degiro|bolero|trade ?republic", Pattern.CASE_INSENSITIVE);
+    static final Pattern DEPOSIT = Pattern.compile("deposit|storting|gestort|top.?up|funds|einzahlung|d[ée]p[ôo]t|bijgeschreven|credited", Pattern.CASE_INSENSITIVE);
+    static volatile boolean stopScan = false;
+    static final java.util.concurrent.Semaphore ROOM = new java.util.concurrent.Semaphore(2);
+
+    /** De map met alles (Gmail: "Alle berichten"), anders INBOX. */
+    static Folder all(Store st) throws Exception {
+        try {
+            for (Folder x : st.getDefaultFolder().list("*"))
+                if (x instanceof com.sun.mail.imap.IMAPFolder)
+                    for (String a : ((com.sun.mail.imap.IMAPFolder) x).getAttributes()) if ("\\All".equalsIgnoreCase(a)) return x;
+        } catch (Exception ignored) { }
+        return st.getFolder("INBOX");
+    }
+
+    static String clip(String s, int from, int to) { return s.substring(Math.max(0, from), Math.min(s.length(), to)); }
+
+    static JSONObject head(Message m) throws Exception {
+        String fr = "";
+        if (m.getFrom() != null && m.getFrom().length > 0) {
+            InternetAddress a = (InternetAddress) m.getFrom()[0];
+            fr = (a.getPersonal() != null ? a.getPersonal() + " " : "") + "<" + a.getAddress() + ">";
+        }
+        Date d = m.getReceivedDate() != null ? m.getReceivedDate() : m.getSentDate();
+        return new JSONObject().put("f", fr).put("s", m.getSubject() == null ? "" : m.getSubject())
+                .put("d", d != null ? new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(d) : "");
+    }
+
+    /** Doorloopt elke mail en geeft alleen de stukjes tekst rond een mogelijk nummer door, of de tekst van een storting op een beurs. */
+    static void scan(Context c, int days, boolean pdf, Progress pr) throws Exception {
+        stopScan = false;
+        ROOM.drainPermits(); ROOM.release(2);
+        String me = Vault.read(c, "mail_user").toLowerCase(java.util.Locale.ROOT);
+        int end = -1, tries = 0, found = 0;
+        while (true) {
+            Store st = null;
+            Folder f = null;
+            JSONArray part = new JSONArray();
+            try {
+                st = open(c);
+                f = all(st);
+                f.open(Folder.READ_ONLY);
+                Message[] ms = days <= 0 ? f.getMessages() : f.search(new ReceivedDateTerm(ComparisonTerm.GE, new Date(System.currentTimeMillis() - Math.min(days, 9000) * 86400000L)));
+                javax.mail.UIDFolder uf = f instanceof javax.mail.UIDFolder ? (javax.mail.UIDFolder) f : null;
+                long val = uf == null ? 0 : uf.getUIDValidity();
+                int total = ms.length;
+                if (end < 0 || end > total) end = total;
+                pr.step(total - end, total, found);
+                while (end > 0 && !stopScan) {
+                    int beg = Math.max(0, end - 50);
+                    Message[] blk = java.util.Arrays.copyOfRange(ms, beg, end);
+                    FetchProfile fp = new FetchProfile();
+                    fp.add(FetchProfile.Item.ENVELOPE);
+                    fp.add(FetchProfile.Item.CONTENT_INFO);
+                    fp.add(javax.mail.UIDFolder.FetchProfileItem.UID);
+                    f.fetch(blk, fp);
+                    for (int i = blk.length - 1; i >= 0 && !stopScan; i--) {
+                        Message m = blk[i];
+                        try {
+                            String body = text(m, 0);
+                            if (body == null) body = "";
+                            if (body.length() > 80000) body = body.substring(0, 80000);
+                            body = body.replaceAll("https?://\\S+", " ");
+                            JSONObject o = head(m);
+                            String fr = o.optString("f"), subj = o.optString("s"), t = subj + "\n" + body;
+                            JSONArray sn = new JSONArray();
+                            java.util.regex.Matcher x = IBAN.matcher(t);
+                            while (x.find() && sn.length() < 12) sn.put(clip(t, x.start() - 220, x.end() + 160));
+                            boolean hit = sn.length() > 0;
+                            if (hit) o.put("t", sn);
+                            if (EXCHANGE.matcher(fr).find() && DEPOSIT.matcher(clip(t, 0, 6000)).find()) { o.put("x", clip(t, 0, 5000)); hit = true; }
+                            if (pdf) {
+                                JSONArray pa = new JSONArray();
+                                pdfs(m, pa, 0);
+                                if (pa.length() > 0) { o.put("p", pa); hit = true; }
+                            }
+                            if (hit) {
+                                if (uf != null) o.put("u", String.valueOf(uf.getUID(m))).put("v", String.valueOf(val));
+                                if (!me.isEmpty() && fr.toLowerCase(java.util.Locale.ROOT).contains("<" + me + ">")) o.put("me", 1);
+                                found++;
+                                if (o.has("p")) {
+                                    /* bijlagen zijn groot: wachten tot de app de vorige verwerkt heeft */
+                                    ROOM.tryAcquire(40, java.util.concurrent.TimeUnit.SECONDS);
+                                    pr.batch(new JSONArray().put(o));
+                                } else { part.put(o); if (part.length() >= 15) { pr.batch(part); part = new JSONArray(); } }
+                            }
+                        } catch (Exception e) { if (isConn(e)) throw e; }
+                        if (i % 10 == 0) pr.step(total - beg - i, total, found);
+                    }
+                    if (!stopScan) end = beg;
+                    tries = 0;
+                    if (part.length() > 0) { pr.batch(part); part = new JSONArray(); }
+                    if (!stopScan) pr.step(total - end, total, found);
+                }
+                if (part.length() > 0) pr.batch(part);
+                return;
+            } catch (Exception e) {
+                if (part.length() > 0) pr.batch(part);
+                if (stopScan) return;
+                if (!isConn(e) || ++tries > 5) throw e;
+                try { Thread.sleep(3000L * tries); } catch (InterruptedException ignored) { }
+            } finally {
+                try { if (f != null && f.isOpen()) f.close(false); } catch (Exception ignored) { }
+                try { if (st != null) st.close(); } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    /** Eén mail opnieuw ophalen om te tonen; wordt nergens bewaard. */
+    static JSONObject one(Context c, String uid, String val) throws Exception {
+        Store st = open(c);
+        Folder f = null;
+        try {
+            f = all(st);
+            f.open(Folder.READ_ONLY);
+            if (!(f instanceof javax.mail.UIDFolder) || !String.valueOf(((javax.mail.UIDFolder) f).getUIDValidity()).equals(val)) throw new Exception("de mail is niet meer terug te vinden, zoek opnieuw");
+            Message m = ((javax.mail.UIDFolder) f).getMessageByUID(Long.parseLong(uid));
+            if (m == null) throw new Exception("deze mail bestaat niet meer");
+            String b = text(m, 0);
+            return head(m).put("b", b == null ? "" : clip(b, 0, 60000));
+        } finally {
+            try { if (f != null && f.isOpen()) f.close(false); } catch (Exception ignored) { }
+            try { st.close(); } catch (Exception ignored) { }
+        }
+    }
+
     /** Voortgang en tussentijdse resultaten tijdens een lange zoektocht. */
     interface Progress { void step(int done, int total, int found); void batch(JSONArray part); }
     static volatile boolean stop = false;
