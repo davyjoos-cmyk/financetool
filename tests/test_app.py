@@ -2529,6 +2529,16 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       location.hash='bonnetjes';await w(1200);const c=[...document.querySelectorAll('#sbE .card')][0];o.kaart=!!c&&/Wat je buitenshuis at/.test(c.textContent)&&/70,00/.test(c.textContent);const r=c.querySelector('[data-dl="eet|ept"]');r.click();await w(200);o.tik=document.querySelectorAll('#x32B .dlR').length===2;M.x32Close();return o}""")
     check('soorten op bonnetjes: afhaal, auto, apotheek, dierenarts, kapper, uitstap, vapen', not r['mis'] and all(v is True for k,v in r.items() if k!='mis') and not errM, str(r)+str(errM)[:300])
     pgM.close()
+    pgN, errN = fresh(b)
+    r=pgN.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},$=i=>document.getElementById(i),w=n=>new Promise(r=>setTimeout(r,n));S.demo=false;S.acc=[{id:'g1',n:'Zicht',t:'Zichtrekening',s:0}];S.cfg.clQ={};
+      S.tx=[{id:'u1',d:'2026-12-01',a:-7,n:'Vcm 7340',on:'Datum & tijdstip:',c:'ov',ac:'g1',src:'imp'},{id:'u2',d:'2026-12-02',a:-8,n:'Zxq 88112',c:'ov',ac:'g1',src:'imp'},{id:'u3',d:'2026-12-03',a:-9,n:'Zxq 88112',c:'ov',ac:'g1',src:'imp'}];for(let i=0;i<30;i++)S.tx.push({id:'v'+i,d:'2026-11-'+String(1+i%28).padStart(2,'0'),a:-(3+i),n:'Winkel '+String.fromCharCode(97+i%26)+'xa',c:'',ac:'g1',src:'imp'});M.mark('tx','acc','cfg');
+      location.hash='opschonen';await w(1300);const bs=[...document.querySelectorAll('[data-cqo]')];o.kaart=bs.length===2;const inp=[...document.querySelectorAll('[data-cqn]')];o.geenEtiket=inp.every(i=>!/tijdstip/i.test(i.value));
+      const g=document.querySelector('[data-cqk="0"]').getBoundingClientRect(),v=document.querySelector('[data-cqo="0"]').getBoundingClientRect();o.afstand=(g.top-v.bottom>=6||g.left-v.right>=40)&&v.height>=44&&g.height>=44;
+      const one=bs.find(b=>b.closest('.gap').textContent.includes('Vcm')),two=bs.find(b=>b.closest('.gap').textContent.includes('Zxq'));one.scrollIntoView({block:'center'});await w(300);const y=Math.round(scrollY);one.click();await w(300);o.venster=!!$('x32W')&&location.hash==='#opschonen';$('dtEdit').click();await w(300);o.bewerk=!$('sheet').hidden;$('fCancel').click();await w(1200);o.annuleer=location.hash==='#opschonen'&&Math.abs(scrollY-y)<5&&$('sheet').hidden;
+      one.isConnected||0;[...document.querySelectorAll('[data-cqo]')].find(b=>b.closest('.gap').textContent.includes('Zxq')).click();await w(300);o.lijst=document.querySelectorAll('#x32B .dlR').length===2;M.x32Close();await w(400);
+      document.querySelector('[data-cqk="0"]').click();await w(300);o.goed=document.querySelectorAll('[data-cqo]').length===1;$('toastU').click();await w(300);o.terug=document.querySelectorAll('[data-cqo]').length===2;return[o,y,Math.round(scrollY)]}""")
+    check('onduidelijke namen: bekijken en annuleren blijft op hetzelfde scherm', all(r[0].values()) and not errN, str(r)+str(errN)[:300])
+    pgN.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

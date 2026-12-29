@@ -26,7 +26,7 @@ function x27Show(){const s=x27S;if(!s)return;while(s.i<s.L.length&&s.L[s.i].t.nm
  $('x27Ok').onclick=()=>{const v=$('x27N').value.trim();if(!v){toast('Vul een naam in of kies Overslaan');return}const L=$('x27A')?.checked?it.g.L.filter(x=>!x.nmTouched):[t];
   L.forEach(x=>{if(!x.on)x.on=x.n;x.n=v;x.nmTouched=1;if(x.x&&x.x['Tegenpartij']&&clBad(x.x['Tegenpartij']))x.x['Tegenpartij']=v;s.ms.add('tx-'+x.d.slice(0,7))});s.ok+=L.length;s.i++;x27Show()};
  $('x27Sk').onclick=()=>{s.skip++;s.i++;x27Show()};
- $('x27Ed').onclick=()=>{const id=t.id;x27Close();location.hash='verrichtingen';setTimeout(()=>{editTx(id);openSheet(true)},200)};
+ $('x27Ed').onclick=()=>{const id=t.id;x27Close();setTimeout(()=>{editTx(id);openSheet(true)},200)};
  $('x27Q').onclick=()=>x27Close(s.ok?`${s.ok} bewaard`:'');
  setTimeout(()=>$('x27N')?.focus(),30)}
 {const _rc=rClean;rClean=function(){_rc.apply(this,arguments);try{x27Btn()}catch(e){console.warn(e)}}}
