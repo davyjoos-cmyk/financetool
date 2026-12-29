@@ -12,7 +12,7 @@ function x10Go(view,kw){$('x6Inbox').hidden=true;const all=['overzicht','planner
  const tryV=i=>{if(i>=views.length)return;const v=views[i];location.hash=v;setTimeout(()=>{const sec=$('v-'+v);const c=sec&&[...sec.querySelectorAll('.card')].find(c=>(c.querySelector('h3')?.textContent||'').toLowerCase().includes(String(kw).toLowerCase()));if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.style.transition='box-shadow .3s';c.style.boxShadow='0 0 0 3px var(--sky)';setTimeout(()=>{c.style.boxShadow=''},2200)}else if(i+1<views.length)tryV(i+1);else location.hash=views[0]},350)};tryV(0)}
 function x10Do(i,a){const L=S.cfg.inbox||[];const x=L[i];if(!x)return;const p=x10Pre(x.k);x.r=1;mark('cfg');try{x6Badge()}catch(e){}
  const t=(p==='kb'||p==='odd'||p==='ret')?x10Tx(x.k,p):null;
- if(a==='edit'&&t){$('x6Inbox').hidden=true;location.hash='verrichtingen';setTimeout(()=>{editTx(t.id);openSheet(true)},250);return}
+ if(a==='edit'&&t){$('x6Inbox').hidden=true;setTimeout(()=>{editTx(t.id);openSheet(true)},250);return}
  if(a==='move'&&t){$('x6Inbox').hidden=true;x7Pick('Naar welke rekening?',ac=>x7Move([t.id],ac,'vanuit melding'));return}
  if(a==='ok'&&t){S.cfg.oddOk=S.cfg.oddOk||{};S.cfg.oddOk[t.id]=1;mark('cfg');toast('Onthouden: dit is in orde');x6Inbox();return}
  if(a==='dadd'||a==='dign'){const b=document.createElement('button');b.hidden=true;b.dataset[a==='dadd'?'dadd':'x2ds']=String(x.k).slice(2);document.body.appendChild(b);b.click();b.remove();x6Inbox();return}

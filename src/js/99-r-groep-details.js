@@ -4,6 +4,4 @@ function gdRows(L,max){max=max||25;const acc=id=>{const a=S.acc.find(x=>x.id===i
 const gdDet=(L,lbl)=>`<details class="gdD" style="margin:4px 0 6px"><summary class="mut" style="font-size:13px;cursor:pointer">${esc(lbl||'Bekijk de '+L.length+' verrichtingen')}</summary>${gdRows(L)}</details>`;
 /* Niet ingedeeld (Opschonen) */
 x3W('opschonen',()=>{try{const U=typeof clUncat==='function'?clUncat():[];document.querySelectorAll('#v-opschonen select[data-cuc]').forEach(sel=>{const g=U[+sel.dataset.cuc];const box=sel.closest('.gap');if(!g||!box||box.querySelector('.gdD'))return;const p=box.querySelector('p');if(p)p.insertAdjacentHTML('afterend',gdDet(g.L,`Bekijk de ${g.L.length} verrichting${g.L.length>1?'en':''}`))})}catch(e){console.warn(e)}});
-/* Onduidelijke namen (Opschonen) */
-x3W('opschonen',()=>{try{const Q=typeof clUnclear==='function'?clUnclear():[];document.querySelectorAll('#v-opschonen input[data-cqn]').forEach(inp=>{const g=Q[+inp.dataset.cqn];const box=inp.closest('.gap');if(!g||!box||box.querySelector('.gdD'))return;const p=box.querySelector('p');if(p)p.insertAdjacentHTML('afterend',gdDet(g.L,`Bekijk de ${g.L.length} verrichting${g.L.length>1?'en':''}`))})}catch(e){console.warn(e)}});
 window.__mf&&Object.assign(window.__mf,{gdRows});
