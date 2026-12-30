@@ -545,7 +545,7 @@ Importeren
 Tablet
 - [x] Twee schermen naast elkaar, zoals budget en verrichtingen
 - [x] Pdf links en gegevens rechts bij het nakijken
-- [ ] Bonnetjes en pdf's ook delen met de tablet, via een aparte map op Drive (eerst een plan voorleggen)
+- [x] Bonnetjes en pdf's ook delen met de tablet, via één jaarbestand op Drive
 
 Nieuw
 - [x] Loonsimulatie: wat een dag verlof, overuren of werkloosheid netto doet
