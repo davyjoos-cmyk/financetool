@@ -32,7 +32,7 @@ function ckCard(){if(!S.acc.length&&!S.tx.length)return'';const F=fcRun(30),M=ck
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
   ${tile('Nettovermogen',f(net),dup?`<span style="color:var(--warn,#f0b429)">⚠️ ${dup} mogelijk dubbel</span>`:dNet==null?'<span class="mut">hoe berekend?</span>':`<span style="color:${dNet>=0?'var(--green,#3ecf8e)':'var(--pink)'}">${dNet>=0?'+':'−'}${f(Math.abs(dNet))}</span> <span class="mut">sinds ${mLbl(last.m,{month:'short'})}</span>`,'data-kcopen="1" role="button" tabindex="0"')}
   ${tile('Direct beschikbaar',f(now),'<span class="mut">zicht en contant</span>','data-kcliq="1" role="button" tabindex="0"')}
-  ${tile('Veilig te besteden',safe?f(Math.max(0,safe.safe)):'–',safe?`<span class="mut">${f(Math.max(0,safe.perDay))} per dag tot ${dLbl(safe.end)}</span>`:'<span class="mut">stel je loondag in</span>','data-go="overzicht|Veilig te besteden" role="button" tabindex="0"')}
+  ${tile('Veilig te besteden',safe?f(Math.max(0,safe.safe)):'–',safe?`<span class="mut">${f(Math.max(0,safe.perDay))} per dag tot ${dLbl(safe.end)}</span>`:'<span class="mut">stel je loondag in</span>','data-cy="veilig" role="button" tabindex="0"')}
   ${tile('Noodbuffer',nf?String(Math.floor(nf*10)/10).replace('.',',')+' mnd':'–',`<span class="mut">${f(buf)} zicht en spaar</span>`,'data-kcliq="1" role="button" tabindex="0"')}
  </div>
  <h4 style="margin:14px 0 4px;display:flex;justify-content:space-between"><span>Deze maand</span><a href="#budget" style="font-size:13px;font-weight:400">Budget</a></h4>

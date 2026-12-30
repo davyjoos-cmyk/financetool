@@ -2760,6 +2760,19 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       M.imTab('h');await w(100);o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""", __import__('base64').b64encode(open(os.path.join(FX, 'loonbrief-test.pdf'), 'rb').read()).decode())
     if os.environ.get('SHOT'): pgM.locator('#imTop').screenshot(path=os.environ['SHOT'])
     check('importscherm: niet herkend, ontbreekt per bron en opnieuw proberen', all(r.values()) and not errM, str(r)+str(errM)[:300]); pgM.close()
+    # ---- juiste cijfers: volledigheid, uitleg, vermogenscontrole, loonbrief narekenen ----
+    pgC, errC = fresh(b)
+    r = pgC.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},w=n=>new Promise(r=>setTimeout(r,n)),$=i=>document.getElementById(i),D=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};S.demo=false;
+      S.acc=[{id:'a1',n:'Zicht A',t:'Zichtrekening',s:1000,sd:D(3)},{id:'a2',n:'Spaar B',t:'Spaarrekening',s:5000,sd:D(90)}];S.debt=[];S.pl=[];S.tx=S.tx.slice(0,5).map(t=>({...t,ac:'a1',c:'bood'}));S.tx.push({id:'cq',d:D(0),a:-12,n:'Onbekend ding',c:'',ac:'a1'},{id:'cr',d:D(0),a:-30,n:'Iets',c:'bood',ac:'a1'});
+      const pm=(()=>{const d=new Date();d.setDate(0);return d.toISOString().slice(0,7)})();S.hist=[{m:pm,net:6100,as:6100,de:0,g:{zicht:1100,spaar:5000}}];M.mark('tx','acc','hist');location.hash='overzicht';M.renderAll();await w(700);
+      o.nu=M.cyMiss('nu').length===0;o.net=M.cyMiss('net').some(x=>/Spaar B is van/.test(x[0]));o.uit=M.cyMiss('uitgaven').some(x=>/nog niet ingedeeld/.test(x[0]));
+      const T=[...document.querySelectorAll('#ckp .cyT')].map(e=>e.textContent);o.merk=T.length===6&&/onvolledig/.test(T[0])&&/volledig/.test(T[1])&&/onvolledig|schatting/.test(T[2]);
+      document.querySelector('[data-cy="veilig"]').click();await w(100);o.veilig=/Vaste betalingen tot je loon/.test($('x32B').innerText)&&!!document.querySelector('.cyB');M.x32Close();document.querySelector('[data-kcopen]').click();await w(100);o.uitleg=/niet volledig/.test($('x32B').innerText);M.x32Close();
+      const v=M.cyVm();const flow=S.tx.filter(t=>t.d>pm+'-31'&&t.c!=='tr').reduce((s,t)=>s+t.a,0);o.verm=v.h.net===6100&&Math.abs(v.now-6000)<.01&&Math.abs(v.flow-flow)<.01&&Math.abs(v.rest-(-100-flow))<.01;
+      const L=(o,u,e,a,p)=>({omschrijving:o,soort:'bruto',uren:u,eenheid:e,bedrag:a,percentage:p}),lb=M.lbNorm({periode_van:'2026-11-01',periode_tot:'2026-11-30',basisloon:20,basisloon_per:'uur',lijnen:[L('Gepresteerde dagen en uren','80:30',20,1610),L('Feestdag','8:00',19,152),L('Ploeg Dag','16:00',20,32,10),L('Overuren','2:00',30,70)],totalen:{bruto:1900,netto:1400,finaal_netto:1400}});const k=M.lbRek(lb);
+      o.reken=k.ok.length===3&&k.bad.length===1&&k.bad[0].x===60&&k.low.length===1&&!k.sum&&k.tot===1864;S.lb=[lb];M.mark('lb');location.hash='loon';await w(500);M.rLoonT(lb.id);await w(200);o.brief=/Nagerekend/.test($('lbDet').innerText)&&/60,00/.test($('lbDet').innerText);
+      await w(400);o.schat=[...document.querySelectorAll('#v-loon .card.cyE>h3')].some(h=>/schatting/.test(h.textContent));o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""")
+    check('juiste cijfers: wat ontbreekt, schatting, vermogenscontrole en loonbrief narekenen', all(r.values()) and not errC, str(r)+str(errC)[:300]); pgC.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
