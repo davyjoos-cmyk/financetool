@@ -2717,6 +2717,27 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       location.hash='beleggingen';await w(900);const c=document.getElementById('blB').innerText;o.kaart=/400,37/.test(c)&&/Testfonds All-World High Yield/.test(c)&&/2 maanden/.test(c);
       S.cfg.blV=0;S.cfg.bxMail=['a|BUX - Uitgeleende aandelen overzicht.pdf','b|overzicht.pdf'];M.blFree();o.vrij=S.cfg.bxMail.join()==='b|overzicht.pdf';o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""")
     check('BUX: inkomsten uit uitgeleende aandelen, zonder invloed op saldo', all(r.values()) and not errL, str(r)+str(errL)[:300]); pgL.close()
+    # ---- fiets: nieuwprijs, aankoopdatum en teller ----
+    cb = b.new_context(viewport={'width': 412, 'height': 860}, is_mobile=True, has_touch=True); pb = cb.new_page(); er_b = []
+    pb.on('pageerror', lambda e: er_b.append(str(e))); pb.add_init_script("window.claude={use:async()=>null}"); pb.goto('file://' + page_file); pb.wait_for_timeout(1800)
+    pb.evaluate("""()=>{const M=window.__mf,S=M.S;S.demo=false;const D=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};window.D0=D;S.cfg.fis={};delete S.cfg.bikeKm;delete S.cfg.bk;
+      S.tx.push({id:'fz1',d:D(398),a:-1200,n:'Rijwielzaak Test',c:'ov',ac:''},{id:'fz2',d:D(200),a:-80,n:'Fietsband Test',c:'ov',ac:''},{id:'fz3',d:D(600),a:-500,n:'Fiets oud',c:'ov',ac:''});
+      S.lb=[M.lbNorm({periode_van:D(60).slice(0,7)+'-01',periode_tot:D(60).slice(0,7)+'-28',lijnen:[{omschrijving:'Woon - werkverkeer per fiets',soort:'diverse_netto',dagen:100,bedrag:30}],totalen:{bruto:1000,netto:800,finaal_netto:800},fietsvergoeding:{km:100,per_km:0.3,bedrag:30}})];M.mark('tx','lb','cfg');location.hash='inzichten'}"""); pb.wait_for_timeout(1500)
+    F = {}; F['knop'] = pb.locator('#fbAdd').count() == 1; pb.evaluate("document.getElementById('fbAdd').click()"); pb.wait_for_timeout(900)
+    vul = lambda i, v: (pb.evaluate("([i,v])=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}", [i, v]), pb.wait_for_timeout(250))
+    F['ontbreekt'] = 'nieuwprijs en de aankoopdatum en de kilometerstand' in pb.evaluate("window.__mf.x4Bike().replace(/<[^>]+>/g,'')")
+    vul('fbP', '1.200,00'); vul('fbD', pb.evaluate("D0(400)")); vul('fbK', '2.000')
+    r = pb.evaluate("(()=>{const r=window.__mf.fbCalc();return [r.p,r.km,r.buy&&r.buy.id,r.parts,r.T.map(t=>t.id).join(),r.vg,r.wk,Math.round(r.el*100)/100,Math.round(r.per*1000)/1000]})()")
+    F['som'] = r[:7] == [1200, 2000, 'fz1', 80, 'fz2', 30, 100] and abs(r[8] - (1280 + r[7]) / 2000) < .002
+    F['gebruik'] = pb.evaluate("(()=>{const t=window.__mf.x4Cpu().replace(/<[^>]+>/g,' ');return /Fiets/.test(t)&&/per km/.test(t)&&/2\\.000 km/.test(t)})()")
+    vul('fbK', '2100'); F['stand'] = pb.evaluate("[window.__mf.fbCalc().km,window.__mf.S.cfg.bk.L.length].join()") == '2100,1'
+    pb.evaluate("(()=>{const S=window.__mf.S;S.cfg.bk.L=[{d:D0(90),km:1500},{d:D0(30),km:1900}];window.__mf.mark('cfg');location.hash='budget'})()"); pb.wait_for_timeout(300); pb.evaluate("location.hash='inzichten'"); pb.wait_for_timeout(900)
+    vul('fbK', '2100'); F['log'] = pb.evaluate("window.__mf.S.cfg.bk.L.map(x=>x.km).join()") == '1500,1900,2100'; vul('fbK', '1800'); F['tikfout'] = pb.evaluate("window.__mf.S.cfg.bk.L.map(x=>x.km).join()") == '1500,1800'
+    pb.evaluate("document.getElementById('toastU').click()"); pb.wait_for_timeout(200); F['terug'] = pb.evaluate("window.__mf.S.cfg.bk.L.map(x=>x.km).join()") == '1500,1900,2100'
+    F['jaar'] = pb.evaluate("(()=>{const S=window.__mf.S,y=D0(0).slice(0,4);S.lb=[];S.cfg.bikeY={[y]:700};const h=window.__mf.x9BikeCard();return /value=\"700\"/.test(h)&&window.__mf.fbCalc().km===2100})()")
+    F['breed'] = pb.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    if os.environ.get('SHOT'): pb.evaluate("(()=>{const c=[...document.querySelectorAll('.card')].find(c=>c.querySelector('#fbP'));c.classList.remove('nvgX');c.id='fbShot'})()"); pb.locator('#fbShot').screenshot(path=os.environ['SHOT'])
+    check('fiets: nieuwprijs, aankoopdatum en teller geven de kost per km', all(F.values()) and not er_b, str([k for k, v in F.items() if not v])+str(r)+str(er_b)[:300]); cb.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
