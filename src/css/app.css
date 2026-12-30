@@ -25,6 +25,10 @@ html.x6light{--bg:#f4f7fb;--bg2:#e6edf6;--bg3:#ffffff;--line:#c9d6e6;--ink:#1024
 html.x6light .card,html.x6light .sheet>.card{box-shadow:0 1px 3px #0001}
 #x6Find,#x6Inbox,#x6New{position:fixed;inset:0;z-index:40;background:#0009;padding:16px;overflow:auto}
 @media(max-width:760px){header.wrap .top>div{gap:4px!important;flex-wrap:nowrap!important;width:100%}header.wrap .mon{min-width:0;flex:1 1 auto}#monLbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.x6hb{width:32px}#x3SyncDot{width:22px;flex:0 0 22px}#x3SyncDot::after{left:6px}}
+/* iets dat te breed is, mag de pagina en de vensters nooit breder maken dan het scherm */
+main{overflow-x:clip}
+.sheet,#x32W{right:auto!important;width:100vw;max-width:100vw}
+#x32W>.card{box-sizing:border-box;overflow-wrap:anywhere}
 /* lange keuzelijsten in een venster: zelf scrollen in plaats van buiten beeld te vallen */
 .sheet>.card{max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:100%;box-sizing:border-box}
 #x7Pick{display:flex;align-items:center;justify-content:center}

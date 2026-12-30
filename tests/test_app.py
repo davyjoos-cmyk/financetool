@@ -2696,6 +2696,15 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
         # draaien terwijl het venster open is
         pt.evaluate("window.__mf.x32Close?.()"); pt.set_viewport_size({'width': h, 'height': w}); pt.wait_for_timeout(700); R2['draaien'] = pt.evaluate("document.body.classList.contains(innerWidth>=1000?'tbL':'tbP')&&document.documentElement.scrollWidth<=innerWidth")
         check(f'tablet {nm}: menu, kolommen, zijpaneel, volgende en bewaren', all(R2.values()) and not et, str([k for k, v in R2.items() if not v])+str(smal)+str(et)[:300]); ct.close()
+    # ---- inkomen per werkgever: een oud jaar opent de juiste verrichtingen; vensters nooit breder dan het scherm ----
+    ce = b.new_context(viewport={'width': 412, 'height': 860}, is_mobile=True, has_touch=True); pe = ce.new_page(); er_e = []
+    pe.on('pageerror', lambda e: er_e.append(str(e))); pe.add_init_script("window.claude={use:async()=>null}"); pe.goto('file://' + page_file); pe.wait_for_timeout(1800)
+    pe.evaluate("""()=>{const S=window.__mf.S;S.demo=false;S.tx.push({id:'e1',d:'2023-05-03',a:500,n:'Oude Werkgever',c:'inc',ac:''},{id:'e2',d:'2023-06-03',a:267,n:'Oude Werkgever',c:'inc',ac:''},{id:'e3',d:'2024-06-03',a:90,n:'Oude Werkgever',c:'inc',ac:''});window.__mf.mark('tx');location.hash='loon'}"""); pe.wait_for_timeout(1200)
+    pe.evaluate("(()=>{const d=document.createElement('div');d.style.cssText='width:700px;height:10px';document.getElementById('v-loon').prepend(d)})()")
+    rr = pe.locator('[data-dl^="emp|2023"]'); n_e = rr.count(); rr.first.click() if n_e else None; pe.wait_for_timeout(400)
+    e1 = pe.evaluate("[document.getElementById('x32W')?.innerText||'',document.querySelector('#x32W>.card')?.getBoundingClientRect().right,document.documentElement.scrollWidth]")
+    pe.evaluate("window.__mf.x32Close();window.__mf.dlOpen('party|oude werkgever|12')"); e2 = pe.evaluate("document.getElementById('x32W').innerText")
+    check('oud inkomen opent zijn verrichtingen, venster past op het scherm', n_e == 1 and '2 verrichtingen' in e1[0] and '767,00' in e1[0] and e1[1] <= 412.5 and e1[2] <= 412 and '3 verrichtingen' in e2 and 'laatste 12' not in e2 and not er_e, str([n_e, e1, e2[:120], er_e])); ce.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

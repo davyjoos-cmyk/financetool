@@ -34,6 +34,10 @@ html.x6light{--bg:#f4f7fb;--bg2:#e6edf6;--bg3:#ffffff;--line:#c9d6e6;--ink:#1024
 html.x6light .card,html.x6light .sheet>.card{box-shadow:0 1px 3px #0001}
 #x6Find,#x6Inbox,#x6New{position:fixed;inset:0;z-index:40;background:#0009;padding:16px;overflow:auto}
 @media(max-width:760px){header.wrap .top>div{gap:4px!important;flex-wrap:nowrap!important;width:100%}header.wrap .mon{min-width:0;flex:1 1 auto}#monLbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.x6hb{width:32px}#x3SyncDot{width:22px;flex:0 0 22px}#x3SyncDot::after{left:6px}}
+/* iets dat te breed is, mag de pagina en de vensters nooit breder maken dan het scherm */
+main{overflow-x:clip}
+.sheet,#x32W{right:auto!important;width:100vw;max-width:100vw}
+#x32W>.card{box-sizing:border-box;overflow-wrap:anywhere}
 /* lange keuzelijsten in een venster: zelf scrollen in plaats van buiten beeld te vallen */
 .sheet>.card{max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:100%;box-sizing:border-box}
 #x7Pick{display:flex;align-items:center;justify-content:center}
@@ -4568,8 +4572,9 @@ function x5FodCard(){const E=[];plOf('tax').forEach(x=>E.push({d:x.d||'',t:`Aans
 function x5Offset(){const refund=plOf('tax').filter(x=>x.a>0&&x.st!=='ok');let amt=sum(refund,x=>x.a);const T=plOf('inv').filter(i=>i.apl&&i.st!=='paid').sort((a,b)=>a.due<b.due?-1:1);let n=0;T.forEach(i=>{if(amt>=+i.a-0.01){amt-=+i.a;i.st='paid';i.viaRefund=1;n++}});refund.forEach(x=>x.st='ok');mark('pl');renderAll();toast(`${n} termijn${n===1?'':'en'} afgevinkt via de terugbetaling`)}
 
 /* --- 16. inkomen per werkgever en per jaar --- */
-function x5EmpCard(){const by={};Object.entries(S.cfg.fis||{}).forEach(([y,L])=>L.forEach(x=>{const k=(x.wg||'?')+'|'+y;by[k]={y,wg:x.wg||'?',t:X3FT[x.t]||x.t,a:(x.bel||x.uit),src:'fiche'}}));S.tx.filter(t=>t.c==='inc'&&+t.a>0).forEach(t=>{const y=t.d.slice(0,4);const wg=t.x?.['Soort inkomen']==='Werkloosheidsuitkering'?'Werkloosheid':(t.x?.['Tegenpartij']||titleOf(t)).slice(0,30);const k0=Object.keys(by).find(k=>k.endsWith('|'+y)&&normN(k).includes(normN(wg).slice(0,6)));if(k0)return;const k=wg+'|'+y+'|tx';const o=by[k]=by[k]||{y,wg,t:t.x?.['Soort inkomen']||'Inkomen',a:0,src:'rekening (netto)'};o.a+=+t.a});
- const ys=[...new Set(Object.values(by).map(o=>o.y))].sort().reverse().slice(0,4);if(!ys.length)return'';return x2Card('🏢 Inkomen per werkgever en per jaar',ys.map(y=>{const L=Object.values(by).filter(o=>o.y===y&&o.a>50).sort((a,b)=>b.a-a.a).slice(0,8);return`<p style="margin:8px 0 4px"><b>${y}</b></p>${L.map(o=>x2Row(esc(o.wg),esc(f(o.a)),`${esc(o.t)} · ${o.src}`)).join('')}`}).join('')+'<p class="mut" style="font-size:13px">Fiches geven bruto belastbare bedragen, je rekeningen de netto stortingen.</p>')}
+const x5EmpN=t=>t.x?.['Soort inkomen']==='Werkloosheidsuitkering'?'Werkloosheid':(t.x?.['Tegenpartij']||titleOf(t)).slice(0,30);
+function x5EmpCard(){const by={};Object.entries(S.cfg.fis||{}).forEach(([y,L])=>L.forEach(x=>{const k=(x.wg||'?')+'|'+y;by[k]={y,wg:x.wg||'?',t:X3FT[x.t]||x.t,a:(x.bel||x.uit),src:'fiche'}}));S.tx.filter(t=>t.c==='inc'&&+t.a>0).forEach(t=>{const y=t.d.slice(0,4);const wg=x5EmpN(t);const k0=Object.keys(by).find(k=>k.endsWith('|'+y)&&normN(k).includes(normN(wg).slice(0,6)));if(k0)return;const k=wg+'|'+y+'|tx';const o=by[k]=by[k]||{y,wg,t:t.x?.['Soort inkomen']||'Inkomen',a:0,src:'rekening (netto)'};o.a+=+t.a});
+ const ys=[...new Set(Object.values(by).map(o=>o.y))].sort().reverse().slice(0,4);if(!ys.length)return'';return x2Card('🏢 Inkomen per werkgever en per jaar',ys.map(y=>{const L=Object.values(by).filter(o=>o.y===y&&o.a>50).sort((a,b)=>b.a-a.a).slice(0,8);return`<p style="margin:8px 0 4px"><b>${y}</b></p>${L.map(o=>{const r=x2Row(esc(o.wg),esc(f(o.a)),`${esc(o.t)} · ${o.src}`);return o.src==='fiche'?r:r.replace('<div class="hb"',`<div class="hb" role="button" tabindex="0" data-dl="emp|${esc(o.y)}|${esc(encodeURIComponent(o.wg))}"`).replace('style="','style="cursor:pointer;')}).join('')}`}).join('')+'<p class="mut" style="font-size:13px">Fiches geven bruto belastbare bedragen, je rekeningen de netto stortingen.</p>')}
 
 /* --- 18. fietsvergoeding per maand --- */
 function x5BikeM(){const R=S.lb.filter(l=>l.per).map(l=>{const L=(l.L||[]).filter(x=>/fiets|rijwiel|pedelec/i.test(x.o));return{m:l.per.slice(0,7),a:sum(L,x=>+x.a||0),km:sum(L,x=>{const k=String(x.u||'').match(/(\d+(?:[.,]\d+)?)\s*km/i);return k?x3N(k[1]):(+x.e||0)})}}).filter(r=>r.a>0).sort((a,b)=>a.m<b.m?1:-1);if(!R.length)return'';const tar=+String(S.cfg.bikeTar??'0,36').replace(',','.')||0.36;
@@ -8069,8 +8074,10 @@ window.__mf&&Object.assign(window.__mf,{dlOpen,dlShow,DL});
    Werkt op naam: alleen als de naam exact overeenkomt, zodat een tik nooit iets anders toont dan de rij bedoelt. */
 DL.q.acc=id=>{const a=S.acc.find(x=>x.id===id);const fr=xAddMo(today(),-12);const L=S.tx.filter(t=>t.ac===id&&t.d>=fr);return{t:(a?a.n:'Rekening')+' · laatste 12 maanden',L,how:'Alle verrichtingen op deze rekening van de laatste 12 maanden. Het saldo zelf zie je bij Vermogen.'}};
 DL.q.sub=id=>{const s=S.sub.find(x=>x.id===id);const n=normN(s?s.n:'');const L=n.length>=3?S.tx.filter(t=>+t.a<0&&normN(titleOf(t)).includes(n)):[];return{t:(s?s.n:'Abonnement')+' · betalingen',L,how:'Betalingen waarvan de naam overeenkomt met dit abonnement.'}};
-DL.q.party=(k,months)=>{const fr=months?xAddMo(today(),-(+months)):'0000';const L=S.tx.filter(t=>t.d>=fr&&dlPK(titleOf(t))===k);return{t:(L[0]?titleOf(L[0]):k)+(months?` · laatste ${months} maanden`:''),L,how:'Alle verrichtingen met deze naam'+(months?` van de laatste ${months} maanden`:'')+'.'}};
+/* niets in de laatste maanden: dan alles met die naam, in plaats van een leeg venster */
+DL.q.party=(k,months)=>{const A=S.tx.filter(t=>dlPK(titleOf(t))===k),fr=months?xAddMo(today(),-(+months)):'0000';let L=A.filter(t=>t.d>=fr);if(!L.length){L=A;months=0}return{t:(L[0]?titleOf(L[0]):k)+(months?` · laatste ${months} maanden`:''),L,how:'Alle verrichtingen met deze naam'+(months?` van de laatste ${months} maanden`:'')+'.'}};
 DL.q.catyr=(id,y)=>{const ids=new Set([id,...S.cats.filter(c=>c.p===id).map(c=>c.id)]);const L=S.tx.filter(t=>t.d.startsWith(y)&&parts(t).some(x=>ids.has(x.c)));return{t:catName(id)+' · '+y,L,part:t=>sum(parts(t).filter(x=>ids.has(x.c)),x=>x.a),how:'Alle verrichtingen in deze categorie en haar subcategorieën in '+y+'.'}};
+DL.q.emp=(y,w)=>{const n=decodeURIComponent(w);return{t:`${n} · ${y}`,L:S.tx.filter(t=>t.c==='inc'&&+t.a>0&&t.d.startsWith(y)&&x5EmpN(t)===n),how:`Alle inkomsten van deze afzender in ${y}, netto op je rekening.`}};
 const dlPK=s=>normN(s||'').slice(0,40);
 let dlPM=null,dlPMn=-1;const dlParties=()=>{if(dlPMn!==S.tx.length){dlPM=new Map();S.tx.forEach(t=>{const k=dlPK(titleOf(t));if(k)dlPM.set(k,(dlPM.get(k)||0)+1)});dlPMn=S.tx.length}return dlPM};
 function dlLabel(r){const s=r.querySelector('span,.t>span,b');if(!s)return'';const n=s.childNodes[0];return(n&&n.nodeType===3?n.textContent:s.textContent).replace(/[⋯▾›]/g,'').replace(/\s+/g,' ').trim().replace(/^(\d{1,2}[ /.-](\d{1,2}|[a-z]{3,9})\.?([ /.-]\d{2,4})?|vandaag|morgen|gisteren)\s*[·:-]?\s*/i,'').replace(/\s*[·:-]\s*[-−]?€.*$/,'').trim()}
@@ -9698,7 +9705,7 @@ body.tb #ckp>h4{break-after:avoid}body.tb #ckp>div,body.tb #ckp>p{break-inside:a
 /* zijpaneel */
 body.tbO main,body.tbO header.wrap,body.tbO .subnav{margin-right:var(--tbW)}
 body.tbO{overflow:auto!important}
-body.tbO #sheet{inset:0 0 0 auto;width:var(--tbW);z-index:20;align-items:stretch}
+body.tbO #sheet{inset:0 auto 0 calc(100vw - var(--tbW));width:var(--tbW);z-index:20;align-items:stretch}
 body.tbO #sheet .sheet-bg,body.tbO #sheet .grab{display:none}
 body.tbO #sheet>.sheet-b{height:100%;max-height:none;border-radius:0;box-shadow:none;border-left:1px solid var(--line);animation:none;box-sizing:border-box;padding-bottom:0}
 body.tbO #sheet .sh-top{position:sticky;top:-6px;z-index:3;background:var(--bg);padding:4px 0}

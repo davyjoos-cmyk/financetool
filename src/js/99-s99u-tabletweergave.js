@@ -52,7 +52,7 @@ body.tb #ckp>h4{break-after:avoid}body.tb #ckp>div,body.tb #ckp>p{break-inside:a
 /* zijpaneel */
 body.tbO main,body.tbO header.wrap,body.tbO .subnav{margin-right:var(--tbW)}
 body.tbO{overflow:auto!important}
-body.tbO #sheet{inset:0 0 0 auto;width:var(--tbW);z-index:20;align-items:stretch}
+body.tbO #sheet{inset:0 auto 0 calc(100vw - var(--tbW));width:var(--tbW);z-index:20;align-items:stretch}
 body.tbO #sheet .sheet-bg,body.tbO #sheet .grab{display:none}
 body.tbO #sheet>.sheet-b{height:100%;max-height:none;border-radius:0;box-shadow:none;border-left:1px solid var(--line);animation:none;box-sizing:border-box;padding-bottom:0}
 body.tbO #sheet .sh-top{position:sticky;top:-6px;z-index:3;background:var(--bg);padding:4px 0}
