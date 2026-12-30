@@ -2773,6 +2773,18 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       o.reken=k.ok.length===3&&k.bad.length===1&&k.bad[0].x===60&&k.low.length===1&&!k.sum&&k.tot===1864;S.lb=[lb];M.mark('lb');location.hash='loon';await w(500);M.rLoonT(lb.id);await w(200);o.brief=/Nagerekend/.test($('lbDet').innerText)&&/60,00/.test($('lbDet').innerText);
       await w(400);o.schat=[...document.querySelectorAll('#v-loon .card.cyE>h3')].some(h=>/schatting/.test(h.textContent));o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""")
     check('juiste cijfers: wat ontbreekt, schatting, vermogenscontrole en loonbrief narekenen', all(r.values()) and not errC, str(r)+str(errC)[:300]); pgC.close()
+    # ---- meldingen: dagbericht, later en vanzelf opgelost ----
+    pgN, errN = fresh(b)
+    r = pgN.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},w=n=>new Promise(r=>setTimeout(r,n)),$=i=>document.getElementById(i),D=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};S.demo=false;const Z=[];window.Android={notifyNow:(i,t,b)=>Z.push(t)};S.cfg.inbox=[];S.cfg.ndQ=[];
+      M.ndSend('lateX','Factuur vervallen','a');M.ndSend('oddQ','Ongewone uitgave','b');M.ndSend('subupQ','X is duurder','c');o.dringend=Z.join()==='Factuur vervallen'&&S.cfg.ndQ.length===2;
+      S.tx.push({id:'Q',d:D(-1),a:-99,n:'Q',c:'ov',ac:''});const morgen=new Date();morgen.setDate(morgen.getDate()+1);morgen.setHours(9,0,0,0);const L=[{id:1,at:morgen.getTime(),t:'Loonbrief inlezen',b:'x'},{id:2,at:morgen.getTime(),t:'Factuur betalen',b:'y'}];const B=M.ndBundle(L);const dag=B.filter(x=>/^Dagbericht/.test(x.t));o.bundel=dag.length>=1&&B.some(x=>x.t==='Factuur betalen')&&B.length<=3&&B.map(x=>x.b).join().includes('Ongewone uitgave: b');
+      S.cfg.ndDay=0;o.uit=M.ndBundle(L).length===2;S.cfg.ndDay=1;
+      S.pl.push({id:'iv1',k:'inv',lev:'Lev',a:10,due:D(-2),d:D(-9)},{id:'iv2',k:'inv',lev:'Lev',a:10,due:D(-2),d:D(-9),st:'paid'});const N=(k,t,d)=>({k,t,b:'z',d:(d||D(0))+' 10:00'});S.cfg.inbox=[N('lateiv1','Open'),N('lateiv2','Betaald'),N('oddQ','Raar'),N('oddWEG','Weg'),N('qremx','Oud',D(-100)),N('subupQ','Duurder')];M.mark('cfg','pl');
+      M.ndClean();o.opgelost=S.cfg.inbox.map(x=>x.t).join()==='Open,Raar,Duurder'&&S.cfg.ndOk.length>=2;
+      M.x6InboxT();await w(200);const s=document.querySelector('[data-ndz="1"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}));await w(200);const t=$('x6Inbox').innerText;o.later=S.cfg.inbox[1].z===D(1)&&/Later \\(1\\)/.test(t)&&/Vanzelf opgeruimd/.test(t)&&$('x6Bell').dataset.n==='2';
+      S.cfg.inbox[1].z=D(0);M.ndClean();o.terug=!S.cfg.inbox[1].z&&!S.cfg.inbox[1].r;o.breed=$('x6Inbox').scrollWidth<=innerWidth;return o}""")
+    if os.environ.get('SHOT'): pgN.evaluate("window.__mf.x6InboxT()"); pgN.screenshot(path=os.environ['SHOT'])
+    check('meldingen: dagbericht, later herinneren en vanzelf opruimen', all(r.values()) and not errN, str(r)+str(errN)[:300]); pgN.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
