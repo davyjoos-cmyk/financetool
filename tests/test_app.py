@@ -1284,14 +1284,13 @@ with sync_playwright() as p:
     pq.evaluate("document.getElementById('x32W')?.remove()")
     # tablet: brede indeling, dashboard, slepen; automatisch synchroniseren
     pq.set_viewport_size({'width':1280,'height':800}); pq.evaluate("location.hash='overzicht'"); pq.wait_for_timeout(700)
-    tb = pq.evaluate("(()=>{const d=document.getElementById('y44D');return !!d&&getComputedStyle(d).display!=='none'&&/Nettovermogen/.test(d.textContent)})()")
-    check('tablet: dashboard bovenaan Overzicht op een breed scherm', tb)
+    check('tablet: kerncijfers naast elkaar boven Overzicht', pq.evaluate("(()=>{const t=[...document.querySelectorAll('#ckp>div:first-child>div')].map(e=>Math.round(e.getBoundingClientRect().top));return t.length===4&&new Set(t).size===1})()"))
     pq.evaluate("location.hash='verrichtingen'"); pq.wait_for_timeout(400)
-    side = pq.evaluate("""(async()=>{const t=window.__mf.S.tx.find(x=>x.id==='q0');editTx(t.id);openSheet(true);await new Promise(r=>setTimeout(r,300));const on=document.body.classList.contains('y44side');const r=document.querySelector('#sheet .sheet-b').getBoundingClientRect();return on&&r.left>700})()""")
+    side = pq.evaluate("""(async()=>{const t=window.__mf.S.tx.find(x=>x.id==='q0');editTx(t.id);openSheet(true);await new Promise(r=>setTimeout(r,300));const on=document.body.classList.contains('tbO');const r=document.querySelector('#sheet .sheet-b').getBoundingClientRect();return on&&r.left>700})()""")
     check('tablet: verrichting bewerken als zijpaneel naast de lijst', side is True, str(side))
     pq.evaluate("closeSheet&&closeSheet()") if pq.evaluate("typeof closeSheet==='function'") else pq.evaluate("document.getElementById('sheet').hidden=true")
     pq.set_viewport_size({'width':390,'height':844}); pq.wait_for_timeout(500)
-    check('gsm: geen dashboard en geen zijpaneel', pq.evaluate("!document.body.classList.contains('y44side')&&(!document.getElementById('y44D')||getComputedStyle(document.getElementById('y44D')).display==='none')"))
+    check('gsm: geen tabletmenu en geen zijpaneel', pq.evaluate("!/\\btb/.test(document.body.className)&&getComputedStyle(document.getElementById('tbN')).display==='none'&&getComputedStyle(document.getElementById('tbI')).display==='none'"))
     att = pq.evaluate("""(async()=>{const f=new File(['%PDF-1.4 test'],'bon.pdf',{type:'application/pdf'});await window.__mf.y44Attach('q1',[f]);const t=window.__mf.S.tx.find(x=>x.id==='q1');return (t.att||[]).length})()""")
     check('bestand op een verrichting slepen koppelt het als bijlage', att == 1, str(att))
     # navigatie: plek onthouden, terugknop, open kaartjes, inklappen, spring-naar-menu, meldingen
@@ -2672,6 +2671,40 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       /* gedeeld bestand dat niet leesbaar is */window.Android={takeShare(){const s=window.SH||'';window.SH='';return s}};window.SH=JSON.stringify([{name:'kapot.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4 kapot')}]);window.__shared();await w(300);o.deelscherm=document.body.classList.contains('shareMode');await w(6500);
       o.vrij=!document.body.classList.contains('shareMode')&&!$('impGo').disabled&&/kan niet gelezen/.test($('impMsg').textContent)&&!$('toast').hidden;return o}""")
     check('loonbrief met gewerkte dagen fiets, en delen blijft nooit hangen', all(r.values()) and not errF, str(r)+str(errF)[:300]); pgF.close()
+    # ---- tablet: liggend en staand ----
+    for nm, w, h in (('liggend', 1280, 854), ('staand', 854, 1280)):
+        ct = b.new_context(viewport={'width': w, 'height': h}, screen={'width': w, 'height': h}, has_touch=True); pt = ct.new_page(); et = []
+        pt.on('pageerror', lambda e: et.append(str(e))); pt.add_init_script("window.claude={use:async()=>null}"); pt.goto('file://' + page_file); pt.wait_for_timeout(2000)
+        R2 = {}; smal = []
+        for v in ('overzicht','budget','planner','vermogen','beleggingen','inzichten','opschonen','instellingen'):
+            pt.evaluate(f"location.hash='{v}'"); pt.wait_for_timeout(500)
+            k = pt.evaluate("v=>{const C=[...document.querySelectorAll('#v-'+v+' .card')].filter(c=>c.offsetParent);return [document.documentElement.scrollWidth-innerWidth,new Set(C.map(c=>Math.round(c.getBoundingClientRect().left))).size]}", v)
+            if k[0] > 0 or k[1] < 2: smal.append([v, k])
+        R2['kolommen'] = not smal
+        R2['menu'] = pt.evaluate("(()=>{const n=document.getElementById('mainNav').getBoundingClientRect(),L=matchMedia('(min-width:1000px)').matches;return n.left===0&&n.height>=innerHeight-1&&(L?document.querySelectorAll('#tbN a').length>=18&&!!document.querySelector('#tbN a[aria-current][href=\"#instellingen\"]')&&document.getElementById('subNav').offsetHeight===0:document.getElementById('subNav').offsetHeight>0)})()")
+        pt.evaluate("location.hash='verrichtingen'"); pt.wait_for_timeout(800); rij = pt.locator('#txList [data-tx]')
+        if nm == 'liggend':
+            tot = pt.evaluate("document.querySelectorAll('#txList [data-tx]').length"); pt.locator('#tbI [data-tbf]').first.click(); pt.wait_for_timeout(700); n1 = pt.evaluate("[...document.querySelectorAll('#txList [data-tx]')].filter(r=>!r.hidden).length")
+            pt.locator('#tbI [data-tbf="*"]').click(); pt.wait_for_timeout(700); R2['filter'] = 0 < n1 < tot and pt.evaluate("document.querySelectorAll('#txList [data-tx]').length") == tot
+        rij.nth(3).click(); pt.wait_for_timeout(500); B = "(()=>{const s=document.querySelector('#sheet>.sheet-b').getBoundingClientRect(),l=document.getElementById('txList').getBoundingClientRect(),f=document.getElementById('fSave').getBoundingClientRect();return Math.round(s.right)===innerWidth&&l.right<=s.left&&f.bottom<=innerHeight&&f.left>=s.left&&document.querySelectorAll('#txList .tbC').length===1})()"
+        R2['paneel'] = pt.evaluate(B); a0 = pt.input_value('#fN'); pt.click('[data-tbn="1"]'); pt.wait_for_timeout(400); R2['volgende'] = pt.input_value('#fN') != a0 and pt.locator('#x32W').count() == 0
+        pt.fill('#fNt', 'niet kwijt'); rij.nth(3).click(); pt.wait_for_timeout(300); R2['vraagt'] = pt.locator('#tbY').count() == 1
+        if R2['vraagt']: pt.click('#tbY'); pt.wait_for_timeout(900)
+        R2['bewaard'] = pt.evaluate("window.__mf.S.tx.filter(t=>t.nt==='niet kwijt').length") == 1 and pt.input_value('#fN') == a0
+        pt.click('#shX'); pt.wait_for_timeout(300); pt.evaluate("location.hash='opschonen'"); pt.wait_for_timeout(500); pt.evaluate("window.__mf.dtOpen(window.__mf.S.tx[3].id)"); pt.wait_for_timeout(200)
+        R2['details'] = pt.evaluate("(()=>{const c=document.querySelector('#x32W>.card').getBoundingClientRect();return Math.round(c.right)===innerWidth&&c.left>innerWidth*.35&&!!document.elementFromPoint(c.left-60,400).closest('#v-opschonen')})()")
+        # draaien terwijl het venster open is
+        pt.evaluate("window.__mf.x32Close?.()"); pt.set_viewport_size({'width': h, 'height': w}); pt.wait_for_timeout(700); R2['draaien'] = pt.evaluate("document.body.classList.contains(innerWidth>=1000?'tbL':'tbP')&&document.documentElement.scrollWidth<=innerWidth")
+        check(f'tablet {nm}: menu, kolommen, zijpaneel, volgende en bewaren', all(R2.values()) and not et, str([k for k, v in R2.items() if not v])+str(smal)+str(et)[:300]); ct.close()
+    # ---- inkomen per werkgever: een oud jaar opent de juiste verrichtingen; vensters nooit breder dan het scherm ----
+    ce = b.new_context(viewport={'width': 412, 'height': 860}, is_mobile=True, has_touch=True); pe = ce.new_page(); er_e = []
+    pe.on('pageerror', lambda e: er_e.append(str(e))); pe.add_init_script("window.claude={use:async()=>null}"); pe.goto('file://' + page_file); pe.wait_for_timeout(1800)
+    pe.evaluate("""()=>{const S=window.__mf.S;S.demo=false;S.tx.push({id:'e1',d:'2023-05-03',a:500,n:'Oude Werkgever',c:'inc',ac:''},{id:'e2',d:'2023-06-03',a:267,n:'Oude Werkgever',c:'inc',ac:''},{id:'e3',d:'2024-06-03',a:90,n:'Oude Werkgever',c:'inc',ac:''});window.__mf.mark('tx');location.hash='loon'}"""); pe.wait_for_timeout(1200)
+    pe.evaluate("(()=>{const d=document.createElement('div');d.style.cssText='width:700px;height:10px';document.getElementById('v-loon').prepend(d)})()")
+    rr = pe.locator('[data-dl^="emp|2023"]'); n_e = rr.count(); rr.first.click() if n_e else None; pe.wait_for_timeout(400)
+    e1 = pe.evaluate("[document.getElementById('x32W')?.innerText||'',document.querySelector('#x32W>.card')?.getBoundingClientRect().right,document.documentElement.scrollWidth]")
+    pe.evaluate("window.__mf.x32Close();window.__mf.dlOpen('party|oude werkgever|12')"); e2 = pe.evaluate("document.getElementById('x32W').innerText")
+    check('oud inkomen opent zijn verrichtingen, venster past op het scherm', n_e == 1 and '2 verrichtingen' in e1[0] and '767,00' in e1[0] and e1[1] <= 412.5 and e1[2] <= 412 and '3 verrichtingen' in e2 and 'laatste 12' not in e2 and not er_e, str([n_e, e1, e2[:120], er_e])); ce.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
