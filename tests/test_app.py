@@ -879,8 +879,6 @@ with sync_playwright() as p:
       r.run=m.x9Runway().avg>=0; const mx=m.x9MixNow(); r.mix=('cash' in mx)&&('crypto' in mx);
       S.cfg.mord=(S.cfg.mord||[]).concat([1,2,3,4].map(k=>({k:'ms'+k,shop:'Streamdienst Test',d:'2026-0'+(k+4)+'-03',a:9.99,st:'besteld'})));
       r.mail=m.x9MailSubs().some(o=>/streamdienst/i.test(o.n));
-      const rem=JSON.parse(JSON.stringify(S));rem.app='mijn-financien';rem.cfg.wAt=Date.now()+60000;rem.cfg.wDev='ander';rem.tx.push({id:'syncx',d:'2026-12-01',a:-1,n:'Sync test',c:'bood'});
-      const oc=window.confirm;window.confirm=()=>true;S.cfg.wAt=1;m.x9SyncGot(JSON.stringify(rem));window.confirm=oc;r.sync=S.tx.some(t=>t.id==='syncx');
       return r})()""")
     check('creditnota, retour, loonbriefcontrole, noodfonds, mailabonnement, sync', all(x9.values()), str(x9))
     for v in ['planner','vermogen','loon','inzichten','beleggingen','instellingen','verrichtingen']:
@@ -1296,9 +1294,6 @@ with sync_playwright() as p:
     check('gsm: geen dashboard en geen zijpaneel', pq.evaluate("!document.body.classList.contains('y44side')&&(!document.getElementById('y44D')||getComputedStyle(document.getElementById('y44D')).display==='none')"))
     att = pq.evaluate("""(async()=>{const f=new File(['%PDF-1.4 test'],'bon.pdf',{type:'application/pdf'});await window.__mf.y44Attach('q1',[f]);const t=window.__mf.S.tx.find(x=>x.id==='q1');return (t.att||[]).length})()""")
     check('bestand op een verrichting slepen koppelt het als bijlage', att == 1, str(att))
-    sy = pq.evaluate("""(()=>{const M=window.__mf,S=M.S;S.cfg.sync=true;S.cfg.sBase=1000;delete S.cfg.lDirty;const o=JSON.parse(JSON.stringify(S));o.app='mijn-financien';o.cfg.wAt=Date.now();o.cfg.wDev='ander';o.tx.push({id:'syR',d:'2026-12-20',a:-1,n:'Van tablet',c:'',ac:''});M.x9SyncGot(JSON.stringify(o));const a=S.tx.some(t=>t.id==='syR');
-      S.tx.push({id:'syL',d:'2026-12-21',a:-2,n:'Hier',c:'',ac:''});M.mark('tx-2026-12');const o2=JSON.parse(JSON.stringify(o));o2.cfg.wAt=Date.now()+60000;o2.tx.push({id:'syR2',d:'2026-12-22',a:-3,n:'Weer tablet',c:'',ac:''});o2.tx=o2.tx.filter(t=>t.id!=='syL');M.x9SyncGot(JSON.stringify(o2));return [a,S.tx.some(t=>t.id==='syL'),S.tx.some(t=>t.id==='syR2')]})()""")
-    check('gsm en tablet: automatisch laden, bij conflict samenvoegen zonder verlies', sy == [True, True, True], str(sy))
     # navigatie: plek onthouden, terugknop, open kaartjes, inklappen, spring-naar-menu, meldingen
     nv = pq.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,out={};location.hash='verrichtingen';await w(500);const sec=document.getElementById('v-verrichtingen');const pad=document.createElement('div');pad.id='nvgPad';pad.style.height='4000px';sec.appendChild(pad);
       scrollTo(0,900);await w(150);location.hash='budget';await w(500);location.hash='verrichtingen';await w(700);out.terug=Math.round(scrollY);
@@ -2598,6 +2593,73 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       /* zelfs als er toch iets te breed is, blijft een venster onderaan in beeld */const d=document.createElement('div');d.style.cssText='width:560px;height:20px';document.getElementById('v-loon').prepend(d);await w(300);M.dlShow({t:'Proef',L:S.tx.slice(0,2),how:'x'});await w(200);const q=document.querySelector('#x32W>.card').getBoundingClientRect();o.venster=q.right<=391&&q.bottom<=845&&innerWidth===390;o.maten=[Math.round(q.right),Math.round(q.bottom),innerWidth,innerHeight];M.x32Close();d.remove();return o}""")
     mt = r.pop('maten'); check('telefoon: aanslagbiljet past, venster blijft in beeld, dubbel samenvoegen', all(r.values()) and not errs_w, str(r)+str(mt)+str(errs_w)[:300])
     pw.close()
+    # ---- gsm en tablet delen één bestand: twee toestellen, een nagebootste Drive ----
+    drv = {'f': None, 'cut': False, 'w': 0}
+    def dev(w, h):
+        c = b.new_context(viewport={'width': w, 'height': h}, screen={'width': w, 'height': h}); g = c.new_page(); er = []
+        g.on('pageerror', lambda e: er.append(str(e)))
+        def wr(j):
+            drv['w'] += 1
+            if not drv['cut']: drv['f'] = j
+        g.expose_function('drvR', lambda: 'FOUT' if drv.get('off') else (drv['f'] or '')); g.expose_function('drvW', wr)
+        g.add_init_script("""window.claude={use:async()=>null};window.MF_APK=true;window.MF_HTTP=async()=>{throw 0};const U=(a,b)=>window.__upd(a,b);const H=()=>localStorage.getItem('tHas')==='1';
+          window.Android=new Proxy({takeNotifs:()=>'[]',folderName:()=>'',notifAccess:()=>false,notifApps:()=>'{}',mailHas:()=>false,mailTake:()=>'[]',exHas:()=>false,keysSafe:()=>true,versionCode:()=>1,versionName:()=>'1.0.1',bakHas:H,bakDel(){localStorage.removeItem('tHas')},
+          bakPick(){localStorage.setItem('tHas','1');U('bakset','1')},bakOpen(){localStorage.setItem('tHas','1');U('bakset','1')},bakRead(){drvR().then(t=>t==='FOUT'?U('bakre','geen internet'):U('bakr',t))},bakWrite(j){drvW(j).then(()=>U('bak','1'))}},{get:(t,k)=>k in t?t[k]:()=>''})""")
+        g.goto('file://' + page_file); g.wait_for_timeout(2200); return g, er
+    def rust(*G):
+        for g in G:
+            g.evaluate("window.__mf.gtGo()"); g.wait_for_timeout(150)
+            for _ in range(60):
+                if g.evaluate("!window.__mf.gtS.busy"): break
+                g.wait_for_timeout(100)
+            g.wait_for_timeout(150)
+    ga, ea = dev(390, 844); tb, et = dev(1200, 800)
+    ga.evaluate("""()=>{const M=window.__mf,S=M.S;S.demo=false;S.tx=[];S.acc=[{id:'zr',n:'Zicht',t:'Zichtrekening',s:1000},{id:'sp',n:'Spaar',t:'Spaarrekening',s:500}];
+      for(let i=0;i<60;i++)S.tx.push({id:'g'+i,d:'2026-11-'+String(1+i%28).padStart(2,'0'),a:-1-i,n:'Winkel '+i,c:'bood',ac:'zr'});S.cfg.pin='geheimhash';S.cfg.salt='zz';M.mark('tx','acc','cfg');location.hash='instellingen'}"""); ga.wait_for_timeout(600)
+    tb.evaluate("location.hash='instellingen'"); tb.wait_for_timeout(600)
+    R1 = {}
+    # een gewone back-up wordt geweigerd als tweede toestel, zonder iets te wijzigen
+    drv['f'] = ga.evaluate("JSON.stringify({...window.__mf.S,app:'mijn-financien',v:2})"); oud = drv['f']
+    tb.click('#gtOpen'); tb.wait_for_timeout(500); R1['gewoneBackup'] = 'gewone back-up' in tb.inner_text('#x32W') and drv['f'] == oud and not tb.evaluate("!!window.__mf.S.cfg.sync"); tb.evaluate("window.__mf.x32Close()"); drv['f'] = None
+    ga.click('#gtNew'); ga.wait_for_timeout(800); R1['gsmAan'] = 'Alles is gelijk' in ga.inner_text('#x9S') and 'geheimhash' not in drv['f']
+    tb.click('#gtOpen'); tb.wait_for_timeout(1000)
+    if tb.locator('#gtJ1').count(): tb.click('#gtJ1'); tb.wait_for_timeout(800)
+    R1['tabletGeladen'] = tb.evaluate("(()=>{const S=window.__mf.S;return S.tx.length===60&&S.acc.length===2&&S.cfg.sync===true&&!S.cfg.pin&&!S.demo})()") and 'Alles is gelijk' in tb.inner_text('#x9S')
+    n0 = drv['w']; rust(ga, tb, ga, tb); n1 = drv['w']; rust(ga, tb, ga, tb); R1['rustig'] = drv['w'] == n1 and n1 - n0 <= 2
+    X = "(()=>{const M=window.__mf,S=M.S,t=i=>S.tx.find(x=>x.id===i);%s})()"
+    # tablet: wijzigen, wissen, toevoegen; daarna doet de gsm bij het openen eerst zelf iets
+    tb.evaluate(X % "t('g1').c='ov';t('g1').nt='van tablet';S.tx=S.tx.filter(x=>x.id!=='g2');S.tx.push({id:'tn',d:'2026-12-02',a:-9,n:'Tablet nieuw',c:'ov',ac:'zr'});S.cfg.apl={...(S.cfg.apl||{}),zz:{a:1}};M.mark('tx-2026-11','tx-2026-12','cfg')"); rust(tb)
+    ga.evaluate(X % "t('g1').n='Naam van gsm';t('g3').nt='gsm';S.tx.push({id:'gn',d:'2026-12-03',a:-4,n:'Melding',c:'ov',ac:'zr'});M.mark('tx-2026-11','tx-2026-12')"); rust(ga, tb)
+    Q = X % "return JSON.stringify([t('g1').c,t('g1').nt,t('g1').n,t('g3').nt,!!t('g2'),!!t('tn'),!!t('gn'),!!S.cfg.apl?.zz,S.tx.length])"
+    ok = '["ov","van tablet","Naam van gsm","gsm",false,true,true,true,61]'; R1['samen'] = ga.evaluate(Q) == ok and tb.evaluate(Q) == ok
+    R1['pinBlijft'] = ga.evaluate("window.__mf.S.cfg.pin") == 'geheimhash'
+    # zelfde veld op beide: laatste wint, de andere is te kiezen
+    tb.evaluate(X % "t('g5').nt='tablet';M.mark('tx-2026-11')"); rust(tb); ga.evaluate(X % "t('g5').nt='gsm later';M.mark('tx-2026-11')"); rust(ga); ga.wait_for_timeout(200)
+    R1['conflict'] = ga.evaluate(X % "return t('g5').nt") == 'gsm later' and 'andere: tablet' in ga.inner_text('#x9S'); ga.click('[data-gtsw]'); ga.wait_for_timeout(200); rust(ga, tb); R1['andereNemen'] = tb.evaluate(X % "return t('g5').nt") == 'tablet' and ga.locator('[data-gtsw]').count() == 0
+    # overboeking op beide toestellen: beide tellen mee in het saldo
+    for g, i, a in ((tb, 'o1', 100), (ga, 'o2', 30)):
+        g.evaluate("([i,a])=>{const S=window.__mf.S,z=S.acc.find(x=>x.id==='zr'),s=S.acc.find(x=>x.id==='sp');S.tx.push({id:i,d:'2026-12-05',a,n:'Sparen',c:'tr',fr:'zr',to:'sp',adj:1,ac:'zr'});z.s-=a;s.s+=a;window.__mf.mark('tx-2026-12','acc')}", [i, a])
+    rust(tb, ga, tb); SQ = X % "return S.acc.map(a=>a.s).join()"; R1['saldo'] = ga.evaluate(SQ) == '870,630' and tb.evaluate(SQ) == '870,630'
+    # een bewaring die Drive nooit haalt: het andere toestel werkt verder op een oudere versie, niets gaat verloren
+    drv['cut'] = True; ga.evaluate(X % "t('g7').nt='niet verstuurd';S.tx=S.tx.filter(x=>x.id!=='g8');M.mark('tx-2026-11')"); rust(ga); drv['cut'] = False
+    tb.evaluate(X % "t('g9').nt='tablet 9';M.mark('tx-2026-11')"); rust(tb, ga, tb); Q2 = X % "return [t('g7').nt,!!t('g8'),t('g9').nt].join()"; R1['verouderd'] = ga.evaluate(Q2) == 'niet verstuurd,false,tablet 9' and tb.evaluate(Q2) == 'niet verstuurd,false,tablet 9'
+    # geen internet: duidelijke melding, wijziging blijft en gaat later mee; ook na herstarten
+    drv['off'] = True; ga.evaluate(X % "t('g10').nt='offline';M.mark('tx-2026-11')"); rust(ga); R1['geenNet'] = 'niet bereikbaar' in ga.inner_text('#x9S'); drv['off'] = False
+    ga.evaluate(X % "delete S.cfg.pin;delete S.cfg.salt;M.mark('cfg')"); ga.reload(); ga.wait_for_timeout(3500); rust(tb); R1['later'] = tb.evaluate(X % "return t('g10').nt") == 'offline'
+    # veel gewist op de tablet: eerst vragen
+    ga.evaluate("location.hash='instellingen'"); tb.evaluate(X % "S.tx=S.tx.filter(x=>!/^g[1-4]/.test(x.id));M.mark('tx')"); rust(tb, ga); R1['vraag'] = ga.locator('#gtD1').count() == 1 and ga.evaluate("window.__mf.S.tx.length") > 55
+    if ga.locator('#gtD1').count(): ga.click('#gtD1'); ga.wait_for_timeout(700)
+    rust(ga, tb); R1['behouden'] = ga.evaluate("window.__mf.S.tx.length") == tb.evaluate("window.__mf.S.tx.length") > 55
+    # terwijl je iets invult, ververst er niets; daarna wel
+    tb.evaluate(X % "t('g11').nt='later';M.mark('tx-2026-11')"); rust(tb); ga.evaluate("window.__mf.x32Sheet('Bezig','<input id=\"zz\">',[])"); rust(ga); R1['nietStoren'] = ga.evaluate(X % "return t('g11').nt||''") == '' and ga.locator('#zz').count() == 1
+    ga.evaluate("window.__mf.x32Close()"); rust(ga); R1['daarna'] = ga.evaluate(X % "return t('g11').nt") == 'later'
+    # reservekopie
+    ga.click('#gtBack'); ga.wait_for_timeout(300); R1['reserve'] = ga.locator('[data-gtbk]').count() == 3; ga.locator('[data-gtbk]').first.click(); ga.wait_for_timeout(300); R1['terug'] = ga.evaluate(X % "return t('g11').nt||''") == ''
+    ga.evaluate("window.__mf.x32Close()"); rust(ga, tb); R1['gelijk'] = ga.evaluate("JSON.stringify(window.__mf.S.tx.map(t=>t.id+t.nt).sort())") == tb.evaluate("JSON.stringify(window.__mf.S.tx.map(t=>t.id+t.nt).sort())")
+    R1['breedte'] = ga.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    if os.environ.get('SHOT'): ga.locator('#x9S').screenshot(path=os.environ['SHOT'])
+    check('gsm en tablet: één bestand, samenvoegen zonder verlies', all(R1.values()) and not ea and not et, str([k for k, v in R1.items() if not v])+str(ea)[:300]+str(et)[:300])
+    ga.context.close(); tb.context.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
