@@ -331,6 +331,8 @@ function parsePayslip(Lall){const L=Lall.filter(l=>l!=='<<pagina>>').map(l=>l.re
  o.werkgever_lijst=o.werkgever_info;return o}
 /* 'gewerkte dagen fiets' in het brutodeel zijn gewone gewerkte uren (de werkgever noemt ze zo op dagen dat je met de fiets kwam): zelfde naam als de andere maanden, tekst van de loonbrief bewaard in oo */
 const lbWerk=x=>{if(x&&x.s==='bruto'&&/fiets/i.test(x.o||'')&&/gewerkt|gepresteerd|arbeid/i.test(x.o)){x.oo=x.o;x.o='Gepresteerde dagen en uren'}return x};
+/* fietskilometers op een loonbrief: ze staan in de kolom dagen/eenheden, soms als '48 km' */
+const lbKm=l=>+(l.fiets||{}).km||sum((l.L||[]).filter(x=>x.s!=='bruto'&&/fiets|rijwiel|pedelec/i.test(x.o||'')),x=>{const m=String(x.u||'').match(/^(\d+(?:[.,]\d+)?)\s*(?:km)?$/i);return m?+m[1].replace(',','.'):+x.d||0});
 function lbNorm(o){const N=v=>{const x=+num(String(v??''));return isNaN(x)||x===''?0:+x};const T=o.totalen||{};const per=(o.periode_tot||o.periode_van||o.opgesteld_op||'').slice(0,7);
  const L=(Array.isArray(o.lijnen)?o.lijnen:[]).map(l=>({o:String(l.omschrijving||'').slice(0,90),s:String(l.soort||'info').toLowerCase(),d:N(l.dagen),u:String(l.uren||''),e:N(l.eenheid),p:N(l.percentage),a:N(l.bedrag)})).filter(l=>l.o).map(lbWerk);
  const lb={id:uid(),per,from:o.periode_van||'',to:o.periode_tot||'',dt:o.opgesteld_op||'',soort:String(o.soort||'maandloon'),wg:typeof o.werkgever==='string'?o.werkgever:'',ondnr:String(o.ondernemingsnummer||''),ss:String(o.sociaal_secretariaat||''),

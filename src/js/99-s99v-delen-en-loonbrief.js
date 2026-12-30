@@ -13,4 +13,4 @@ function lbFix(){let n=0;(S.lb||[]).forEach(l=>{const had=(l.L||[]).filter(x=>!x
   /* stond het loonbedrag als fietsvergoeding, dan de echte regel nemen */if(l.fiets&&had.some(x=>Math.abs((+x.a||0)-(+l.fiets.a||0))<.005)){const f=(l.L||[]).find(x=>/fiets/i.test(x.o)&&+x.a);l.fiets=f?{km:+f.d||0,pk:+f.e||0,a:+f.a}:{km:0,pk:0,a:0}}});if(n)mark('lb');return n}
 try{if(!S.demo)lbFix()}catch(e){console.warn(e)}
 {const _r=R.loon;R.loon=function(){try{if(!S.demo)lbFix()}catch(e){}return _r.apply(this,arguments)}}
-window.__mf&&Object.assign(window.__mf,{shTick,lbFix,lbWerk,lbNorm,x9TravelCard,x5BikeM});
+window.__mf&&Object.assign(window.__mf,{shTick,lbFix,lbWerk,lbNorm,x9TravelCard,x9BikeCard,x5BikeM});
