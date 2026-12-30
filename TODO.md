@@ -551,3 +551,8 @@ Nieuw
 - [ ] Loonsimulatie: wat een dag verlof, overuren of werkloosheid netto doet
 - [ ] Spaarplan voor december: cadeaus, eten en verzekeringen gespreid over het jaar
 - [ ] Geschatte belasting naast het echte aanslagbiljet, met uitleg van het verschil
+- [ ] Gevolg van een gewoonte: wat dit bedrag per maand over 10 jaar wordt als je het belegt
+- [ ] Aftellen naar het einde van een schuld, met wat er daarna per maand vrijkomt
+- [ ] Prijs per gebruik: tik telkens je iets gebruikt en zie de kost dalen (uitbreiding van "Kost per gebruik van grote aankopen")
+- [ ] Duurste gewoonte die je niet opmerkt: veel kleine bedragen, groot jaartotaal
+- [ ] Beste betaaldag: vaste kosten op papier verschuiven en zien wat het laagste saldo wordt
