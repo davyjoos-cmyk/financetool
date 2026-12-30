@@ -2,6 +2,8 @@
 
 Bijgewerkt 26 december 2026. Dit werk gebeurde in een aparte chat en gaat verder in de chat "Finance app".
 
+Data Hub en bankkoppeling: zie [OVERDRACHT-DATAHUB.md](OVERDRACHT-DATAHUB.md).
+
 ## Klaar
 | Onderdeel | Module in `src/js` | Sinds |
 |---|---|---|
