@@ -33,7 +33,11 @@ body.tbL #tbN{display:flex;flex-direction:column;min-height:100%;box-sizing:bord
 #tbN i{flex:none;height:1px;background:var(--line);margin:4px 6px}
 /* kaartjes in twee kolommen; titels, tabellen en formulieren over de volle breedte */
 body.tb .view:not(#v-verrichtingen):not(#v-instellingen),body.tb #v-instellingen .x6gb{column-count:2;column-gap:14px}
-body.tb .view:not(#v-verrichtingen):not(#v-instellingen) .card,body.tb #v-instellingen .x6gb .card{break-inside:avoid;display:inline-block;width:100%;box-sizing:border-box}
+body.tb .view:not(#v-verrichtingen):not(#v-instellingen) .card,body.tb #v-instellingen .x6gb .card{break-inside:avoid;display:flow-root;width:100%;box-sizing:border-box;margin:0 0 14px!important}
+body.tb .view:not(#v-verrichtingen):not(#v-instellingen) .card .card{margin:8px 0!important}
+body.tb .kpis b{font-size:26px}
+body.tb .card .pos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.tb .card .pos>*{overflow-wrap:anywhere;white-space:normal}
+body.tb .card .scroll{max-width:100%}
 body.tb .view:not(#v-verrichtingen):not(#v-instellingen)>*:not(.card):not(:has(.card)):not(:empty),body.tb .view>#ckW,body.tb #v-budget details.card,body.tb .view>.tbA{column-span:all}
 body.tb .grid{display:contents}
 body.tb .hero{font-size:34px;margin:4px 0 10px}
@@ -52,7 +56,9 @@ body.tbO #sheet{inset:0 0 0 auto;width:var(--tbW);z-index:20;align-items:stretch
 body.tbO #sheet .sheet-bg,body.tbO #sheet .grab{display:none}
 body.tbO #sheet>.sheet-b{height:100%;max-height:none;border-radius:0;box-shadow:none;border-left:1px solid var(--line);animation:none;box-sizing:border-box;padding-bottom:0}
 body.tbO #sheet .sh-top{position:sticky;top:-6px;z-index:3;background:var(--bg);padding:4px 0}
-body.tbO #txForm>.btns:last-of-type{position:sticky;bottom:0;z-index:3;background:var(--bg);padding:10px 0 14px;border-top:1px solid var(--line)}
+body.tbO #txForm>.btns:last-of-type{grid-column:1/-1;position:sticky;bottom:0;z-index:3;background:var(--bg);padding:10px 0 14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px}
+body.tbO #txForm #fSave{flex:1 1 120px}body.tbO #txForm #fGem{order:9}
+body.tbP.tbO header.wrap #sync{display:none}body.tbP.tbO header.wrap .top,body.tbP.tbO header.wrap .top>div{flex-wrap:nowrap!important}
 #tbNx{display:none;margin-left:auto}
 body.tbO #tbNx:not([hidden]){display:flex;gap:4px}
 #tbNx button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
@@ -67,7 +73,9 @@ body.tb #x32W.tbW{background:none!important;pointer-events:none;align-items:stre
 body.tb #x32W.tbW>.card{pointer-events:auto;width:440px!important;max-width:calc(100vw - var(--tbR) - 40px)!important;max-height:none!important;border-radius:0!important;border-left:1px solid var(--line);box-shadow:-10px 0 34px #0008;box-sizing:border-box}
 body.tb #x32W:not(.tbW){align-items:center!important}body.tb #x32W:not(.tbW)>.card{border-radius:18px!important}
 body.tb #toast{left:calc(50% + var(--tbR)/2);bottom:20px;z-index:30}body.tbO #toast{left:calc(50% + (var(--tbR) - var(--tbW))/2);max-width:calc(100vw - var(--tbR) - var(--tbW) - 24px)}
-body.shareMode.tb{padding-left:0}`;document.head.appendChild(st)}
+body.shareMode.tb{padding-left:0}
+body.tb #nvBackB{left:calc(var(--tbR) + 14px)!important;bottom:20px!important}
+body.tbO #txForm>.btns .btn{padding-left:12px;padding-right:12px}`;document.head.appendChild(st)}
 const tbIs=()=>Math.min(screen.width,screen.height)>=560&&innerWidth>=761,tbLs=()=>tbIs()&&innerWidth>=1000;
 /* ---- menu ---- */
 {const n=document.createElement('div');n.id='tbN';$('mainNav').appendChild(n);n.addEventListener('click',e=>{if(e.target.closest('#tbAdd'))newTx()})}

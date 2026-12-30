@@ -386,6 +386,7 @@ Gepland voor Mijn financiën:
 - [x] Garantietermijn en retourregels van de winkel opzoeken bij aankopen
 
 ## Ronde 26 december: tablet
+- [x] Tabletweergave liggend en staand: vast menu links, kaartjes in twee kolommen, lijst met zijpaneel, vorige/volgende, samenvatting per categorie naast de lijst
 - [x] Tabletindeling in dezelfde APK: op een breed scherm (bv. Xiaomi Pad 7) lijst links en details rechts, kaartjes naast elkaar; op de gsm blijft alles zoals het is
 - [x] Tablet liggend en staand: indeling past zich aan bij draaien
 - [x] Overzicht als dashboard op een groot scherm: saldo, budget, grafiek en te betalen in één beeld
