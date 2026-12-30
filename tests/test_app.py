@@ -1570,6 +1570,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     check('onderweg: details zien en wissen', 'Je bestelling 12345678' in det and pk.evaluate("window.__mf.S.cfg.mord.length") == 0 and pk.evaluate("window.__mf.S.cfg.mordNo.length") == 1, det[-400:])
     r = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));location.hash='instellingen';await w(400);const H=[];const f=()=>H.push(location.hash);addEventListener('hashchange',f);window.__mf.mkGo('overzicht','Kost van een gewoonte');for(let k=0;k<30;k++){await w(100);const c0=[...document.querySelectorAll('#v-bonnetjes .card')].find(c=>/Kost van een gewoonte/.test(c.textContent));if(location.hash==='#bonnetjes'&&c0&&c0.getBoundingClientRect().top<300&&k>=8)break}removeEventListener('hashchange',f);
       const c=[...document.querySelectorAll('#v-bonnetjes .card')].find(c=>/Kost van een gewoonte/.test(c.textContent));const top=c?Math.round(c.getBoundingClientRect().top):-1;return {H,top}})()""")
+    # traag scherm: het kaartje komt pas later, en schuift daarna nog weg door iets erboven
+    tr = pk.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),M=window.__mf,o={};location.hash='budget';await w(500);const sec=document.getElementById('v-gedeeld');const c=document.createElement('div');c.className='card';c.innerHTML='<h3>Traag kaartje proef</h3><p style="height:900px">x</p>';const pad=document.createElement('div');pad.style.height='1500px';
+      M.nvgGoTo('gedeeld','Traag kaartje proef');await w(1300);sec.append(pad,c);await w(900);const pos=()=>Math.round(c.getBoundingClientRect().top);o.laat=pos()>=0&&pos()<300;const pad2=document.createElement('div');pad2.style.height='1200px';pad.before(pad2);document.documentElement.style.overflowAnchor='none';await w(1500);o.weg=pos()>=0&&pos()<300;o.pos=pos();c.remove();pad.remove();pad2.remove();return o})()""")
+    check('springen: wacht op een traag scherm en blijft bij het kaartje', tr['laat'] and tr['weg'], str(tr))
     check('melding: meteen naar het juiste scherm en kaartje', r['H'] == ['#bonnetjes'] and 0 <= r['top'] < 300, str(r))
     r = pk.evaluate("""(()=>{const M=window.__mf,S=M.S;S.acc.push({id:'kA1',n:'Testbank zicht',t:'Zichtrekening',s:0},{id:'kA2',n:'Andere bank',t:'Zichtrekening',s:0});
       S.tx.push({id:'kb0',d:'2026-11-02',a:-5,n:'Bancontact testwinkel',c:'',ac:'kA1',x:{'Kaart':'•••• 4321'}},{id:'kc1',d:'2026-12-05',a:-23.45,n:'Kaartbetaling',c:'',ac:'kA2'},{id:'kc2',d:'2026-12-05',a:-23.45,n:'Kaartbetaling',c:'',ac:'kA1'});M.mark('tx');
@@ -2729,6 +2733,10 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     vul('fbP', '1.200,00'); vul('fbD', pb.evaluate("D0(400)")); vul('fbK', '2.000')
     r = pb.evaluate("(()=>{const r=window.__mf.fbCalc();return [r.p,r.km,r.buy&&r.buy.id,r.parts,r.T.map(t=>t.id).join(),r.vg,r.wk,Math.round(r.el*100)/100,Math.round(r.per*1000)/1000]})()")
     F['som'] = r[:7] == [1200, 2000, 'fz1', 80, 'fz2', 30, 100] and abs(r[8] - (1280 + r[7]) / 2000) < .002
+    LQ = "(()=>{const r=window.__mf.fbCalc();return [r.hp,+r.el.toFixed(3),+r.free.toFixed(3),+r.whk.toFixed(3)]})()"; F['laden0'] = pb.evaluate(LQ) == [95, 6.84, .36, 12]
+    vul('fbR', '50'); vul('fbW', '500'); vul('fbKw', '0,40'); F['laden1'] = pb.evaluate(LQ) == [95, 8.36, .44, 11]
+    vul('fbH', '25'); F['laden2'] = pb.evaluate(LQ) == [25, 2.2, 6.6, 11] and '10 van de 40 volle ladingen thuis' in pb.evaluate("window.__mf.x4Bike()"); vul('fbH', '0'); F['laden3'] = pb.evaluate(LQ)[1] == 0
+    vul('fbW', '36'); F['batterij'] = pb.evaluate("window.__mf.S.cfg.bk.w") == 500; vul('fbH', ''); F['laden4'] = pb.evaluate(LQ)[0] == 95
     F['gebruik'] = pb.evaluate("(()=>{const t=window.__mf.x4Cpu().replace(/<[^>]+>/g,' ');return /Fiets/.test(t)&&/per km/.test(t)&&/2\\.000 km/.test(t)})()")
     vul('fbK', '2100'); F['stand'] = pb.evaluate("[window.__mf.fbCalc().km,window.__mf.S.cfg.bk.L.length].join()") == '2100,1'
     pb.evaluate("(()=>{const S=window.__mf.S;S.cfg.bk.L=[{d:D0(90),km:1500},{d:D0(30),km:1900}];window.__mf.mark('cfg');location.hash='budget'})()"); pb.wait_for_timeout(300); pb.evaluate("location.hash='inzichten'"); pb.wait_for_timeout(900)
