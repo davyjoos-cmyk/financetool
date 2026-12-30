@@ -391,6 +391,7 @@ Gepland voor Mijn financiën:
 - [x] Overzicht als dashboard op een groot scherm: saldo, budget, grafiek en te betalen in één beeld
 - [x] Bonnetjes en pdf's vanuit een andere app op een verrichting slepen om ze te koppelen
 - [x] Gsm en tablet automatisch gelijk houden via Google Drive op de achtergrond, met melding bij een conflict
+- [x] Gsm en tablet: eerst lezen dan bewaren, per verrichting en veld samenvoegen, gewiste verrichtingen blijven weg, reservekopie en status
 
 ## Ronde 26 december: Claude
 - [x] Zoeken in gewone taal: bv. "uitgaven aan de dieren deze zomer" of "alles van Temu boven 20 euro" wordt een gefilterde lijst

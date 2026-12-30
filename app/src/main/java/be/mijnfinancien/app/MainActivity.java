@@ -1060,14 +1060,14 @@ public class MainActivity extends Activity {
         public void bakRead() {
             new Thread(() -> {
                 String u = getSharedPreferences("bak", MODE_PRIVATE).getString("uri", "");
-                if (u.isEmpty()) return;
+                if (u.isEmpty()) { js("bakre", "geen bestand gekozen"); return; }
                 try (java.io.InputStream is = getContentResolver().openInputStream(Uri.parse(u))) {
-                    if (is == null) return;
+                    if (is == null) throw new Exception("geen toegang");
                     java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
                     byte[] b = new byte[65536]; int n;
-                    while ((n = is.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 40_000_000) return; }
+                    while ((n = is.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 60_000_000) throw new Exception("bestand te groot"); }
                     js("bakr", new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
-                } catch (Exception ignored) { }
+                } catch (Exception e) { js("bakre", String.valueOf(e.getMessage())); }
             }).start();
         }
 
