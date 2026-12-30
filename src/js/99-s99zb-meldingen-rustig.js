@@ -24,7 +24,7 @@ function ndSolved(x){const k=String(x.k||''),td=today(),tx=n=>S.tx.find(t=>t.id=
 function ndClean(){if(S.demo)return 0;const L=S.cfg.inbox||[],td=today(),done=[],keep=[];let ch=0;L.forEach(x=>{const age=x.d?xDays(String(x.d).slice(0,10),td):0;if(x.z&&x.z<=td){delete x.z;x.r=0;ch=1}
   if(ndSolved(x)){done.push({t:x.t,b:x.b,d:td});return}if(!x.z&&(age>90||x.r&&age>30)){ch=1;return}keep.push(x)});
  if(!done.length&&!ch)return 0;S.cfg.inbox=keep;if(done.length)S.cfg.ndOk=done.concat(S.cfg.ndOk||[]).slice(0,20);mark('cfg');x6Badge();return done.length}
-{let last=0;const _r=renderAll;renderAll=function(){const r=_r.apply(this,arguments);if(Date.now()-last>20000){last=Date.now();setTimeout(()=>{try{ndClean()}catch(e){console.warn(e)}},1200)}return r}}
+{let last=0;const _r=renderAll;renderAll=function(){const r=_r.apply(this,arguments);if(Date.now()-last>20000){last=Date.now();setTimeout(()=>{/* niet opruimen terwijl de lijst open staat: de knoppen verwijzen naar de plaats in de lijst */const o=$('x6Inbox');if(o&&!o.hidden)return;try{ndClean()}catch(e){console.warn(e)}},1200)}return r}}
 setTimeout(()=>{try{ndClean()}catch(e){}},7000);
 /* uitgestelde meldingen tellen niet mee in de bel */
 x6Badge=function(){const n=(S.cfg.inbox||[]).filter(x=>!x.r&&!x.z).length,b=$('x6Bell');if(b){b.dataset.n=n>99?'99+':String(n||'');b.setAttribute('aria-label',`Meldingen${n?': '+n+' ongelezen':''}`)}};

@@ -892,7 +892,7 @@ with sync_playwright() as p:
       const bs=[...document.querySelectorAll('#x6Inbox [data-x10a]')].map(b=>b.dataset.x10a);return bs})()""")
     check('meldingen hebben knoppen om aan te passen', any(b.endswith('|edit') for b in nt) and any(b.endswith('|ok') for b in nt) and any(b.endswith('|go') for b in nt), str(nt))
     pz.evaluate("document.querySelector('#x6Inbox [data-x10a$=\"|ok\"]').click()")
-    okd = pz.evaluate("(()=>{const S=window.__mf.S;return Object.keys(S.cfg.oddOk||{}).length>0&&S.cfg.inbox[0].r===1})()")
+    okd = pz.evaluate("(()=>{const S=window.__mf.S;return Object.keys(S.cfg.oddOk||{}).length>0&&!S.cfg.inbox.some(x=>x.k.startsWith('odd'))&&S.cfg.ndOk.some(x=>x.t==='Ongewone uitgave')})()")
     check('melding "klopt" onthouden', okd, str(okd))
     pz.evaluate("document.getElementById('x6Inbox').hidden=true")
     who = pz.evaluate("""(()=>{const m=window.__mf,S=m.S;if(!S.acc.some(a=>a.id==='kid1'))S.acc.push({id:'kid1',n:'Revolut Lotte',t:'Kindrekening',s:0});S.acc.push({id:'pot1',n:'Minecraft',inst:'Revolut',t:'Spaarrekening',s:30});m.mark('acc');const before=m.S.acc.filter(a=>!a.ap&&a.t!=='Kindrekening').length;m.x11Set('pot1','Lotte');const a=S.acc.find(x=>x.id==='pot1');const ok1=a.who==='Lotte'&&a.ap===true&&m.x11People().includes('Lotte');m.x11Set('pot1','');return ok1&&!a.ap&&!a.who})()""")
@@ -2785,6 +2785,23 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.cfg.inbox[1].z=D(0);M.ndClean();o.terug=!S.cfg.inbox[1].z&&!S.cfg.inbox[1].r;o.breed=$('x6Inbox').scrollWidth<=innerWidth;return o}""")
     if os.environ.get('SHOT'): pgN.evaluate("window.__mf.x6InboxT()"); pgN.screenshot(path=os.environ['SHOT'])
     check('meldingen: dagbericht, later herinneren en vanzelf opruimen', all(r.values()) and not errN, str(r)+str(errN)[:300]); pgN.close()
+    # ---- rust: kaartjes samen, zoeken naar schermen, categorie met één tik ----
+    pgR, errR = fresh(b)
+    r = pgR.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},w=n=>new Promise(r=>setTimeout(r,n)),$=i=>document.getElementById(i);
+      const G={};for(const v of ['loon','inzichten','planner','vermogen','beleggingen','bonnetjes','instellingen']){location.hash=v;await w(700);const C=[...document.querySelectorAll('#v-'+v+' .mgC')];G[v]=C.map(c=>c.querySelector('h3').textContent.trim()+':'+c.querySelector('.mgB').children.length);
+        const n=document.querySelectorAll('#v-'+v+' .card').length;M.renderAll();await w(400);if(document.querySelectorAll('#v-'+v+' .card').length!==n)o['dubbel '+v]=false}
+      o.G=JSON.stringify(G);o.groepen=Object.values(G).flat().length>=5;
+      location.hash='verrichtingen';await w(400);const d=new Date().toISOString().slice(0,10),c0=S.cats.find(c=>c.id!=='ov'&&!S.cats.some(k=>k.p===c.id)&&c.g!=='spaar').id;const mk=(i,c)=>({id:'sc'+i,d,a:-12,n:'Zorblax winkel '+i,c,ac:''});S.tx.push(mk(1,c0),mk(2,c0),mk(3,'ov'));M.mark('tx-'+d.slice(0,7));
+      o.voorstel=M.scOf(S.tx.find(t=>t.id==='sc3'))===c0&&M.scOf(S.tx.find(t=>t.id==='sc1'))==='';M.renderAll();await w(500);const bt=document.querySelector('[data-sct="sc3"]');o.knop=!!bt;if(bt){bt.click();await w(300);o.tik=S.tx.find(t=>t.id==='sc3').c===c0&&!document.querySelector('[data-sct="sc3"]')}
+      M.x6Search();await w(4500);M.x6Find('pincode');const t1=$('x6FindR').innerText;M.x6Find('vermogen');const t2=$('x6FindR').innerText;o.zoek=/Schermen/.test(t2)&&/Kaartjes/.test(t2)&&/Schermen|Kaartjes|Instellingen/.test(t1);
+      M.x6Find('nettovermogen');const k=[...document.querySelectorAll('[data-mgf]')].find(b=>/Nettovermogen\\s*Vermogen$/.test(b.innerText.trim()));o.kaart=!!k;if(k){k.click();await w(1500);o.sprong=location.hash==='#vermogen'&&$('x6Find').hidden}return o}""")
+    g = r.pop('G')
+    check('rust: kaartjes samen, schermen zoeken, categorie met één tik', all(r.values()) and not errR, str(r)+g+str(errR)[:300])
+    if os.environ.get('SHOT'):
+        print(g)
+        for v in ['loon','inzichten','bonnetjes']:
+            pgR.evaluate("v=>{location.hash=v}",v); pgR.wait_for_timeout(900); pgR.evaluate("()=>{const c=document.querySelector('main>section:not([hidden]) .mgC');if(c)scrollTo(0,c.getBoundingClientRect().top+scrollY-120)}"); pgR.wait_for_timeout(300); pgR.screenshot(path=os.environ['SHOT']+v+'.png')
+    pgR.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
