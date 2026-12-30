@@ -102,8 +102,10 @@ function vkHtml(){const r=vkList();if(!r.L.length||S.demo)return'';const pc=r.to
 ['beleggingen','vermogen'].forEach(v=>x3W(v,()=>{const el=x2Box(v,'vk_'+v,$('v-'+v)?.children[1]||null);if(el)el.innerHTML=vkHtml()}));
 document.addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.vk){e.target.disabled=true;e.target.textContent='Bezig…';DHA.koers.sync()}});
 /* elke ophaling van koersen telt mee in de historiek, ook als een bron niets teruggeeft */
-{const b=$('pxFetch'),_o=b&&b.onclick;if(_o)b.onclick=async function(){dhBusy('koers');let R=[];const g=geckoPx,y=yahooPx;try{geckoPx=async c=>{const t=await g(c);R.push(['CoinGecko',t]);return t};yahooPx=async c=>{const t=await y(c);R.push(['Yahoo',t]);return t};await _o.apply(this,arguments)}finally{geckoPx=g;yahooPx=y}
- const N=R.map(([n,t])=>{const m=String(t||'').match(/(\d+) van (\d+)/);return{n,ok:m?+m[1]:0,of:m?+m[2]:1}});if(!N.length){delete dhB.koers;rHubIf();return}const z=N.filter(x=>!x.ok),txt=N.map(x=>`${x.n}: ${x.ok} van ${x.of}`).join(', ');dhEnd('koers',z.length<N.length,txt,{warn:z.length>0});try{R=null;if(view==='beleggingen'||view==='vermogen'){const el=$('vk_'+view);if(el)el.innerHTML=vkHtml()}}catch(e){}}}
+/* één keer inhaken: twee ophalingen tegelijk (koersen en een beurs) zaten elkaar vroeger in de weg */
+const vkC=new Set();{const g=geckoPx,y=yahooPx,tel=(n,t)=>{vkC.forEach(R=>R.push([n,t]));return t};geckoPx=async function(){return tel('CoinGecko',await g.apply(this,arguments))};yahooPx=async function(){return tel('Yahoo',await y.apply(this,arguments))}}
+{const b=$('pxFetch'),_o=b&&b.onclick;if(_o)b.onclick=async function(){dhBusy('koers');const R=[];vkC.add(R);try{await _o.apply(this,arguments)}finally{vkC.delete(R)}
+ const N=R.map(([n,t])=>{const m=String(t||'').match(/(\d+) van (\d+)/);return{n,ok:m?+m[1]:0,of:m?+m[2]:1}});if(!N.length){delete dhB.koers;rHubIf();return}const z=N.filter(x=>!x.ok),txt=N.map(x=>`${x.n}: ${x.ok} van ${x.of}`).join(', ');dhEnd('koers',z.length<N.length,txt,{warn:z.length>0});try{if(view==='beleggingen'||view==='vermogen'){const el=$('vk_'+view);if(el)el.innerHTML=vkHtml()}}catch(e){}}}
 
 /* ---- in de Data Hub ---- */
 {const _r=rHub;rHub=function(){const r=_r.apply(this,arguments);if(dhT!=='v')return r;const el=$('dhBody');if(!el)return r;const d=document.createElement('div');d.innerHTML=`<div class="card" style="margin-top:16px"><h3>Klopt je saldo?</h3>${skHtml()}</div>${bgHtml()}`;const C=el.querySelectorAll(':scope>.card');(C[C.length-1]||el.lastElementChild).after(d);return r}}

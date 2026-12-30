@@ -2666,10 +2666,13 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const a=M.lbNorm(M.parsePayslip(T('12',['gewerkte dagen fiets 7,00 56:00 20,0000 1 120,00','gewerkte dagen fiets 1,00 8:00 20,0000 160,00','Eindejaarspremie info']))),n=m=>M.lbNorm(M.parsePayslip(T(m,['Gepresteerde dagen en uren 10,00 80:00 20,0000 1 600,00'])));
       o.naam=a.L.filter(x=>x.o==='Gepresteerde dagen en uren'&&x.oo==='gewerkte dagen fiets').length===2&&!a.L.some(x=>/gewerkte dagen fiets/.test(x.o));o.soort=a.soort==='maandloon';o.fiets=a.fiets.a===14&&a.fiets.km===40;
       S.lb=[n('09'),n('10'),n('11'),a];M.mark('lb');const d=M.x9LbDiff();o.vergelijk=!d.warn.some(x=>/Gepresteerde/.test(x))&&d.ch.some(c=>/Gepresteerde/.test(c.o)&&c.x===1280&&c.y===1600);
+      const fk=M.x9BikeCard();o.fietskaart=/value="160"/.test(fk)&&/uit 4 loonbrieven/.test(fk)&&/56,00/.test(fk)&&/160 km/.test(M.x9TravelCard())&&/40 km/.test(M.x5BikeM());
       o.reis=/14,00/.test(JSON.stringify([M.x5BikeM(),M.x9TravelCard()]).replace(/ /g,' '))&&!/1\.?280|1\.?294/.test(M.x5BikeM()+M.x9TravelCard());
       /* al bewaard met de oude naam en het loon als fietsvergoeding */S.lb[3]={...a,L:a.L.map(x=>x.oo?{...x,o:x.oo,oo:undefined}:x),fiets:{km:1,pk:20,a:160}};S.lb[3].L.forEach(x=>{if(!x.oo)delete x.oo});location.hash='loon';await w(700);o.hersteld=S.lb[3].L.filter(x=>x.oo).length===2&&S.lb[3].fiets.a===14;
       /* gedeeld bestand dat niet leesbaar is */window.Android={takeShare(){const s=window.SH||'';window.SH='';return s}};window.SH=JSON.stringify([{name:'kapot.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4 kapot')}]);window.__shared();await w(300);o.deelscherm=document.body.classList.contains('shareMode');await w(6500);
       o.vrij=!document.body.classList.contains('shareMode')&&!$('impGo').disabled&&/kan niet gelezen/.test($('impMsg').textContent)&&!$('toast').hidden;return o}""")
+    kr = pgF.evaluate("""async()=>{const M=window.__mf,b=document.getElementById('pxFetch');window.MF_APK=true;window.MF_HTTP=async()=>{await new Promise(r=>setTimeout(r,60));return'{}'};M.S.acc.push({id:'pxa',n:'Beurs',t:'Crypto',s:0,h:[{id:'pxh',c:'BTC',q:1}]});const f=[];for(let i=0;i<3;i++){f.push(b.onclick.call(b));await new Promise(r=>setTimeout(r,25))}await Promise.all(f);let e='';try{await b.onclick.call(b);await b.onclick.call(b)}catch(x){e=String(x)}return e}""")
+    check('koersen: ophalingen door elkaar geven geen fout', kr == '', kr)
     check('loonbrief met gewerkte dagen fiets, en delen blijft nooit hangen', all(r.values()) and not errF, str(r)+str(errF)[:300]); pgF.close()
     # ---- tablet: liggend en staand ----
     for nm, w, h in (('liggend', 1280, 854), ('staand', 854, 1280)):
