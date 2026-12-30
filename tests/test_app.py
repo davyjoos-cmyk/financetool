@@ -2705,6 +2705,15 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     e1 = pe.evaluate("[document.getElementById('x32W')?.innerText||'',document.querySelector('#x32W>.card')?.getBoundingClientRect().right,document.documentElement.scrollWidth]")
     pe.evaluate("window.__mf.x32Close();window.__mf.dlOpen('party|oude werkgever|12')"); e2 = pe.evaluate("document.getElementById('x32W').innerText")
     check('oud inkomen opent zijn verrichtingen, venster past op het scherm', n_e == 1 and '2 verrichtingen' in e1[0] and '767,00' in e1[0] and e1[1] <= 412.5 and e1[2] <= 412 and '3 verrichtingen' in e2 and 'laatste 12' not in e2 and not er_e, str([n_e, e1, e2[:120], er_e])); ce.close()
+    # ---- BUX: uitgeleende aandelen, uit een pdf en uit de mail ----
+    pgL, errL = fresh(b)
+    r = pgL.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},w=n=>new Promise(r=>setTimeout(r,n)),T=(m,x)=>[`Uitgeleende aandelen & ETFs overzicht - ${m}`,'BUX B.V.','I www.bux.com',`Geleende posities tijdens ${m}`,'Bruto   Netto','ISIN   Instrument   Aandelen   Verdeling %','opbrengsten   opbrengsten',...x,'<<pagina>>'];S.demo=false;
+      const A=T('oktober 2026',['Testfonds All-World High','IE00TEST0010   Yield   3   0,45 EUR   33,3%   0,15 EUR','NL00TEST0020   Voorbeeld Robotica   9,5   1.200,60 EUR   33,3%   400,20 EUR','Totaal   1.201,05 EUR   400,35 EUR']),B=T('november 2026',['NL00TEST0020   Voorbeeld Robotica   9   0,06 EUR   33,3%   0,02 EUR','Totaal   0,06 EUR   0,02 EUR']);
+      o.herkend=M.blIs(A)&&!M.bxIs(A)&&!M.blIs(['BUX B.V.','Transactie overzicht november 2026','Posities op 2026-11-30']);const p=M.blParse(A);o.lees=p.m==='2026-10'&&p.g===1201.05&&p.n===400.35&&p.L.length===2&&p.L[0].n==='Testfonds All-World High Yield'&&p.L[1].q===9.5&&p.L[1].a===400.2;
+      const saldo=JSON.stringify(S.acc),n=S.tx.length;M.blSave(p);M.blSave(M.blParse(B));o.dubbel=M.blSave(M.blParse(B)).dup&&Object.keys(S.cfg.bxL).length===2;o.saldo=JSON.stringify(S.acc)===saldo&&S.tx.length===n;
+      location.hash='beleggingen';await w(900);const c=document.getElementById('blB').innerText;o.kaart=/400,37/.test(c)&&/Testfonds All-World High Yield/.test(c)&&/2 maanden/.test(c);
+      S.cfg.blV=0;S.cfg.bxMail=['a|BUX - Uitgeleende aandelen overzicht.pdf','b|overzicht.pdf'];M.blFree();o.vrij=S.cfg.bxMail.join()==='b|overzicht.pdf';o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""")
+    check('BUX: inkomsten uit uitgeleende aandelen, zonder invloed op saldo', all(r.values()) and not errL, str(r)+str(errL)[:300]); pgL.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

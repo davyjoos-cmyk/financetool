@@ -71,6 +71,7 @@ Gepland voor Mijn financiën:
 
 ## Ronde 22 december 2026
 - [x] Posities van BUX en Revolut inlezen uit de export
+- [x] Inkomsten uit uitgeleende aandelen bij BUX, per maand en per ETF, uit de pdf in je mail
 - [x] Nieuwe terugkerende betaling ontdekt: na 3 maanden met één tik een abonnement
 - [x] Vergeten rekeningen: melding als een rekening 3 maanden geen import of saldo kreeg
 - [x] Loonevolutie: nettoloon jaar op jaar, indexering, effect van overuren en premies
