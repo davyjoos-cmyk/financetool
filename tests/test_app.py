@@ -2822,6 +2822,11 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
         pgT.set_viewport_size({'width':800,'height':1280}); pgT.wait_for_timeout(700); pgT.screenshot(path=S_+'splitp.png'); pgT.set_viewport_size({'width':1280,'height':800}); pgT.wait_for_timeout(600)
         pgT.evaluate("location.hash='loon'"); pgT.wait_for_timeout(900); pgT.evaluate("""async B=>{const buf=Uint8Array.from(atob(B),c=>c.charCodeAt(0)).buffer;await window.__mf.pvShow({name:'test.pdf',type:'application/pdf',buf});window.__mf.pvFind({a:141.45,t:'Ploegenpremie'})}""",pdfb); pgT.wait_for_timeout(900); pgT.screenshot(path=S_+'pdf.png')
     check('tablet: twee schermen naast elkaar en de pdf naast de gegevens', all(r.values()) and not errT, str(r)+mt+str(errT)[:300]); pgT.close()
+    # ---- belasting: juiste bijdragen en bedragen per jaar ----
+    pgB, errB = fresh(b)
+    r = pgB.evaluate("""()=>{const M=window.__mf,S=M.S;S.cfg.pbSt='';S.cfg.pbG='0';S.cfg.pbK=0;S.cfg.att={};S.cfg.fis={};S.tx=[];const L=s=>{S.lb=[...Array(12)].map((_,i)=>({id:'b'+i,per:'2025-'+String(i+1).padStart(2,'0'),soort:'maandloon',bruto:3000,rsz:s*392.1,bv:-600,bbsz:0,div:0,net:2007.9,fin:0,fnet:2007.9,L:[],tel:[],wgr:[],uit:[],mc:{},fiets:{}}));return M.x5Est('2025')};
+      const a=L(-1),b=L(1);const bel=12*2607.9,net=bel-Math.min(bel*.3,5930);const exp=16320*.25+(net-16320)*.4-10910*.25;return{zelfde:Math.abs(a.bel-b.bel)<.01,bel:Math.abs(a.bel-bel)<.01,tot:Math.abs(a.tot-exp)<.5}}""")
+    check('belasting: bijdragen maar één keer afgetrokken, bedragen van het juiste jaar', all(r.values()) and not errB, str(r)+str(errB)[:300]); pgB.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
