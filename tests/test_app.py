@@ -2660,6 +2660,18 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     if os.environ.get('SHOT'): ga.locator('#x9S').screenshot(path=os.environ['SHOT'])
     check('gsm en tablet: één bestand, samenvoegen zonder verlies', all(R1.values()) and not ea and not et, str([k for k, v in R1.items() if not v])+str(ea)[:300]+str(et)[:300])
     ga.context.close(); tb.context.close()
+    # ---- 'gewerkte dagen fiets' zijn gewone uren; een gedeeld bestand dat niet lukt laat het scherm nooit hangen ----
+    pgF, errF = fresh(b)
+    r = pgF.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},$=i=>document.getElementById(i),w=n=>new Promise(r=>setTimeout(r,n));S.demo=false;
+      const T=(m,l)=>['Testbedrijf nv Loonbrief',`Periode 01/${m}/2026 - 28/${m}/2026`,`Opgesteld op 28/${m}/2026`,'Omschrijving Dagen/eenh. Uren Eenheid Bedrag',...l,'Totaal Brutoloon 1 600,00','Woon - werkverkeer per fiets 40,00 0,3500 14,00','Totaal Netto 1 200,00','Totaal Finaal netto 1 200,00'];
+      const a=M.lbNorm(M.parsePayslip(T('12',['gewerkte dagen fiets 7,00 56:00 20,0000 1 120,00','gewerkte dagen fiets 1,00 8:00 20,0000 160,00','Eindejaarspremie info']))),n=m=>M.lbNorm(M.parsePayslip(T(m,['Gepresteerde dagen en uren 10,00 80:00 20,0000 1 600,00'])));
+      o.naam=a.L.filter(x=>x.o==='Gepresteerde dagen en uren'&&x.oo==='gewerkte dagen fiets').length===2&&!a.L.some(x=>/gewerkte dagen fiets/.test(x.o));o.soort=a.soort==='maandloon';o.fiets=a.fiets.a===14&&a.fiets.km===40;
+      S.lb=[n('09'),n('10'),n('11'),a];M.mark('lb');const d=M.x9LbDiff();o.vergelijk=!d.warn.some(x=>/Gepresteerde/.test(x))&&d.ch.some(c=>/Gepresteerde/.test(c.o)&&c.x===1280&&c.y===1600);
+      o.reis=/14,00/.test(JSON.stringify([M.x5BikeM(),M.x9TravelCard()]).replace(/ /g,' '))&&!/1\.?280|1\.?294/.test(M.x5BikeM()+M.x9TravelCard());
+      /* al bewaard met de oude naam en het loon als fietsvergoeding */S.lb[3]={...a,L:a.L.map(x=>x.oo?{...x,o:x.oo,oo:undefined}:x),fiets:{km:1,pk:20,a:160}};S.lb[3].L.forEach(x=>{if(!x.oo)delete x.oo});location.hash='loon';await w(700);o.hersteld=S.lb[3].L.filter(x=>x.oo).length===2&&S.lb[3].fiets.a===14;
+      /* gedeeld bestand dat niet leesbaar is */window.Android={takeShare(){const s=window.SH||'';window.SH='';return s}};window.SH=JSON.stringify([{name:'kapot.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4 kapot')}]);window.__shared();await w(300);o.deelscherm=document.body.classList.contains('shareMode');await w(6500);
+      o.vrij=!document.body.classList.contains('shareMode')&&!$('impGo').disabled&&/kan niet gelezen/.test($('impMsg').textContent)&&!$('toast').hidden;return o}""")
+    check('loonbrief met gewerkte dagen fiets, en delen blijft nooit hangen', all(r.values()) and not errF, str(r)+str(errF)[:300]); pgF.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

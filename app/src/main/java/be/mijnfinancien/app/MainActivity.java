@@ -288,7 +288,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         if (takeBank(intent)) { web.evaluateJavascript("window.__bank&&window.__bank()", null); return; }
-        if (handleShare(intent)) web.evaluateJavascript("window.__shared&&window.__shared()", null);
+        handleShare(intent);
         if (takeNotifIntent(intent)) web.evaluateJavascript("window.__notifOpen&&window.__notifOpen()", null);
     }
 
@@ -313,6 +313,18 @@ public class MainActivity extends Activity {
         else if (Intent.ACTION_VIEW.equals(act)) { if (intent.getData() != null) uris.add(intent.getData()); }
         else return false;
         if (uris.isEmpty()) { toast("Deel een bestand (pdf, foto, CSV of zip) met Mijn financiën"); return false; }
+        final Intent src = intent;
+        /* nooit op de schermdraad lezen: geeft de andere app het bestand traag door, dan zou alles bevriezen */
+        shareBusy = true;
+        new Thread(() -> readShare(src, uris)).start();
+        android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.postDelayed(() -> { if (shareBusy) toast("Bestand ophalen bij de andere app…"); }, 1500);
+        return false;
+    }
+
+    private volatile boolean shareBusy = false;
+
+    private void readShare(Intent intent, java.util.ArrayList<Uri> uris) {
         try {
             JSONArray arr = new JSONArray();
             long total = 0;
@@ -342,12 +354,13 @@ public class MainActivity extends Activity {
                 o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
                 arr.put(o);
             }
-            if (arr.length() == 0) { toast("Dit bestand kan niet geopend worden"); return false; }
+            if (arr.length() == 0) { runOnUiThread(() -> toast("Dit bestand kan niet geopend worden")); return; }
             pendingShare = arr.toString();
-            return true;
+            runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.__shared&&window.__shared()", null); });
         } catch (Exception e) {
-            toast("Deze bestanden zijn samen te groot of kunnen niet geopend worden");
-            return false;
+            runOnUiThread(() -> toast("Deze bestanden zijn samen te groot of kunnen niet geopend worden"));
+        } finally {
+            shareBusy = false;
         }
     }
 
