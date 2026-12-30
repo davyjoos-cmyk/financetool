@@ -77,7 +77,7 @@ document.addEventListener('change',e=>{const c=e.target.closest('[data-x22cl]');
 document.addEventListener('click',e=>{const c=e.target.closest('[data-x22clr]');if(c){Object.keys(S.cfg.cl||{}).forEach(k=>{if(k.startsWith(c.dataset.x22clr+'|'))delete S.cfg.cl[k]});mark('cfg');R.planner()}});
 
 /* 16-18. fiscale cijfers, gemeentebelasting, loonindexering */
-const X22FIS={2025:{schijf:[16320,28800,49840],bvs:10910,ps:[1050,1350],lt:2450},2026:{schijf:[16720,29510,51070],bvs:11180,ps:[1050,1350],lt:0}};
+const X22FIS={2025:{schijf:[16320,28800,49840],bvs:10910,ps:[1050,1350],lt:2450},2026:{schijf:[16720,29510,51070],bvs:11550,ps:[1050,1350],lt:0}};
 function x22FisCard(){const y=x2Y();const F=X22FIS[y]||X22FIS[Math.max(...Object.keys(X22FIS).map(Number))];const gb=S.cfg.pbG??7;return x2Card(`📐 Fiscale cijfers voor inkomsten ${y}`,`${x2Row('Belastingschijven',`25 / 40 / 45 / 50%`,`grenzen ${F.schijf.map(v=>f(v)).join(' · ')}`)}${x2Row('Belastingvrije som',esc(f(F.bvs)),'basisbedrag, verhoogd per kind ten laste')}${x2Row('Pensioensparen',`${f(F.ps[0])} of ${f(F.ps[1])}`,'30% of 25% belastingvermindering')}${F.lt?x2Row('Langetermijnsparen',esc(f(F.lt)),'maximum met belastingvermindering'):''}${x2Row('Gemeentebelasting',`${String(gb).replace('.',',')}%`,S.cfg.pbGsrc?esc(S.cfg.pbGsrc):'uit je laatste aanslagbiljet (code 1061) of in te stellen')}<div class="form" style="margin-top:6px"><label>Gemeentebelasting (%)<input id="x22Gb" inputmode="decimal" value="${String(gb).replace('.',',')}"></label></div><p class="mut" style="font-size:12px">De bedragen zijn de geïndexeerde cijfers van de FOD Financiën; ze worden bij elke update van de app nagekeken. <a href="https://financien.belgium.be/nl/particulieren/belastingaangifte/tarieven-belastbare-inkomen" target="_blank" rel="noopener">Bron ↗</a></p>`)}
 document.addEventListener('change',e=>{if(e.target.id==='x22Gb'){S.cfg.pbG=+num(e.target.value)||7;S.cfg.pbGsrc='zelf ingesteld';mark('cfg');R.belasting()}});
 function x22IdxCard(){const L=S.lb.filter(l=>l.soort==='maandloon'&&l.bruto).sort((a,b)=>a.per<b.per?-1:1);if(!L.length)return'';const last=L[L.length-1];const pc=String(last.pc||S.cfg.pc||'111');const pct=+S.cfg.idxPct||2;const nextJan=(+today().slice(0,4)+(+today().slice(5,7)>=1?1:0))+'-01';
@@ -173,7 +173,7 @@ x3W('inzichten',()=>{const el=x2Box('inzichten','x22I');if(el)el.innerHTML=x22Fx
 x3W('instellingen',()=>{const el=x2Box('instellingen','x22S');if(el)el.innerHTML=x22SetCard()+x22ZipCard()});
 Object.assign(window.__mf,{x22Zip,x22Crc,x22Hol,x22BankClosed,x22PrevWork,x22PriceCmp,x22KidCost,x22BtcProj,x22Quot,x22NKind,x22Ond,x22TrackUrl,x22AiPrompt,x22ToEur});
 /* belasting met huwelijksquotiënt */
-function x22Basis(net,vs){const B=(n,v)=>Math.max(0,x3Schaal(n)-x3Schaal(Math.min(v,n)));const q=x22Quot(net);if(!q.shift)return B(net,vs);const vp=X22FIS[x2Y()]?.bvs||10910;return B(q.mine,vs)+Math.max(0,B(q.part,vp)-B(+S.cfg.pbPi||0,vp))}
+function x22Basis(net,vs){const B=(n,v)=>Math.max(0,x3Schaal(n)-x3Schaal(Math.min(v,n)));const q=x22Quot(net);if(!q.shift)return B(net,vs);const vp=x3Fy(x3Yr||x2Y()).v;return B(q.mine,vs)+Math.max(0,B(q.part,vp)-B(+S.cfg.pbPi||0,vp))}
 /* vakantiegeld en eindejaarspremie apart houden */
 {const _pt=parts;parts=function(t){if(S.cfg&&S.cfg.premApart&&t.c==='inc'&&/vakantiegeld|eindejaarspremie/i.test((t.is||'')+' '+(t.x&&t.x['Soort inkomen']||'')))return[];return _pt.apply(this,arguments)}}
 /* scrollen zonder de kop uit beeld te duwen */

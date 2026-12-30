@@ -310,7 +310,7 @@ const del=(k,x)=>`<button class="del" data-del="${k}" data-id="${x.id}" aria-lab
 const catOpts=(withInc)=>[...(withInc?[['inc','Inkomen'],['div','Dividend en rente'],['tr','Overboeking eigen rekening']]:[]),...S.cats.filter(c=>!c.p||!cat(c.p)).flatMap(c=>[[c.id,c.n],...kids(c.id).map(k=>[k.id,'\u00a0\u00a0\u00a0↳ '+k.n])]),['','Niet ingedeeld']];
 
 /* ---------- overzicht ---------- */
-function autoSnap(){if(S.demo)return;const m=ym(new Date()),v={m,net:Math.round(netW()),as:Math.round(assets()),de:Math.round(debtTot())};const e=S.hist.find(x=>x.m===m);if(!e||e.net!==v.net||e.as!==v.as){S.hist=S.hist.filter(x=>x.m!==m);S.hist.push(v);mark('hist')}}
+function autoSnap(){if(S.demo)return;const m=ym(new Date()),v={m,net:Math.round(netW()),as:Math.round(assets()),de:Math.round(debtTot())};try{const G=kcBreak().G;v.g={};for(const k in G)if(k!=='kind'&&k!=='apart')v.g[k]=Math.round(G[k].v)}catch(x){}const e=S.hist.find(x=>x.m===m);if(!e||e.net!==v.net||e.as!==v.as||!e.g){S.hist=S.hist.filter(x=>x.m!==m);S.hist.push(v);mark('hist')}}
 function rOverzicht(){autoSnap();try{rGaps($('oGaps'),5)}catch(e){}try{rRises($('oRise'))}catch(e){}try{rImpRem()}catch(e){}try{rOvX()}catch(e){}
  const st=monthStats(cur),pl=plan(),left=st.inc-st.exp-st.sav,isNow=cur===curPer();
  const budExp=pl.vast+pl.var,hasTx=st.n>0;

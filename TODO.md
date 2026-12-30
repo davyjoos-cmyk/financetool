@@ -512,7 +512,7 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 - [x] ~~Echte kost van betalingen in vreemde munt tegenover de officiële koers~~: vervalt, niet nodig (28 december)
 
 ## Uittreksels per rekening (28 december)
-- [ ] Aantal verrichtingen ook per jaar tonen, naast het aantal uittreksels, en een totaal voor alle rekeningen samen
+- [x] Aantal verrichtingen ook per jaar tonen, naast het aantal uittreksels, en een totaal voor alle rekeningen samen
 
 ### Zelf te doen
 - [x] Bitvavo koppelen in de Data Hub (API-sleutel met alleen leesrechten)
@@ -520,31 +520,31 @@ Over de gegevens: je echte bonnetjes staan alleen op je toestel, dus per punt st
 ## Gekozen voorstellen (30 december 2026)
 
 Rust en overzicht
-- [ ] Kaartjes over hetzelfde onderwerp samenvoegen (bv. fiets staat nu op drie plaatsen)
-- [ ] Meldingen bundelen tot één dagbericht; alleen dringende meldingen apart
-- [ ] "Herinner me later" bij elke melding
-- [ ] Oude meldingen vanzelf opruimen als het probleem opgelost is
-- [ ] Zoeken naar schermen, kaartjes en instellingen
+- [x] Kaartjes over hetzelfde onderwerp samenvoegen (bv. fiets staat nu op drie plaatsen)
+- [x] Meldingen bundelen tot één dagbericht; alleen dringende meldingen apart
+- [x] "Herinner me later" bij elke melding
+- [x] Oude meldingen vanzelf opruimen als het probleem opgelost is
+- [x] Zoeken naar schermen, kaartjes en instellingen
 
 Sneller werken
-- [ ] Voorgestelde categorie met één tik aanvaarden in de lijst zelf
+- [x] Voorgestelde categorie met één tik aanvaarden in de lijst zelf
 
 Juiste cijfers
-- [ ] Bij elk totaal tonen hoe het berekend is en welke gegevens ontbreken
-- [ ] Schatting en zeker cijfer overal zichtbaar verschillend maken
-- [ ] Loonbrief regel per regel naast de pdf leggen
-- [ ] Uurloon × uren op de loonbrief narekenen
-- [ ] Maandelijkse controle van de som van de rekeningen tegenover het vermogen
+- [x] Bij elk totaal tonen hoe het berekend is en welke gegevens ontbreken
+- [x] Schatting en zeker cijfer overal zichtbaar verschillend maken
+- [x] Loonbrief regel per regel naast de pdf leggen
+- [x] Uurloon × uren op de loonbrief narekenen
+- [x] Maandelijkse controle van de som van de rekeningen tegenover het vermogen
 
 Importeren
-- [ ] Eén importscherm: wat kwam binnen, wat mislukte en waarom
-- [ ] Mailbijlagen die de app niet herkent in dat scherm tonen, niet stil overslaan
-- [ ] Mislukte bestanden na een update opnieuw proberen
-- [ ] Per bron tonen welke maand ontbreekt (loonbrief, BUX, bank, beurs)
+- [x] Eén importscherm: wat kwam binnen, wat mislukte en waarom
+- [x] Mailbijlagen die de app niet herkent in dat scherm tonen, niet stil overslaan
+- [x] Mislukte bestanden na een update opnieuw proberen
+- [x] Per bron tonen welke maand ontbreekt (loonbrief, BUX, bank, beurs)
 
 Tablet
-- [ ] Twee schermen naast elkaar, zoals budget en verrichtingen
-- [ ] Pdf links en gegevens rechts bij het nakijken
+- [x] Twee schermen naast elkaar, zoals budget en verrichtingen
+- [x] Pdf links en gegevens rechts bij het nakijken
 - [ ] Bonnetjes en pdf's ook delen met de tablet, via een aparte map op Drive (eerst een plan voorleggen)
 
 Nieuw
