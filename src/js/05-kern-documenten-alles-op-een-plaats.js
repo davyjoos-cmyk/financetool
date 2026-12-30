@@ -60,10 +60,11 @@ async function importDocs(list){const R=[];for(const f of list){const k=f.kind||
   else if(k==='rfd'){const o=parseRefund(f.lines);r=rfdSave(o);try{const om=x4ParseMut(f.lines);if(om.L.length)x4SaveMut(om)}catch(_){}if(r&&!r.dup)lbl=`Terugbetaling ${o.lev}: ${f2(o.a)}${r.x.st==='ok'?', gekoppeld aan je ontvangst':''}`;else if(r)lbl=`Deze terugbetaling stond er al`}
   if(r&&!r.dup&&f.file&&assetsNs){try{const up=await assetsNs.upload(f.file);const tgt=r.inv||r.x;tgt.r=up.id;mark('pl')}catch(e){}}
   R.push({k,ok:!!r,dup:!!(r&&r.dup),lbl:lbl||(k?'':''),f})}
+ /* stil opnieuw proberen na een update: niet van scherm wisselen */if(ntNoAi)return R;
  try{impEnd()}catch(e){}const bad=R.filter(x=>!x.ok).length,good=R.filter(x=>x.ok);const tgt=good.some(x=>x.k==='tax')&&good.length===1?'belasting':'planner';location.hash=tgt;
  const msg=good.length===1?good[0].lbl:[good.length?`${good.length} document${good.length===1?'':'en'} verwerkt`:'',bad?(typeof x31Can==='function'&&x31Can()?`${bad} laat ik door Claude lezen…`:`${bad} kon de app niet lezen (vul een Claude-sleutel in bij Instellingen, dan gebeurt dat automatisch)`):''].filter(Boolean).join('. ');
  if(bad&&typeof x31Can==='function'&&x31Can())setTimeout(()=>x31Many(R.filter(x=>!x.ok).map(x=>x.f)),400);
- setTimeout(()=>{toast(msg||'Niets gevonden in dit document');const c=tgt==='belasting'?$('txX'):$('xInv');if(c)c.scrollIntoView({block:'start'})},250)}
+ setTimeout(()=>{toast(msg||'Niets gevonden in dit document');const c=tgt==='belasting'?$('txX'):$('xInv');if(c)c.scrollIntoView({block:'start'})},250);return R}
 async function importInvoices(list){return importDocs(list.map(f=>({...f,kind:'inv'})))}
 
 function invCard(){const td=today(),L=plOf('inv'),open=L.filter(x=>x.st!=='paid').sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1),paid=L.filter(x=>x.st==='paid').sort((a,b)=>(b.pd||'')<(a.pd||'')?-1:1);const tot=sum(open.filter(x=>!x.credit&&!x.dom),x=>+x.a||0);

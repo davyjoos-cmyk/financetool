@@ -2746,6 +2746,20 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     F['breed'] = pb.evaluate("document.documentElement.scrollWidth<=innerWidth")
     if os.environ.get('SHOT'): pb.evaluate("(()=>{const c=[...document.querySelectorAll('.card')].find(c=>c.querySelector('#fbP'));c.classList.remove('nvgX');c.id='fbShot'})()"); pb.locator('#fbShot').screenshot(path=os.environ['SHOT'])
     check('fiets: nieuwprijs, aankoopdatum en teller geven de kost per km', all(F.values()) and not er_b, str([k for k, v in F.items() if not v])+str(r)+str(er_b)[:300]); cb.close()
+    # ---- importscherm: niet herkend, ontbrekend per bron, historiek, opnieuw proberen ----
+    pgM, errM = fresh(b)
+    pgM.set_input_files('#csvFile', {'name': 'raar.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 kapot'}); pgM.wait_for_timeout(1500)
+    pgM.set_input_files('#csvFile', os.path.join(FX, 'loonbrief-test.pdf')); pgM.wait_for_timeout(3000)
+    r = pgM.evaluate("""async(b64)=>{const M=window.__mf,S=M.S,o={},w=n=>new Promise(r=>setTimeout(r,n)),$=i=>document.getElementById(i);S.demo=false;o.fout=(S.cfg.ntL||[]).some(x=>x.name==='raar.pdf');
+      location.hash='datahub';await w(500);M.imTab('h');await w(100);let t=$('dhBody').innerText;o.scherm=/Nog te verwerken \(1\)/.test(t)&&/raar\.pdf/.test(t)&&/Loonbrief .*netto/.test(t)&&/Importen \(1\)/.test(t);
+      /* bijlage uit de mail die niet herkend wordt */M.bxIngest([{id:'z1',from:'BUX <a@b.c>',subj:'Iets',date:'2026-12-01',text:'',pdf:[{n:'nieuwsbrief.pdf',b:btoa('%PDF-1.4 niets')}]}]);await w(1500);const m=(S.cfg.ntL||[]).find(x=>x.name==='nieuwsbrief.pdf');o.mail=!!m&&m.src==='mail'&&/BUX/.test(m.why);
+      /* na een update: een loonbrief die vroeger mislukte lukt nu, een kapot bestand blijft staan */const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));S.lb=[];await M.ntAdd(new File([u],'oude loonbrief.pdf',{type:'application/pdf'}),'proef');const h=location.hash,r=await M.imRetry(1);o.opnieuw=r.done===1&&S.lb.length===1&&!S.cfg.ntL.some(x=>/oude/.test(x.name))&&S.cfg.ntL.some(x=>x.name==='raar.pdf')&&location.hash===h;
+      /* ontbrekende maanden */const d=new Date(),mm=k=>{const x=new Date(d.getFullYear(),d.getMonth()-k,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};S.imp=[{id:'i1',ac:S.acc[0].id,from:mm(6)+'-01',to:mm(4)+'-28',n:3,f:'a.pdf',at:mm(4)+'-28'},{id:'i2',ac:S.acc[0].id,from:mm(2)+'-01',to:mm(2)+'-28',n:3,f:'b.pdf',at:mm(2)+'-28'}];S.tx.forEach(t=>{if(t.src==='imp')delete t.src});S.cfg.bxSt=[mm(5)+'-28',mm(3)+'-28',mm(2)+'-28'];
+      const R=M.imSources(),A=R.find(x=>x.go==='verrichtingen'),B=R.find(x=>/transactie/.test(x.n));o.bank=!!A&&A.mis[0]===mm(3)&&A.C.filter(c=>c==='ok').length===4;o.bux=!!B&&B.mis[0]===mm(4)&&B.C[11]==='w';
+      const id=S.acc[0].id;S.tx.push({id:'y1',d:'2024-03-01',a:-1,n:'x',c:'ov',ac:id,src:'imp'},{id:'y2',d:'2024-04-01',a:-1,n:'x',c:'ov',ac:id,src:'imp'},{id:'y3',d:'2025-04-01',a:-1,n:'x',c:'ov',ac:S.acc[1].id,src:'imp'});M.mark('tx','imp','cfg');const ct=M.covTxt().replace(/<[^>]+>/g,'|');o.jaar=/Alle rekeningen samen/.test(ct)&&/2024\|+2\|/.test(ct)&&/3 ingelezen/.test(ct);
+      M.imTab('h');await w(100);o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""", __import__('base64').b64encode(open(os.path.join(FX, 'loonbrief-test.pdf'), 'rb').read()).decode())
+    if os.environ.get('SHOT'): pgM.locator('#imTop').screenshot(path=os.environ['SHOT'])
+    check('importscherm: niet herkend, ontbreekt per bron en opnieuw proberen', all(r.values()) and not errM, str(r)+str(errM)[:300]); pgM.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

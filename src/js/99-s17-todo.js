@@ -8,17 +8,17 @@ async function ntGet(id){const d=await ntDb();return new Promise(res=>{const t=d
 async function ntDel(id){try{const d=await ntDb();d.transaction('f','readwrite').objectStore('f').delete(id)}catch(e){}}
 const ntKey=n=>String(n||'').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/\d+/g,'#').replace(/[^a-z#]+/g,' ').trim();
 const NT_KINDS=[['factuur','Factuur'],['kassabon','Kassabon'],['afschrift','Rekeningafschrift'],['loonbrief','Loonbrief'],['attest','Attest of fiscaal document'],['anders','Iets anders']];
-let ntBusy=0;
+let ntBusy=0,ntSrc='',ntNoAi=0;
 async function ntAdd(file,why){try{if(!file||ntBusy)return;S.cfg.ntL=S.cfg.ntL||[];const k=ntKey(file.name);if(S.cfg.ntL.some(x=>x.name===file.name&&x.size===file.size))return;
  /* al eens gezegd wat dit soort bestand is: meteen opnieuw proberen met die uitleg */
  const kind=(S.cfg.ntKind||{})[k];if(kind&&await ntTryKind(file,kind,true))return;
- const id=uid();const ok=file.size<=6e6?await ntPut(id,file):0;S.cfg.ntL.unshift({id,name:String(file.name||'bestand').slice(0,120),type:file.type||'',size:file.size||0,d:today(),why:String(why||'niet herkend').slice(0,160),kept:!!ok});S.cfg.ntL=S.cfg.ntL.slice(0,40);mark('cfg')}catch(e){console.warn(e)}}
+ const id=uid();const ok=file.size<=6e6?await ntPut(id,file):0;S.cfg.ntL.unshift({id,...(ntSrc?{src:ntSrc}:{}),name:String(file.name||'bestand').slice(0,120),type:file.type||'',size:file.size||0,d:today(),why:String(why||'niet herkend').slice(0,160),kept:!!ok});S.cfg.ntL=S.cfg.ntL.slice(0,40);mark('cfg')}catch(e){console.warn(e)}}
 async function ntLines(file){try{return await pdfLines(await file.arrayBuffer())}catch(e){return null}}
 async function ntTryKind(file,kind,quiet){if(!(typeof x31Can==='function'&&x31Can()))return false;const isPdf=/\.pdf$/i.test(file.name||'')||file.type==='application/pdf';if(!isPdf)return false;const L=await ntLines(file);if(!L)return false;
  if(kind==='afschrift'){if(quiet)return false;location.hash='verrichtingen';setTimeout(()=>{try{$('impBox').open=true;impMeta={name:file.name,nrs:[],ib:''};aiPdf(L)}catch(e){toast('Claude kon het afschrift niet lezen')}},300);return true}
  const lbl=(NT_KINDS.find(x=>x[0]===kind)||[,kind])[1];const r=await x31One(L,`${file.name} (volgens de gebruiker: ${lbl})`);if(!quiet)toast(r.msg);return!!(r&&r.ok)}
 /* waar bestanden mislukken */
-{const _ft=fileToTx;fileToTx=async function(file){const r=await _ft.apply(this,arguments);try{if(file&&(!r||(!(r.tx&&r.tx.length)&&!r.payslip&&!r.doc&&(!r.note||/^(niet herkend|kolommen niet herkend)$/.test(r.note)))))ntAdd(file,r&&r.note==='kolommen niet herkend'?'kolommen niet herkend':'geen verrichtingen of document herkend')}catch(e){}return r}}
+{const _ft=fileToTx;fileToTx=async function(file){let r;try{r=await _ft.apply(this,arguments)}catch(e){try{await ntAdd(file,'kon niet gelezen worden: '+String(e&&e.message||e).slice(0,80))}catch(_){}throw e}try{if(file&&(!r||(!(r.tx&&r.tx.length)&&!r.payslip&&!r.doc&&(!r.note||/^(niet herkend|kolommen niet herkend)$/.test(r.note)))))ntAdd(file,r&&r.note==='kolommen niet herkend'?'kolommen niet herkend':'geen verrichtingen of document herkend')}catch(e){}return r}}
 {const _op=onPdf;onPdf=async function(file){const r=await _op.apply(this,arguments);try{const m=String($('impMsg')?.textContent||'');if(/kan niet gelezen|geen tekst|Geen verrichtingen herkend|niet lezen|geen leesbare tekst/i.test(m))ntAdd(file,m.split('.')[0])}catch(e){}return r}}
 async function ntRetry(id,kind){const it=(S.cfg.ntL||[]).find(x=>x.id===id);if(!it)return;const f0=await ntGet(id);if(!f0){toast('Het bestand zelf is niet bewaard (te groot). Deel het opnieuw met de app.');return}
  const file=new File([f0],it.name,{type:it.type});ntBusy=1;try{
@@ -149,7 +149,6 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ===== plaatsen in de schermen ===== */
 x3W('opschonen',()=>{const el=x2Box('opschonen','s17O');if(el)el.innerHTML=ntCard()+zkCard()+vgCard()+roCard()});
-x3W('instellingen',()=>{const el=x2Box('instellingen','s17I');if(el)el.innerHTML=ntCard()});
 x3W('bonnetjes',()=>{const el=x2Box('bonnetjes','s17B');if(el)el.innerHTML=prCard()});
 x3W('cashflow',()=>{const el=x2Box('cashflow','s17C');if(el)el.innerHTML=waCard()});
 {const _ra=renderAll;renderAll=function(){try{if(vgApply())mark('tx')}catch(e){}const r=_ra.apply(this,arguments);try{prWeekly()}catch(e){}setTimeout(()=>{try{ibAuto()}catch(e){}},2000);return r}}
