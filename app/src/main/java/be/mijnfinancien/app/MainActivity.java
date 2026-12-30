@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
     private static final int REQ_TREE = 9;
     private static final int REQ_BAK = 10;
     private static final int REQ_SHOP = 11;
+    private static final int REQ_DOC = 12;
     private static final String ACTION_INSTALL = "be.mijnfinancien.app.INSTALL_STATUS";
 
     private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
@@ -401,6 +402,17 @@ public class MainActivity extends Activity {
                 getSharedPreferences("bak", MODE_PRIVATE).edit().putString("uri", u.toString()).apply();
                 js("bakset", "1");
             } else js("bakset", "");
+            return;
+        }
+        if (req == REQ_DOC) {
+            android.content.SharedPreferences sp = getSharedPreferences("docs", MODE_PRIVATE);
+            String y = sp.getString("wacht", "");
+            if (res == RESULT_OK && data != null && data.getData() != null && y.matches("\\d{4}")) {
+                Uri u = data.getData();
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+                sp.edit().putString("uri" + y, u.toString()).remove("wacht").apply();
+                js("docset", y);
+            } else js("docset", "");
             return;
         }
         if (req == REQ_TREE) {
@@ -1155,6 +1167,139 @@ public class MainActivity extends Activity {
                     os.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     js("bak", "1");
                 } catch (Exception e) { js("bak", "0" + e.getMessage()); }
+            }).start();
+        }
+
+        /* ---- jaarbestand met documenten op Drive: alles via losse bestanden, dus zonder grens op de grootte ---- */
+        private String docUri(String y) { return y != null && y.matches("\\d{4}") ? getSharedPreferences("docs", MODE_PRIVATE).getString("uri" + y, "") : ""; }
+        private java.io.File docDir(String y) { return new java.io.File(getCacheDir(), "docs" + y); }
+        private void docStart(String y, Intent i) {
+            if (y == null || !y.matches("\\d{4}")) return;
+            getSharedPreferences("docs", MODE_PRIVATE).edit().putString("wacht", y).apply();
+            runOnUiThread(() -> { try { startActivityForResult(i, REQ_DOC); } catch (Exception e) { toast("Kan geen bestand kiezen"); js("docset", ""); } });
+        }
+        private JSONObject docInfo(DocZip.Info n) throws Exception {
+            JSONArray a = new JSONArray();
+            for (String[] d : n.docs) a.put(new JSONArray().put(d[0]).put(d[1]).put(Long.parseLong(d[2])));
+            return new JSONObject().put("st", n.state).put("docs", a);
+        }
+
+        @JavascriptInterface
+        public String docNet() {
+            try {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+                if (ni == null || !ni.isConnected()) return "geen";
+                return cm.isActiveNetworkMetered() ? "mobiel" : "wifi";
+            } catch (Exception e) { return "geen"; }
+        }
+
+        @JavascriptInterface
+        public boolean docHas(String y) { return !docUri(y).isEmpty(); }
+
+        @JavascriptInterface
+        public void docPick(String y) { docStart(y, new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "Mijn financien documenten " + y + ".zip")); }
+
+        @JavascriptInterface
+        public void docOpen(String y) { docStart(y, new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"})); }
+
+        @JavascriptInterface
+        public void docDel(String y) {
+            String u = docUri(y);
+            try { if (!u.isEmpty()) getContentResolver().releasePersistableUriPermission(Uri.parse(u), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+            getSharedPreferences("docs", MODE_PRIVATE).edit().remove("uri" + y).apply();
+            docEnd(y);
+        }
+
+        @JavascriptInterface
+        public void docEnd(String y) { if (y != null && y.matches("\\d{4}")) DocZip.wipe(docDir(y)); }
+
+        /* grootte en laatste wijziging, zonder het bestand op te halen */
+        @JavascriptInterface
+        public void docStat(String y) {
+            new Thread(() -> {
+                long sz = -1, md = 0;
+                try (Cursor c = getContentResolver().query(Uri.parse(docUri(y)), null, null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        int a = c.getColumnIndex(android.provider.OpenableColumns.SIZE), b = c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                        if (a >= 0 && !c.isNull(a)) sz = c.getLong(a);
+                        if (b >= 0 && !c.isNull(b)) md = c.getLong(b);
+                    }
+                } catch (Exception ignored) { }
+                js("docs", sz + "|" + md);
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void docRead(String y, boolean redden) {
+            new Thread(() -> {
+                String u = docUri(y);
+                try {
+                    if (u.isEmpty()) throw new Exception("geen bestand gekozen");
+                    java.io.File d = docDir(y), in = new java.io.File(d, "in.zip");
+                    DocZip.wipe(d);
+                    if (!d.mkdirs()) throw new Exception("geen plaats op dit toestel");
+                    long t = 0, last = 0;
+                    try (java.io.InputStream is = getContentResolver().openInputStream(Uri.parse(u)); OutputStream os = new java.io.FileOutputStream(in)) {
+                        if (is == null) throw new Exception("geen toegang");
+                        byte[] b = new byte[65536]; int n;
+                        while ((n = is.read(b)) > 0) { os.write(b, 0, n); t += n; if (t - last > 2_000_000) { last = t; js("docp", "Ophalen|" + t); } }
+                    }
+                    DocZip.Info i = DocZip.check(in, y);
+                    if (i.state == DocZip.DAMAGED && redden) {
+                        java.io.File r = new java.io.File(d, "nieuw"), g = new java.io.File(d, "goed.zip");
+                        DocZip.salvage(in, r);
+                        i = DocZip.build(null, r, new java.util.HashSet<>(), y, g);
+                        DocZip.wipe(r); in.delete();
+                        if (!g.renameTo(in)) throw new Exception("herstellen lukte niet");
+                    }
+                    js("docl", docInfo(i).toString());
+                } catch (Exception e) { docEnd(y); js("docl", "!" + e.getMessage()); }
+            }).start();
+        }
+
+        /* een document in stukken naar de app; leeg = klaar, "!" = mislukt */
+        @JavascriptInterface
+        public String docGet(String y, String id, String off) {
+            java.io.File d = docDir(y), f = new java.io.File(d, "uit.tmp");
+            try {
+                long o = Long.parseLong(off);
+                if (o == 0 && (!DocZip.goodId(id) || !DocZip.extract(new java.io.File(d, "in.zip"), id, f))) return "!";
+                try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) {
+                    if (o >= r.length()) { f.delete(); return ""; }
+                    r.seek(o);
+                    byte[] b = new byte[(int) Math.min(1_500_000, r.length() - o)];
+                    r.readFully(b);
+                    return android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
+                }
+            } catch (Exception e) { return "!"; }
+        }
+
+        @JavascriptInterface
+        public boolean docPut(String y, String id, String name, String b64, boolean first) {
+            if (y == null || !y.matches("\\d{4}") || !DocZip.goodId(id)) return false;
+            java.io.File d = new java.io.File(docDir(y), "nieuw");
+            d.mkdirs();
+            try (OutputStream os = new java.io.FileOutputStream(new java.io.File(d, DocZip.safeName(id, name)), !first)) { os.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); return true; }
+            catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void docWrite(String y, String weg) {
+            new Thread(() -> {
+                try {
+                    java.io.File d = docDir(y), in = new java.io.File(d, "in.zip"), out = new java.io.File(d, "uit.zip");
+                    java.util.Set<String> drop = new java.util.HashSet<>(java.util.Arrays.asList(weg.split(",")));
+                    DocZip.Info i = DocZip.build(in, new java.io.File(d, "nieuw"), drop, y, out);
+                    long t = 0, last = 0;
+                    try (java.io.InputStream is = new java.io.FileInputStream(out); OutputStream os = getContentResolver().openOutputStream(Uri.parse(docUri(y)), "wt")) {
+                        if (os == null) throw new Exception("geen toegang");
+                        byte[] b = new byte[65536]; int n;
+                        while ((n = is.read(b)) > 0) { os.write(b, 0, n); t += n; if (t - last > 2_000_000) { last = t; js("docp", "Bewaren|" + t); } }
+                    }
+                    js("docw", docInfo(i).put("size", out.length()).toString());
+                } catch (Exception e) { js("docw", "!" + e.getMessage()); }
+                docEnd(y);
             }).start();
         }
 

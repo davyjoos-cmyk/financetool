@@ -2846,6 +2846,57 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
         for v,i in [('cashflow','nwC'),('loon','nwL'),('bonnetjes','nwB')]:
             pgW.evaluate("v=>{location.hash=v}",v); pgW.wait_for_timeout(700); pgW.evaluate("i=>{const c=document.getElementById(i);c.querySelectorAll('.nvgX').forEach(x=>x.classList.remove('nvgX'));scrollTo(0,c.getBoundingClientRect().top+scrollY-130)}",i); pgW.wait_for_timeout(400); pgW.screenshot(path=os.environ['SHOT']+v+'.png')
     pgW.close()
+    # ---- documenten: jaarbestand op Drive tussen gsm en tablet ----
+    dd = {'f': {}, 'w': 0, 'r': 0, 'net': 'wifi', 'cut': False}
+    def ddev(w, h):
+        c = b.new_context(viewport={'width': w, 'height': h}, screen={'width': w, 'height': h}); g = c.new_page(); er = []
+        g.on('pageerror', lambda e: er.append(str(e)))
+        def wr(y, j):
+            dd['w'] += 1; dd['f'][y] = j[:len(j)//2] if dd['cut'] else j
+        def rd(y): dd['r'] += 1; return dd['f'].get(y, '')
+        g.expose_function('ddR', rd); g.expose_function('ddW', wr); g.expose_function('ddS', lambda y: str(len(dd['f'].get(y, ''))) + '|' + str(dd['w'] + 1)); g.expose_function('ddN', lambda: dd['net'])
+        g.add_init_script("""window.claude={use:async()=>null};window.MF_APK=true;window.MF_HTTP=async()=>{throw 0};window.NET='wifi';const U=(a,b)=>window.__upd(a,b),K='dH',H=()=>JSON.parse(localStorage.getItem(K)||'{}'),T={};
+          const inf=o=>JSON.stringify({st:o.st,docs:Object.entries(o.d||{}).map(([i,x])=>[i,x[0],x[1].length]),size:99});
+          window.Android=new Proxy({takeNotifs:()=>'[]',folderName:()=>'',notifAccess:()=>false,notifApps:()=>'{}',mailHas:()=>false,mailTake:()=>'[]',exHas:()=>false,keysSafe:()=>true,versionCode:()=>1,versionName:()=>'1.0.1',bakHas:()=>true,bakRead(){},bakWrite(){},
+          docNet:()=>window.NET,docHas:y=>!!H()[y],docPick(y){localStorage.setItem(K,JSON.stringify({...H(),[y]:1}));ddW(y,'').then(()=>U('docset',y))},docOpen(y){localStorage.setItem(K,JSON.stringify({...H(),[y]:1}));U('docset',y)},docDel(y){const h=H();delete h[y];localStorage.setItem(K,JSON.stringify(h))},docEnd(y){delete T[y]},docStat(y){ddS(y).then(s=>U('docs',s))},
+          docRead(y,red){ddR(y).then(t=>{let o;if(!t)o={st:0,d:{}};else try{const j=JSON.parse(t);o=j.app!=='md'?{st:3}:j.y!==y?{st:4}:{st:1,d:j.d}}catch(e){o=red?{st:1,d:{}}:{st:2}}T[y]={o,n:{}};U('docl',inf(o))})},
+          docGet(y,i,off){const x=T[y].o.d[i];if(!x)return'!';const s=atob(x[1]);return +off>=s.length?'':btoa(s.slice(+off,+off+1500000))},docPut(y,i,nm,b,first){const T0=T[y].n;T0[i]=[nm,first?atob(b):T0[i][1]+atob(b)];return true},
+          docWrite(y,weg){const d={...(T[y].o.d||{})};weg.split(',').forEach(i=>delete d[i]);Object.entries(T[y].n).forEach(([i,x])=>d[i]=[x[0],btoa(x[1])]);ddW(y,JSON.stringify({app:'md',y,d})).then(()=>U('docw',inf({st:1,d})))}},{get:(t,k)=>k in t?t[k]:()=>''})""")
+        g.goto('file://' + page_file); g.wait_for_timeout(2200); g.evaluate("()=>{const S=window.__mf.S;S.demo=false;S.cfg.sync=true;S.cfg.files=[];S.cfg.dsY={};location.hash='instellingen'}"); g.wait_for_timeout(600); return g, er
+    gd, ed = ddev(390, 844); td, et2 = ddev(1200, 800); R2 = {}; Y = gd.evaluate("window.__mf.S&&new Date().getFullYear()+''")
+    klaar = lambda g: (g.wait_for_timeout(200), g.wait_for_function("!window.__mf.DOC.busy", timeout=15000), g.wait_for_timeout(200))
+    meta = lambda van, naar: naar.evaluate("([f,y])=>{const S=window.__mf.S;S.cfg.files=f;S.cfg.dsY=y}", van.evaluate("[window.__mf.S.cfg.files,window.__mf.S.cfg.dsY]"))
+    go = lambda g, man=1: g.evaluate("m=>window.__mf.docGo('',m)", man)
+    kind = "async([n,k])=>{const u=new Uint8Array(k);for(let i=0;i<k;i++)u[i]=(i*7+n.length)%256;u.set([0x25,0x50,0x44,0x46]);return window.__mf.x12Store(new File([u],n,{type:'application/pdf'}),'document')}"
+    i1 = gd.evaluate(kind, ['loonbrief.pdf', 4000000]); i2 = gd.evaluate(kind, ['factuur.pdf', 9000])
+    foto = gd.evaluate("""async()=>{const c=document.createElement('canvas');c.width=2400;c.height=3000;const g=c.getContext('2d'),d=g.createImageData(2400,3000);for(let i=0;i<d.data.length;i++)d.data[i]=i%4===3?255:Math.random()*255;g.putImageData(d,0,0);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return[await window.__mf.x12Store(new File([b],'bon.jpg',{type:'image/jpeg'}),'bonnetje'),b.size]}""")
+    gd.evaluate("window.__mf.renderAll()"); gd.wait_for_timeout(400); gd.click('[data-doc^="new|"]'); klaar(gd)
+    import json as _js
+    z = _js.loads(dd['f'][Y]); R2['gedeeld'] = set(z['d']) == {i1, i2, foto[0]} and 'Alles staat op Drive (3' in gd.inner_text('#x9D'); R2['fotoKleiner'] = len(z['d'][foto[0]][1]) * .75 < foto[1] * .8 and gd.evaluate("async i=>(await window.__mf.x12DB.get('files',i)).buf.byteLength", foto[0]) == foto[1]
+    meta(gd, td); td.evaluate("window.__mf.renderAll()"); td.wait_for_timeout(500); R2['tabletWeet'] = 'andere toestel heeft al een jaarbestand' in td.inner_text('#x9D')
+    # een vreemd bestand wordt geweigerd en nooit overschreven
+    goed = dd['f'][Y]; dd['f'][Y] = '{"foto":1}'; w0 = dd['w']; td.click('[data-doc^="open|"]'); klaar(td); R2['vreemd'] = dd['w'] == w0 and not td.evaluate("y=>window.Android.docHas(y)", Y); dd['f'][Y] = goed
+    td.evaluate("window.__mf.renderAll()"); td.wait_for_timeout(300); td.click('[data-doc^="open|"]'); klaar(td)
+    H = "async i=>{const o=await window.__mf.x12DB.get('files',i);if(!o)return'';const h=await crypto.subtle.digest('SHA-256',o.buf);return[...new Uint8Array(h)].join()}"
+    R2['zelfde'] = td.evaluate(H, i1) == gd.evaluate(H, i1) != '' and td.evaluate(H, i2) == gd.evaluate(H, i2) and td.evaluate(H, foto[0]) != '' and dd['w'] == w0
+    # rust: niets nieuws betekent niets ophalen en niets schrijven
+    r0, w0 = dd['r'], dd['w']; go(gd, 0); go(td, 0); R2['rustig'] = (dd['r'], dd['w']) == (r0, w0)
+    # tablet voegt toe terwijl Drive een oude versie toont: gsm vult later weer aan
+    i4 = td.evaluate(kind, ['tablet.pdf', 5000]); go(td); i5 = gd.evaluate(kind, ['gsm.pdf', 5100]); alle = _js.loads(dd['f'][Y])['d']; f_g = gd.evaluate("window.__mf.S.cfg.files"); f_t = td.evaluate("window.__mf.S.cfg.files"); U_ = {f['id']: f for f in f_g + f_t}
+    for g in (gd, td): g.evaluate("f=>{window.__mf.S.cfg.files=f}", list(U_.values()))
+    dd['f'][Y] = goed; go(gd); R2['oud'] = i4 not in _js.loads(dd['f'][Y])['d'] and i5 in _js.loads(dd['f'][Y])['d']; go(td); go(gd); R2['hersteld'] = {i1, i2, i4, i5} <= set(_js.loads(dd['f'][Y])['d']) and gd.evaluate(H, i4) == td.evaluate(H, i4) != ''
+    # gewist op de gsm: ook weg uit het jaarbestand
+    gd.evaluate("i=>{const M=window.__mf;M.x12DB.del('files',i);M.S.cfg.files=M.S.cfg.files.filter(f=>f.id!==i)}", i2); go(gd); td.evaluate("f=>{window.__mf.S.cfg.files=f[0];window.__mf.S.cfg.fdel=f[1]}", gd.evaluate("[window.__mf.S.cfg.files,window.__mf.S.cfg.fdel]")); go(td); R2['gewist'] = i2 not in _js.loads(dd['f'][Y])['d'] and i1 in _js.loads(dd['f'][Y])['d']
+    # half aangekomen bestand: eerst een melding, de tweede keer hersteld uit wat het toestel zelf heeft
+    dd['f'][Y] = dd['f'][Y][:5000]; w0 = dd['w']; go(td); R2['half1'] = dd['w'] == w0 and 'niet volledig' in td.inner_text('#x9D'); go(td); R2['half2'] = {i1, i4, i5} <= set(_js.loads(dd['f'][Y])['d']) and 'Alles staat op Drive' in td.inner_text('#x9D')
+    # mobiele data: vanzelf niets, zelf klikken vraagt eerst
+    gd.evaluate("window.NET='mobiel'"); i6 = gd.evaluate(kind, ['later.pdf', 5200]); w0 = dd['w']; go(gd, 0); R2['mobielNiet'] = dd['w'] == w0; gd.evaluate("void window.__mf.docGo('',1)"); gd.wait_for_timeout(300); gd.click('#docMb1'); gd.wait_for_timeout(300); klaar(gd); R2['mobielWel'] = i6 in _js.loads(dd['f'][Y])['d']
+    # openen van een document dat hier nog niet staat
+    meta(gd, td); td.evaluate("i=>window.__mf.x12Open(i)", i6); klaar(td); R2['openen'] = td.evaluate(H, i6) == gd.evaluate(H, i6) != ''
+    R2['breed'] = gd.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    if os.environ.get('SHOT'):
+        for g, n in ((gd, 'g'), (td, 't')): g.evaluate("()=>{x=document.getElementById('x9D');x.querySelectorAll('.nvgX').forEach(c=>c.classList.remove('nvgX'));x.scrollIntoView({block:'center'})}"); g.wait_for_timeout(300); g.screenshot(path=os.environ['SHOT'] + n + '.png')
+    check('documenten: jaarbestand op Drive, beide richtingen, herstel en wifi', all(R2.values()) and not ed and not et2, str(R2) + str(ed + et2)[:300]); gd.context.close(); td.context.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
