@@ -33,8 +33,12 @@ function nvShow(v,c){if(!c||!c.isConnected||view!==v)return false;if(c.classList
 /* één functie voor alle sprongen */
 function nvgGoTo(v,tgt){if(tgt&&String(tgt).startsWith('tx:')){const id=String(tgt).slice(3);if(typeof dtOpen==='function'&&dtOpen(id))return true}
  NV.target=tgt||'-';NV.jumpAt=Date.now();const find=()=>{if(!tgt)return null;if(tgt instanceof Element)return tgt;const s=String(tgt);if(/^[#.\[]/.test(s)){const e=document.querySelector(`#v-${v} ${s}`)||document.querySelector(s);return e&&(e.closest('.card')||e)}return mkFind(v,s)||nvGuess(v,s,'')};
- const go=()=>{const c=find();if(c){nvShow(v,c);const inner=typeof tgt==='string'&&/^[#.\[]/.test(tgt)?document.querySelector(`#v-${v} ${tgt}`):null;if(inner){let p=inner.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}}}else{nvgLock=Date.now()+600;scrollTo(0,0)}nvBtn()};
- if(view===v){if(!NV.popping&&NV.cur)NV.stack.push({v,y:scrollY});go();return true}const lc=NV.lastClick;if(lc&&lc.v===view)NV.lastClick={...lc,t:Date.now()};nvgPos[v]=0;location.hash=v;setTimeout(go,520);return true}
+ /* is het scherm nog niet volledig getekend, dan even wachten; schuift het kaartje daarna nog weg, dan meegaan, tenzij je intussen zelf iets aanraakt */
+ const my=nvgGoTo.n=(nvgGoTo.n||0)+1,t0=Date.now(),mine=()=>my===nvgGoTo.n&&view===v&&!(nvgGoTo.tap>t0+50)&&!document.querySelector('.sheet:not([hidden]),#x32W');
+ const stay=()=>[250,600,1100,1800].forEach(ms=>setTimeout(()=>{if(!mine())return;const c=find();if(!c||!c.offsetParent)return;const h=(document.querySelector('header.wrap')||{}).offsetHeight||0,d=c.getBoundingClientRect().top-h-10,end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;if(Math.abs(d)>80&&!(d>0&&end)){nvgLock=Date.now()+900;scrollBy(0,d)}},ms));
+ const go=(k=0)=>{const c=find();if(!c&&tgt&&k<15&&mine()){setTimeout(()=>go(k+1),160);return}if(c){nvShow(v,c);stay();const inner=typeof tgt==='string'&&/^[#.\[]/.test(tgt)?document.querySelector(`#v-${v} ${tgt}`):null;if(inner){let p=inner.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}}}else{nvgLock=Date.now()+600;scrollTo(0,0)}nvBtn()};
+ if(view===v){if(!NV.popping&&NV.cur)NV.stack.push({v,y:scrollY});go();return true}const lc=NV.lastClick;if(lc&&lc.v===view)NV.lastClick={...lc,t:Date.now()};nvgPos[v]=0;location.hash=v;setTimeout(()=>go(),520);return true}
+['pointerdown','wheel','touchmove'].forEach(k=>addEventListener(k,()=>{nvgGoTo.tap=Date.now()},{passive:true,capture:true}));
 /* bestaande sprongen via de bel gebruiken voortaan dezelfde weg */
 {const _x=x10Go;x10Go=function(vw,kw){NV.target=kw||'-';NV.jumpAt=Date.now();return _x.apply(this,arguments)}}
 /* knoppen in de cockpit en elders die een doel meegeven */
