@@ -49,8 +49,10 @@ def fresh(b):
 
 def tx_import(pg, f, wait=3000):
     pg.evaluate("location.hash='verrichtingen'"); pg.wait_for_timeout(150)
-    pg.evaluate("document.getElementById('impBox').open=true;document.getElementById('impMsg').textContent=''")
+    pg.evaluate("(()=>{const m=document.getElementById('impMsg');document.getElementById('impBox').open=true;window.__impCh=false;new MutationObserver((_,o)=>{window.__impCh=true;o.disconnect()}).observe(m,{childList:true,characterData:true,subtree:true})})()")
     pg.set_input_files('#csvFile', os.path.join(FX, f))
+    try: pg.wait_for_function("window.__impCh", timeout=8000)  # niet de melding van het vorige bestand lezen
+    except Exception: pass
     pg.wait_for_function("/gevonden|herkend|kan niet|regels/.test(document.getElementById('impMsg').textContent)", timeout=wait * 10)
     pg.wait_for_timeout(300)
     return pg.inner_text('#impMsg'), pg.inner_text('#impPv')
