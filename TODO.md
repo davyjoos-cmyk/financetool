@@ -557,3 +557,14 @@ Nieuw
 - [x] Prijs per gebruik: tik telkens je iets gebruikt en zie de kost dalen (uitbreiding van "Kost per gebruik van grote aankopen")
 - [x] Duurste gewoonte die je niet opmerkt: veel kleine bedragen, groot jaartotaal
 - [x] Beste betaaldag: vaste kosten op papier verschuiven en zien wat het laagste saldo wordt
+
+Documenten via Claude
+- [x] Claude leest elke pdf eerst, de app rekent na en vraagt bij twijfel (v1.0.298)
+- [ ] Facturen uit mail ook eerst door Claude laten lezen, want die zijn het minst voorspelbaar
+  - [ ] Pdf-bijlagen van factuurmails ophalen (nu alleen bij BUX en transactieoverzichten) en langs dezelfde weg sturen als een gekozen pdf
+  - [ ] Zonder pdf: de mailtekst zelf laten lezen, vóór de vaste regels in plaats van erna
+  - [ ] Eerst reclame en gewone mails lokaal wegfilteren, zodat alleen kanshebbers naar Anthropic gaan
+  - [ ] Zelfde controle als bij pdf's: bedrag in de tekst, som, datum, IBAN, gestructureerde mededeling en de verrichtingen
+  - [ ] Twijfel niet met een venster tijdens het ophalen, maar verzameld op een lijst om na te kijken
+  - [ ] Geen dubbels: dezelfde factuur uit mail en uit een gekozen pdf hoort één factuur te zijn
+  - [ ] Maximum aantal mails per keer en de geschatte kost tonen; elke mail maar één keer laten lezen
