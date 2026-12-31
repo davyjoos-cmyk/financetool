@@ -49,7 +49,7 @@ def fresh(b):
 
 def tx_import(pg, f, wait=3000):
     pg.evaluate("location.hash='verrichtingen'"); pg.wait_for_timeout(150)
-    pg.evaluate("document.getElementById('impBox').open=true")
+    pg.evaluate("document.getElementById('impBox').open=true;document.getElementById('impMsg').textContent=''")
     pg.set_input_files('#csvFile', os.path.join(FX, f))
     pg.wait_for_function("/gevonden|herkend|kan niet|regels/.test(document.getElementById('impMsg').textContent)", timeout=wait * 10)
     pg.wait_for_timeout(300)
