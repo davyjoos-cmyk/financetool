@@ -121,13 +121,16 @@ window.MF_APK = true;
       var b = await shrink(imgs[i]);
       content.push({ type: 'image', source: { type: 'base64', media_type: b.type || 'image/jpeg', data: await toB64(b) } });
     }
+    /* hele pdf's: Claude ziet dan ook de opmaak en gescande bladen */
+    var docs = opts.docs ? [].concat(opts.docs) : [];
+    for (var di = 0; di < docs.length; di++) content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await toB64(docs[di]) } });
     var text = typeof input === 'string' ? input : input.map(function (m) { return m.content; }).join('\n\n');
     content.push({ type: 'text', text: text });
     /* vaste context (categorieën) in een gecachet systeemblok: goedkoper bij elke volgende vraag */
     var ctx = ''; try { ctx = window.MF_CTX ? String(window.MF_CTX() || '') : ''; } catch (e) {}
     var system = [{ type: 'text', text: SYS }];
     if (ctx) system.push({ type: 'text', text: ctx, cache_control: { type: 'ephemeral' } });
-    var model = pickModel(text, imgs.length, opts);
+    var model = pickModel(text, imgs.length + docs.length, opts);
     var body = { model: model, max_tokens: opts.maxTokens || (imgs.length ? 6000 : 4000), temperature: 0, system: system, messages: [{ role: 'user', content: content }], cache_control: { type: 'ephemeral' } };
     if (opts.webSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }];
     var r = null, tries = 0;
@@ -161,12 +164,14 @@ window.MF_APK = true;
   var lastVia = '';
   window.MF_AIVIA = function () { return lastVia; };
   async function call(input, opts) {
+    opts = opts || {};
     var p = prov();
     if (p === 'gemini') { lastVia = 'gemini'; return callGemini(input, opts); }
     try { var t = await callClaude(input, opts); lastVia = 'claude'; return t; }
     catch (e) {
       /* reserve: alleen als Claude echt niet lukt en er een Gemini-sleutel is */
-      if (gkey() && e && /upstream_error|rate_limited|not_granted/.test(e.code || '')) { lastVia = 'gemini'; return callGemini(input, opts); }
+      /* waarvoor je alleen aan Claude toestemming gaf, gaat niet naar Gemini */
+      if (!opts.onlyClaude && gkey() && e && /upstream_error|rate_limited|not_granted/.test(e.code || '')) { lastVia = 'gemini'; return callGemini(input, opts); }
       throw e;
     }
   }
