@@ -2897,6 +2897,18 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     if os.environ.get('SHOT'):
         for g, n in ((gd, 'g'), (td, 't')): g.evaluate("()=>{x=document.getElementById('x9D');x.querySelectorAll('.nvgX').forEach(c=>c.classList.remove('nvgX'));x.scrollIntoView({block:'center'})}"); g.wait_for_timeout(300); g.screenshot(path=os.environ['SHOT'] + n + '.png')
     check('documenten: jaarbestand op Drive, beide richtingen, herstel en wifi', all(R2.values()) and not ed and not et2, str(R2) + str(ed + et2)[:300]); gd.context.close(); td.context.close()
+    # ---- openen: elke melding bij een cijfer gaat naar het juiste ----
+    pgO, errO = fresh(b)
+    r = pgO.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},w=n=>new Promise(r=>setTimeout(r,n)),$=i=>document.getElementById(i),D=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};S.demo=false;
+      S.acc=[...Array(9)].map((_,i)=>({id:'zz'+i,n:'Rekening '+i,t:i%2?'Spaarrekening':'Zichtrekening',inst:'Bank '+(i%3),s:'',sd:''}));S.acc.push({id:'oud',n:'Oude spaar',t:'Spaarrekening',inst:'Bank 1',s:100,sd:'2024-01-15'},{id:'mis',n:'Zicht mis',t:'Zichtrekening',inst:'Bank 2',s:50,sd:D(1)});S.cfg.accX={zz7:1,oud:1};S.cfg.skP={mis:{[D(45)]:500,[D(12)]:333.33}};
+      S.tx=[{id:'m1',d:D(40),a:-10,n:'A',c:'bood',ac:'mis',x:{'Saldo na verrichting':'100,00'}},{id:'m2',d:D(20),a:-10,n:'B',c:'bood',ac:'mis',x:{'Saldo na verrichting':'60,00'}},{id:'u1',d:D(0),a:-12,n:'Zorblax onbekend',c:'',ac:'mis'}];M.mark('tx','acc','cfg');location.hash='overzicht';M.renderAll();await w(600);
+      const open=async()=>{M.kcLiqSheet();await w(150);const d=document.querySelector('#x32W details');if(d)d.open=true;return[...document.querySelectorAll('#x32W [data-cygo]')]},klik=async re=>{const B=await open(),q=B.find(b=>re.test(b.parentElement.textContent));if(!q)return false;q.click();return true},mid=id=>{const r=document.querySelector(`#L-acc [data-k="acc"][data-id="${id}"]`).closest('.r-acc'),b=r.getBoundingClientRect();return location.hash==='#vermogen'&&!$('x32W')&&b.top>=40&&b.top<innerHeight*.75&&!r.classList.contains('accX')};
+      o.alle=(await open()).length===M.cyMiss('buffer').length&&M.cyMiss('buffer').length>8;
+      await klik(/Rekening 7 heeft/);await w(2600);o.saldo=mid('zz7');location.hash='overzicht';await w(500);await klik(/Oude spaar/);await w(2600);o.oud=mid('oud');location.hash='overzicht';await w(500);
+      o.heeftMis=await klik(/Zicht mis kloppen/);await w(300);o.perioden=!$('dhSheet')?.hidden&&/Klopt niet: .*Zicht mis/.test($('dhSheet')?.innerText||'')&&location.hash==='#overzicht';$('dhSheet')&&($('dhSheet').hidden=true);document.body.classList.remove('sheet-open');
+      M.cyGo('cat:'+M.curPer());await w(300);o.indelen=/Zorblax onbekend/.test($('x32W').innerText)&&/Nog in te delen/.test($('x32W').innerText);M.cyGo('imp');await w(2600);const i=$('impBox').getBoundingClientRect();o.imp=location.hash==='#verrichtingen'&&$('impBox').open&&i.top>=0&&i.top<innerHeight*.8;return o}""")
+    check('openen: elke melding bij een cijfer gaat naar de juiste plaats', all(r.values()) and not errO, str(r)+str(errO)[:300])
+    pgO.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 
