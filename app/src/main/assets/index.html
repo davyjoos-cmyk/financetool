@@ -963,7 +963,9 @@ if(!S||!S.cats){
 }
 function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['pl','docs','scen','rules','pay','imp','lb','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
 norm();
-const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}};
+/* coRun: proefrun van een import op een kopie, daarvan wordt niets bewaard. coIn: import bezig. coW: waarop ze nog moet wachten */
+let coRun=0,coIn=0,coW=[];
+const saveLocal=()=>{if(coRun)return;try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- sync ---------- */
 let db=null,uidU=null,dirty=new Set(),syncT=null,writing=false,remoteReady=false;
@@ -2030,7 +2032,7 @@ function impEnd(){document.body.classList.remove('shareMode');$('impBox').classL
 function routeShare(file){if(locked){shareQ=file;return}
  const files=Array.isArray(file)?file:[file];const isImg=f=>/^image\//.test(f.type)&&!/svg/.test(f.type);const docs=files.filter(f=>!isImg(f)),imgs=files.filter(isImg);
  if(docs.length){document.body.classList.add('shareMode');impLoading(docs.length>1?`${docs.length} bestanden worden gelezen…`:`${docs[0].name} wordt gelezen…`)}
- location.hash='verrichtingen';setTimeout(()=>{if(docs.length){const dt=new DataTransfer();docs.forEach(f=>dt.items.add(f));$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));window.scrollTo(0,0)}
+ if(docs.length)CO.back={h:location.hash,f:docs[0].name};location.hash='verrichtingen';setTimeout(()=>{if(docs.length){const dt=new DataTransfer();docs.forEach(f=>dt.items.add(f));$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));window.scrollTo(0,0)}
   else if(imgs.length>1){x3Bulk(imgs)}else if(imgs.length){const dt=new DataTransfer();dt.items.add(imgs[0]);resetForm();$('rcPick').files=dt.files;$('rcPick').dispatchEvent(new Event('change'));toast('Bonnetje ontvangen')}},120)}
 window.__shared=()=>{let j='';try{j=window.Android.takeShare()}catch(e){}if(!j)return;try{const o=JSON.parse(j);const mk=o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name||'gedeeld',{type:o.mime||''})};routeShare(Array.isArray(o)?o.map(mk):mk(o))}catch(e){toast('Gedeeld bestand kon niet gelezen worden')}};
 if(window.MF_APK&&window.Android){setTimeout(()=>window.__shared(),700);$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
@@ -2119,10 +2121,11 @@ $('fdStop').onclick=()=>{try{window.Android.clearFolder()}catch(e){}rAuto();toas
 let fdBusy=false;
 async function folderFiles(){let j='';try{j=window.Android.takeFolder()}catch(e){}let L=[];try{L=JSON.parse(j||'[]')}catch(e){}if(!L.length)return;
  const files=L.map(o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name,{type:o.mime||''})});
- fdBusy=true;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;await onMulti(files);
+ fdBusy=true;const h0=location.hash;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;const D=await onMulti(files)||{};
  const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else if(mfRes.length){csv=null;$('impMap').hidden=true}
- const seen=mfRes.filter(r=>r.seen).length,B=(typeof x26Last!=='undefined'&&x26Last)||{n:0,dup:0,link:0};
- const bits=[mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',B.n?`${B.n} kassabon${B.n===1?'':'nen'} verwerkt${B.link?` (${B.link} aan een betaling gekoppeld)`:''}`:'',B.dup?`${B.dup} kassabon${B.dup===1?' stond':'nen stonden'} er al`:''].filter(Boolean);
+ const seen=mfRes.filter(r=>r.seen).length;
+ if(location.hash!==h0)location.hash=h0;
+ const bits=[D.ok?nkN(D.ok,'document','documenten')+' bewaard':'',D.no?`${D.no} niet bewaard, te vinden bij Nog te verwerken`:'',mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',D.dup?`${nkN(D.dup,'document stond','documenten stonden')} er al`:''].filter(Boolean);
  toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${bits.join(', ')||'niets nieuws'}`);fdBusy=false}
 window.__fold=folderFiles;
 const EX=[['kucoin','KuCoin',true],['bitvavo','Bitvavo',false],['kraken','Kraken',false],['revolutx','Revolut X',false]];
@@ -2252,7 +2255,7 @@ function importPayslips(list,only=true){let nw=0,dup=0,lk=0,bad=0;const okL=[];l
  if(okL.length){const r=lbSave(okL);nw=r.nw;dup=r.dup;lk=r.lk}
  const msg=(nw?`${nw} loonbrie${nw===1?'f':'ven'} ingelezen${lk?`, ${lk} betaling${lk===1?'':'en'} op je rekening gekoppeld`:''}`:'')+(dup?`${nw?', ':''}${dup===1&&okL.length===1?(()=>{const n=lbNorm(okL[0]);const w=n.soort==='eindejaarspremie'?'de eindejaarspremie':n.soort==='vakantiegeld'?'het vakantiegeld':'de loonbrief';return`${w} van ${mLbl(n.per)||'deze periode'} stond er al (${f2(n.fnet)})`})():dup+' stond'+(dup===1?'':'en')+' er al'}`:'')+(bad?`${nw||dup?'. ':''}${bad} loonbrie${bad===1?'f':'ven'} kon de app niet lezen (met een Claude-sleutel bij Instellingen gebeurt dat automatisch)`:'');
  const NL=okL.map(o=>lbNorm(o));const last=S.lb.find(x=>NL.some(n=>n.per===x.per&&n.soort===x.soort&&Math.abs((+x.fnet||0)-(+n.fnet||0))<0.011))||S.lb.filter(x=>NL.some(n=>n.per===x.per)).pop();if(last&&last.ok===false)toast('Let op: de totalen van deze loonbrief kloppen niet helemaal. Kijk ze na.');
- if(only){csv=null;impRows=[];$('csvFile').value='';$('impMsg').textContent='';impEnd();lbSel=last?last.id:'';location.hash='loon';setTimeout(()=>{if(bad&&!nw){$('lbAdd').open=true;$('lbMsg').textContent=msg}toast(msg||'Geen loonbrief gevonden');if(last){const s=$('lbY'),y=String(last.per).slice(0,4);if(s&&[...s.options].some(o=>o.value===y)&&s.value!==y){s.value=y;lbSel=last.id;rLoon()}setTimeout(()=>{const d=$('lbDet');if(d&&!d.hidden)d.scrollIntoView({block:'start'})},200)}},150)}else toast(msg)}
+ /* je blijft op je scherm; 'Bekijk' in de melding brengt je naar de loonbrief */if(only){csv=null;impRows=[];$('csvFile').value='';$('impMsg').textContent='';impEnd()}toast(msg||'Geen loonbrief gevonden')}
 let mfRes=[];
 async function onMulti(files){const psl=[],invL=[];$('rvAcc')?.remove();$('mfBox')?.remove();$('impMap').hidden=true;$('impAi').hidden=true;mfRes=[];
  for(let i=0;i<files.length;i++){const f=files[i];$('impMsg').innerHTML=`Bestand ${i+1} van ${files.length} lezen: ${esc(f.name)}…<br>${x2Bar(i,files.length)}`;
@@ -2805,7 +2808,7 @@ $('paySug').addEventListener('click',e=>{const i=e.target.dataset.psa;if(i==null
 $('bApply').onclick=()=>{let n=0;const ms=new Set();S.tx.forEach(t=>{if(!t.c||(!cat(t.c)&&t.c!=='inc')){const c=categorize(t.n,t.a);if(c){t.c=c;n++;ms.add('tx-'+t.d.slice(0,7))}}});mark(...ms);toast(`${n} verrichtingen ingedeeld`)};
 
 /* ---------- back-up ---------- */
-const backup=()=>{const j=JSON.stringify({...S,demo:false,app:'mijn-financien',v:2});try{if(typeof x6BakAfter==='function')x6BakAfter(j)}catch(e){}return j};
+const backup=()=>{const j=JSON.stringify({...(coRun?CO.real:S),demo:false,app:'mijn-financien',v:2});try{if(typeof x6BakAfter==='function')x6BakAfter(j)}catch(e){}return j};
 async function dl(name,data,fallback){try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:name,data});toast('Bestand klaar')}catch(e){$('io').value=fallback??data;toast('Downloaden lukt hier niet — de inhoud staat in het tekstvak, kopieer ze zelf')}}
 $('bJson').onclick=()=>{dl(`financien-backup-${today()}.json`,backup());S.cfg.mbd=today();mark('cfg')};
 function bkShare(){try{const b64=btoa(unescape(encodeURIComponent(backup())));if(window.Android&&window.Android.shareFile&&window.Android.shareFile(`mijn-financien-backup-${today()}.json`,'application/json',b64)){S.cfg.mbd=today();mark('cfg');return true}}catch(e){console.warn(e)}toast('Delen kan alleen in de app op je telefoon');return false}
@@ -3069,10 +3072,10 @@ async function importDocs(list){const R=[];for(const f of list){const k=f.kind||
   if(r&&!r.dup&&f.file&&assetsNs){try{const up=await assetsNs.upload(f.file);const tgt=r.inv||r.x;tgt.r=up.id;mark('pl')}catch(e){}}
   R.push({k,ok:!!r,dup:!!(r&&r.dup),lbl:lbl||(k?'':''),f})}
  /* stil opnieuw proberen na een update: niet van scherm wisselen */if(ntNoAi)return R;
- try{impEnd()}catch(e){}const bad=R.filter(x=>!x.ok).length,good=R.filter(x=>x.ok);const tgt=good.some(x=>x.k==='tax')&&good.length===1?'belasting':'planner';location.hash=tgt;
+ try{impEnd()}catch(e){}const bad=R.filter(x=>!x.ok).length,good=R.filter(x=>x.ok);
  const msg=good.length===1?good[0].lbl:[good.length?`${good.length} document${good.length===1?'':'en'} verwerkt`:'',bad?(typeof x31Can==='function'&&x31Can()?`${bad} laat ik door Claude lezen…`:`${bad} kon de app niet lezen (vul een Claude-sleutel in bij Instellingen, dan gebeurt dat automatisch)`):''].filter(Boolean).join('. ');
- if(bad&&typeof x31Can==='function'&&x31Can())setTimeout(()=>x31Many(R.filter(x=>!x.ok).map(x=>x.f)),400);
- setTimeout(()=>{toast(msg||'Niets gevonden in dit document');const c=tgt==='belasting'?$('txX'):$('xInv');if(c)c.scrollIntoView({block:'start'})},250);return R}
+ if(bad&&typeof x31Can==='function'&&x31Can())coW.push(x31Many(R.filter(x=>!x.ok).map(x=>x.f)));
+ toast(msg||'Niets gevonden in dit document');return R}
 async function importInvoices(list){return importDocs(list.map(f=>({...f,kind:'inv'})))}
 
 function invCard(){const td=today(),L=plOf('inv'),open=L.filter(x=>x.st!=='paid').sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1),paid=L.filter(x=>x.st==='paid').sort((a,b)=>(b.pd||'')<(a.pd||'')?-1:1);const tot=sum(open.filter(x=>!x.credit&&!x.dom),x=>+x.a||0);
@@ -3499,7 +3502,7 @@ const x2Card=(t,b)=>`<div class="card">${t?`<h3>${t}</h3>`:''}${b}</div>`;
 const x2Bar=(v,mx,c)=>`<span class="bar" style="display:inline-block;width:100%;height:8px;border-radius:4px;background:var(--bg2);overflow:hidden;vertical-align:middle"><i style="display:block;height:100%;width:${Math.max(2,Math.min(100,mx?v/mx*100:0))}%;background:${c||'var(--sky)'}"></i></span>`;
 const x2Row=(a,b,c)=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto"><span>${a}${c?`<br><small class="mut">${c}</small>`:''}</span><span class="num" style="font-size:14px">${b}</span></div>`;
 const x2Spend=(from,to,pred)=>sum(xSp(from,to).filter(pred),x=>x.a);
-const x2Notify=(k,t,b)=>{if(typeof x22NAllowed==='function'&&!x22NAllowed(k))return;try{if(!S.demo)x6Log(k,t,b)}catch(e){}try{if(!APKB||!S.cfg.nt||S.demo)return;S.cfg.ntD=S.cfg.ntD||{};if(S.cfg.ntD[k])return;S.cfg.ntD[k]=1;mark('cfg');ndSend(k,t,b)}catch(e){}};
+const x2Notify=(k,t,b)=>{if(coRun)return;if(typeof x22NAllowed==='function'&&!x22NAllowed(k))return;try{if(!S.demo)x6Log(k,t,b)}catch(e){}try{if(!APKB||!S.cfg.nt||S.demo)return;S.cfg.ntD=S.cfg.ntD||{};if(S.cfg.ntD[k])return;S.cfg.ntD[k]=1;mark('cfg');ndSend(k,t,b)}catch(e){}};
 const x2Mo=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('nl-BE',{month:'long',year:'numeric'});
 
 /* --- winkels, Payconiq, smartwatch, filialen --- */
@@ -4039,9 +4042,10 @@ function x3MailCard(){const apk=x3Mail();let has=false;try{has=apk&&window.Andro
  return x2Card('📬 Facturen en bestellingen uit je mail',`${has?`<p style="margin:0 0 8px">✓ Gekoppeld${S.cfg.mailAt?` · laatst gezocht ${esc(uL(S.cfg.mailAt))}`:''}. De app kijkt elke dag naar nieuwe mails.</p>${S.cfg.mailErr?`<p class="neg" style="font-size:13px">Laatste poging mislukte: ${esc(S.cfg.mailErr)}</p>`:''}<div class="btns"><button class="btn" id="x3MailNow">Nu zoeken</button><button class="btn ghost" id="x3Mail90">Laatste 90 dagen</button><button class="btn ghost" id="x3MailDel">Ontkoppelen</button></div>`:`<ol style="font-size:14px;padding-left:18px;margin:0 0 8px"><li>Zet tweestapsverificatie aan bij je Google-account.</li><li>Maak een app-wachtwoord op <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> (naam: Mijn financiën).</li><li>Vul hieronder je adres en dat wachtwoord van 16 letters in.</li></ol><div class="form" style="grid-template-columns:1fr;gap:8px"><label>E-mailadres<input id="x3MU" type="email" autocomplete="off" placeholder="jij@gmail.com"></label><label>App-wachtwoord<input id="x3MP" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Server<input id="x3MH" value="imap.gmail.com" autocomplete="off"></label></div><div class="btns"><button class="btn" id="x3MailSave">Koppelen en zoeken</button></div>`}<p class="mut" style="font-size:13px">Alleen lezen: de app verplaatst, wist of verstuurt niets. Het wachtwoord blijft op dit toestel, buiten back-ups en synchronisatie. Uit je mails bewaart de app alleen winkel, datum, bedrag en bestelnummer; de mails zelf blijven in je mailbox.</p>`)}
 
 /* --- bonnetjes in bulk --- */
-async function x3Bulk(files){const L=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif)$/i.test(f.name||''));if(!L.length)return;if(L.length===1){onReceipt(L[0]);return}let ok=0,dup=0;const left=[];toast(`${L.length} bonnetjes lezen…`);
- for(let i=0;i<L.length;i++){const f=L[i];$('toastT').textContent=`Bonnetje ${i+1} van ${L.length} lezen…`;try{const rh=await rcHash(f);if(rh&&S.tx.some(t=>t.rh===rh)){dup++;continue}const j=rcFixNames(await ocrReceipt(f));if(j&&j._ok&&j.totaal&&j.artikelen&&j.artikelen.length){const s=rcSave(j);if(s==='dup')dup++;else if(s!=='skip'){ok++;const t=S.tx.filter(x=>x.it&&x.it.length&&Math.abs(Math.abs(+x.a)-Math.abs(+num(String(j.totaal))))<0.01).sort((a,b)=>a.d<b.d?1:-1)[0];if(t&&rh&&!t.rh){t.rh=rh;mark('tx-'+t.d.slice(0,7))}}else left.push(f)}else left.push(f)}catch(e){left.push(f)}}
- renderAll();x3BulkQ=left;toast(`${ok} bonnetje${ok===1?'':'s'} toegevoegd${dup?` · ${dup} stonden er al`:''}${left.length?` · ${left.length} om na te kijken`:''}`);if(left.length)x3BulkNext()}
+async function x3Bulk(files){const L=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif)$/i.test(f.name||''));if(!L.length)return;if(L.length===1){onReceipt(L[0]);return}const left=[];
+ await coFlow(L,async f=>{const again=()=>{if(!coRun)left.push(f);else CO.it.left=1};let ok=0,dup=0;$('impMsg').textContent=`Bonnetje ${f.name} lezen…`;try{const rh=await rcHash(f);if(rh&&S.tx.some(t=>t.rh===rh)){toast('Dit bonnetje stond er al');return}const j=rcFixNames(await ocrReceipt(f));if(j&&j._ok&&j.totaal&&j.artikelen&&j.artikelen.length){const s=rcSave(j);if(s==='dup')dup++;else if(s!=='skip'){ok++;const t=S.tx.filter(x=>x.it&&x.it.length&&Math.abs(Math.abs(+x.a)-Math.abs(+num(String(j.totaal))))<0.01).sort((a,b)=>a.d<b.d?1:-1)[0];if(t&&rh&&!t.rh){t.rh=rh;mark('tx-'+t.d.slice(0,7))}}else again()}else again()}catch(e){again()}
+  if(ok||dup)toast(dup?'Dit bonnetje stond er al':'Bonnetje toegevoegd')},L2=>{left.push(...L2)});
+ renderAll();x3BulkQ=left;if(left.length){toast(`${nkN(left.length,'bonnetje','bonnetjes')} om zelf na te kijken`);x3BulkNext()}}
 let x3BulkQ=[];function x3BulkNext(){const f=x3BulkQ.shift();if(f)setTimeout(()=>onReceipt(f),400)}
 
 /* --- kaartjes in de schermen --- */
@@ -5931,7 +5935,7 @@ async function x32Odd(){const T='Uitleg bij vreemde verrichtingen';let O=[],D=[]
 /* 5. loonbrieven die de app niet kan lezen: door Claude */
 async function x32Lb(list){let ok=0,dup=0,fail=0;for(const f of list||[]){try{const j=await askJSON(lbPrompt()+'\n\nTekst van de loonbrief:\n'+x31Txt(f.lines).slice(0,30000),{maxTokens:8000});const L=Array.isArray(j)?j:j.loonbrieven||[j];const r=lbSave(L);ok+=r.nw;dup+=r.dup}catch(e){fail++}}
  toast([ok?`${ok} loonbrie${ok===1?'f':'ven'} door Claude gelezen`:'',dup?`${dup} stond${dup===1?'':'en'} er al`:'',fail?`${fail} lukte niet`:''].filter(Boolean).join(', ')||'Claude vond geen loonbrief');try{renderAll()}catch(e){}}
-{const _ip=importPayslips;importPayslips=function(list,only){if(!x32On())return _ip.apply(this,arguments);const bad=[],good=[];(list||[]).forEach(f=>{let o=null;try{o=parsePayslip(f.lines)}catch(e){}(o&&(o.totalen.bruto||o.totalen.netto)?good:bad).push(f)});const r=good.length?_ip.call(this,good,only):null;if(bad.length){toast(`${bad.length} loonbrie${bad.length===1?'f':'ven'} laat ik door Claude lezen…`);x32Lb(bad)}return r}}
+{const _ip=importPayslips;importPayslips=function(list,only){if(!x32On())return _ip.apply(this,arguments);const bad=[],good=[];(list||[]).forEach(f=>{let o=null;try{o=parsePayslip(f.lines)}catch(e){}(o&&(o.totalen.bruto||o.totalen.netto)?good:bad).push(f)});const r=good.length?_ip.call(this,good,only):null;if(bad.length){toast(`${bad.length} loonbrie${bad.length===1?'f':'ven'} laat ik door Claude lezen…`);coW.push(x32Lb(bad))}return r}}
 
 /* 6. scans en foto's van documenten: Claude kijkt naar de pagina's */
 async function x32Pages(file,max){if(!window.pdfjsLib&&typeof pdfLib==='function')await pdfLib();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
@@ -6492,13 +6496,13 @@ const x41Naam=(m,i,sn='Doccle')=>((String(m&&m.n||'').replace(/[^\p{L}\d ._-]+/g
 async function x41Verwerk(o){if(x41Aan)return null;x41Aan=true;const site=X41S[o.site]?o.site:'doccle',sn=X41S[site].n,pre=x41Pre(site);const zeg=t=>{try{if(window.Android&&window.Android.shopBusy)window.Android.shopBusy(t)}catch(e){}};
  try{const P=(o.R||[]).filter(r=>r.t==='pdf');S.cfg.docH=S.cfg.docH||[];S.cfg.docIds=S.cfg.docIds||[];const H=new Set(S.cfg.docH),F=[],nieuw=[],namen=new Set();let dup=0;
   for(let i=0;i<P.length;i++){let u;try{u=Uint8Array.from(atob(P[i].b),c=>c.charCodeAt(0))}catch(e){continue}let nm=x41Naam(P[i].m,i,sn);for(let k=2;namen.has(nm);k++)nm=x41Naam(P[i].m,i,sn).replace(/\.pdf$/,` ${k}.pdf`);namen.add(nm);const f=new File([u],nm,{type:'application/pdf'}),h=await x26Hash(f),id=P[i].m&&P[i].m.id?pre+P[i].m.id:'';if(h&&H.has(h)){dup++;if(id&&!S.cfg.docIds.includes(id))S.cfg.docIds.push(id);continue}H.add(h);F.push(f);nieuw.push({h,id})}
-  let uit='';
+  let uit='',niet=0;
   /* in kleine groepen, zodat een onderbreking hooguit een groep opnieuw doet */
   for(let i=0;i<F.length;i+=8){const G=F.slice(i,i+8);zeg(`Document ${i+1} van ${F.length} lezen…`);fdBusy=true;try{location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;
     x12Pend=[];for(const f of G){const rec={name:f.name,id:null};x12Pend.push(rec);rec.id=await x12Store(f,site)}
-    $('impMsg').textContent='';await onMulti(G);const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;const t=$('impMsg').textContent.trim();if(t&&!/Kies per bestand|^Bestand \d+ van \d+ lezen/.test(t)&&uit.length<600)uit+=(uit?' ':'')+t;if(n)$('impGo').click();else if(mfRes.length){csv=null;$('impMap').hidden=true}try{x12Link()}catch(e){}}catch(e){console.warn(site,e)}finally{fdBusy=false}
+    $('impMsg').textContent='';{const r=await onMulti(G);niet+=r&&r.no||0}const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;const t=$('impMsg').textContent.trim();if(t&&!/Kies per bestand|^Bestand \d+ van \d+ lezen/.test(t)&&uit.length<600)uit+=(uit?' ':'')+t;if(n)$('impGo').click();else if(mfRes.length){csv=null;$('impMap').hidden=true}try{x12Link()}catch(e){}}catch(e){console.warn(site,e)}finally{fdBusy=false}
    nieuw.slice(i,i+8).forEach(x=>{if(x.h)S.cfg.docH.push(x.h);if(x.id&&!S.cfg.docIds.includes(x.id))S.cfg.docIds.push(x.id)});S.cfg.docH=S.cfg.docH.slice(-3000);S.cfg.docIds=S.cfg.docIds.slice(-3000);mark('cfg')}
-  const msg=!P.length?`Er kwam geen document binnen. Open eerst één document in ${sn} en tik dan op ‘Ophalen’.`:[F.length&&`${F.length} ${F.length===1?'document':'documenten'} uit ${sn} ingelezen.`,dup&&`${dup} ${dup===1?'stond':'stonden'} er al.`,o.vol&&`Er zijn er nog: open ${sn} opnieuw en tik nog eens op ‘Ophalen’ voor de rest.`].filter(Boolean).join(' ');
+  const msg=!P.length?`Er kwam geen document binnen. Open eerst één document in ${sn} en tik dan op ‘Ophalen’.`:[F.length-niet>0&&`${nkN(F.length-niet,'document','documenten')} uit ${sn} ingelezen.`,niet&&`${niet} niet bewaard, te vinden bij Nog te verwerken.`,dup&&`${dup} ${dup===1?'stond':'stonden'} er al.`,o.vol&&`Er zijn er nog: open ${sn} opnieuw en tik nog eens op ‘Ophalen’ voor de rest.`].filter(Boolean).join(' ');
   x41Uit={site,msg,uit,n:F.length,dup,vorm:P.length<2?x40Vorm(o):''};location.hash='archief';toast(msg);try{renderAll()}catch(e){}return x41Uit}finally{x41Aan=false;zeg('')}}
 {const _s=window.__shop;window.__shop=async()=>{let s='';if(x41Aan||x40Aan)return;try{s=window.Android.shopTake()}catch(e){}if(!s)return;if(!/^\{"app":"mf-tickets","site":"(doccle|acv)"/.test(s)){const A=window.Android;/* tickets: de bestaande weg, met wat al gelezen is */let o=null;try{o=JSON.parse(s)}catch(e){}if(o)await x40Verwerk(o);try{A.shopDone()}catch(e){}return}
  let o=null;try{o=JSON.parse(s)}catch(e){}if(o)await x41Verwerk(o);try{window.Android.shopDone()}catch(e){}}}
@@ -7482,20 +7486,18 @@ const ntKey=n=>String(n||'').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/\
 const NT_KINDS=[['factuur','Factuur'],['kassabon','Kassabon'],['afschrift','Rekeningafschrift'],['loonbrief','Loonbrief'],['attest','Attest of fiscaal document'],['anders','Iets anders']];
 let ntBusy=0,ntSrc='',ntNoAi=0;
 async function ntAdd(file,why){try{if(!file||ntBusy)return;S.cfg.ntL=S.cfg.ntL||[];const k=ntKey(file.name);if(S.cfg.ntL.some(x=>x.name===file.name&&x.size===file.size))return;
- /* al eens gezegd wat dit soort bestand is: meteen opnieuw proberen met die uitleg */
- const kind=(S.cfg.ntKind||{})[k];if(kind&&await ntTryKind(file,kind,true))return;
- const id=uid();const ok=file.size<=6e6?await ntPut(id,file):0;S.cfg.ntL.unshift({id,...(ntSrc?{src:ntSrc}:{}),name:String(file.name||'bestand').slice(0,120),type:file.type||'',size:file.size||0,d:today(),why:String(why||'niet herkend').slice(0,160),kept:!!ok});S.cfg.ntL=S.cfg.ntL.slice(0,40);mark('cfg')}catch(e){console.warn(e)}}
+  const id=uid();const ok=file.size<=6e6?await ntPut(id,file):0;S.cfg.ntL.unshift({id,...(ntSrc?{src:ntSrc}:{}),name:String(file.name||'bestand').slice(0,120),type:file.type||'',size:file.size||0,d:today(),why:String(why||'niet herkend').slice(0,160),kept:!!ok});S.cfg.ntL=S.cfg.ntL.slice(0,40);mark('cfg')}catch(e){console.warn(e)}}
 async function ntLines(file){try{return await pdfLines(await file.arrayBuffer())}catch(e){return null}}
 async function ntTryKind(file,kind,quiet){if(!(typeof x31Can==='function'&&x31Can()))return false;const isPdf=/\.pdf$/i.test(file.name||'')||file.type==='application/pdf';if(!isPdf)return false;const L=await ntLines(file);if(!L)return false;
  if(kind==='afschrift'){if(quiet)return false;location.hash='verrichtingen';setTimeout(()=>{try{$('impBox').open=true;impMeta={name:file.name,nrs:[],ib:''};aiPdf(L)}catch(e){toast('Claude kon het afschrift niet lezen')}},300);return true}
- const lbl=(NT_KINDS.find(x=>x[0]===kind)||[,kind])[1];const r=await x31One(L,`${file.name} (volgens de gebruiker: ${lbl})`);if(!quiet)toast(r.msg);return!!(r&&r.ok)}
+ const lbl=(NT_KINDS.find(x=>x[0]===kind)||[,kind])[1];let r=null;const o=await coFlow([file],async()=>{r=await x31One(L,`${file.name} (volgens de gebruiker: ${lbl})`);toast(r.msg)},()=>toast(r&&r.msg||'Dit document kon niet gelezen worden'));return o.ok>0}
 /* waar bestanden mislukken */
 {const _ft=fileToTx;fileToTx=async function(file){let r;try{r=await _ft.apply(this,arguments)}catch(e){try{await ntAdd(file,'kon niet gelezen worden: '+String(e&&e.message||e).slice(0,80))}catch(_){}throw e}try{if(file&&(!r||(!(r.tx&&r.tx.length)&&!r.payslip&&!r.doc&&(!r.note||/^(niet herkend|kolommen niet herkend)$/.test(r.note)))))ntAdd(file,r&&r.note==='kolommen niet herkend'?'kolommen niet herkend':'geen verrichtingen of document herkend')}catch(e){}return r}}
 {const _op=onPdf;onPdf=async function(file){const r=await _op.apply(this,arguments);try{const m=String($('impMsg')?.textContent||'');if(/kan niet gelezen|geen tekst|Geen verrichtingen herkend|niet lezen|geen leesbare tekst/i.test(m))ntAdd(file,m.split('.')[0])}catch(e){}return r}}
 async function ntRetry(id,kind){const it=(S.cfg.ntL||[]).find(x=>x.id===id);if(!it)return;const f0=await ntGet(id);if(!f0){toast('Het bestand zelf is niet bewaard (te groot). Deel het opnieuw met de app.');return}
  const file=new File([f0],it.name,{type:it.type});ntBusy=1;try{
   if(kind){S.cfg.ntKind=S.cfg.ntKind||{};S.cfg.ntKind[ntKey(it.name)]=kind;mark('cfg');const ok=await ntTryKind(file,kind,false);if(ok&&kind!=='afschrift')ntDrop(id);if(!ok&&!(typeof x31Can==='function'&&x31Can()))toast('Daarvoor is Claude nodig (API-sleutel in Instellingen).');return}
-  location.hash='verrichtingen';setTimeout(()=>{try{$('impBox').open=true;onMulti([file]);ntDrop(id)}catch(e){toast('Opnieuw proberen lukte niet')}},300)}finally{setTimeout(()=>ntBusy=0,4000)}}
+  try{const o=await onMulti([file]);/* een uittreksel: het voorbeeld staat bij Verrichtingen klaar */if(mfRes.some(r=>r.tx.length)){ntDrop(id);location.hash='verrichtingen';setTimeout(()=>{$('impBox').open=true},150)}else if(o&&o.ok)ntDrop(id);else if(o&&!o.no){$('mfBox')?.remove();$('impMap').hidden=true;toast('Nog steeds niet herkend')}}catch(e){toast('Opnieuw proberen lukte niet')}}finally{setTimeout(()=>ntBusy=0,1000)}}
 function ntDrop(id){S.cfg.ntL=(S.cfg.ntL||[]).filter(x=>x.id!==id);ntDel(id);mark('cfg');renderAll()}
 function ntCard(){const L=S.cfg.ntL||[];if(!L.length)return'';return x2Card(`📥 Nog te verwerken (${L.length})`,`<p class="mut" style="margin:0 0 6px;font-size:13px">Bestanden die de app${typeof x31Can==='function'&&x31Can()?' en Claude':''} niet konden plaatsen. Probeer opnieuw, of zeg wat het is: de app onthoudt dat voor gelijkaardige bestanden.</p>`+
  L.map(x=>`<div style="padding:8px 0;border-top:1px dashed var(--line)"><b style="word-break:break-word">${esc(x.name)}</b><br><small class="mut">${esc(dLbl(x.d))} · ${esc(x.why)}${x.kept?'':' · bestand niet bewaard'}</small>
@@ -8874,7 +8876,7 @@ function ublParse(txt){let D;try{D=new DOMParser().parseFromString(String(txt).r
 const ublIs=f=>/\.xml$/i.test(f.name||'')||/^(text|application)\/xml$/.test(f.type||'');
 async function ublFiles(L){const M=[];let ok=0;for(const f of L){const o=ublParse(await f.text());if(!o||!o.a){M.push(`${f.name}: geen UBL-factuur`);continue}if(o.cur!=='EUR'){M.push(`${f.name}: factuur in ${o.cur}, vul ze zelf in`);continue}const r=invSave(o,'ubl');if(!r)continue;ok++;if(r.dup){M.push(`Factuur van ${r.inv.lev} (${f2(r.inv.a)}) stond er al`);continue}if(o.paid&&r.inv.st!=='paid'){r.inv.st='paid';r.inv.pd=o.d}mark('pl');M.push(`Factuur van ${r.inv.lev}: ${f2(r.inv.a)}${r.inv.st==='paid'?', betaald':r.inv.due?', te betalen vóór '+dLbl(r.inv.due):''}`)}
  try{impEnd()}catch(e){}renderAll();toast(M.length>2?`${ok} van ${L.length} facturen gelezen`:M.join('. '));return M}
-document.addEventListener('change',e=>{const t=e.target;if(t.id!=='csvFile'||!t.files||t.files.length!==1||!ublIs(t.files[0]))return;e.stopImmediatePropagation();const f=t.files[0];ublFiles([f]).then(()=>{t.value='';location.hash='planner'})},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='csvFile'||!t.files||t.files.length!==1||!ublIs(t.files[0]))return;e.stopImmediatePropagation();const f=t.files[0];onMulti([f]).then(()=>{t.value=''})},true);
 {const _om=onMulti;onMulti=async function(files){const L=[...files||[]],X=L.filter(ublIs);if(!X.length)return _om.call(this,L);await ublFiles(X);const R=L.filter(f=>!ublIs(f));if(!R.length){mfRes=[];return}return _om.call(this,R)}}
 {const i=$('csvFile');if(i&&!/xml/.test(i.accept))i.accept+=',.xml,text/xml,application/xml';const c=dhC('peppol');Object.assign(c,{n:'Elektronische facturen (UBL en Peppol)',st:'hm',cost:'Gratis. Peppol zelf loopt tussen ondernemingen; je opent het bestand dat je kreeg',alt:'Deel de pdf met de app'});DHA.peppol={go:['verrichtingen','import']}}
 
@@ -9892,13 +9894,12 @@ function imLog(n,ok,m){if(S.demo)return;dhS.h.unshift({s:'files',n:String(n||'Be
 {const _id=importDocs;importDocs=async function(list){try{const r=await _id.apply(this,arguments);const ai=typeof x31Can==='function'&&x31Can();(Array.isArray(r)?r:[]).forEach(x=>{const n=x.f&&x.f.name;if(x.ok)imLog(n,1,x.lbl||'Document verwerkt');else if(ai&&!ntNoAi)imLog(n,2,'Niet herkend door de app, Claude leest het');else if(!ntBusy&&x.f&&x.f.file)ntAdd(x.f.file,'document herkend, maar er stonden geen bruikbare gegevens in')});return r}catch(e){(list||[]).forEach(f=>f&&imLog(f.name,0,'Verwerken lukte niet: '+(e.message||e)));throw e}}}
 {const _bt=bxTry;bxTry=async function(file){const r=await _bt.apply(this,arguments);if(r)imLog(file.name,r.r?1:2,r.msg);return r}}
 {const _na=ntAdd;ntAdd=async function(file,why){const n=(S.cfg.ntL||[]).length,r=await _na.apply(this,arguments);if((S.cfg.ntL||[]).length>n)imLog(file.name,0,why);return r}}
-/* ---- na een update opnieuw proberen, zonder Claude en zonder uittreksels ongevraagd te importeren ---- */
-async function imRetry(quiet){const L=(S.cfg.ntL||[]).filter(x=>x.kept);let done=0,ready=0;if(!L.length||ntBusy)return{done,ready};ntBusy=1;ntNoAi=1;
- try{for(const it of L){try{const f0=await ntGet(it.id);if(!f0)continue;const file=new File([f0],it.name,{type:it.type}),lb0=S.lb.length;const r=await fileToTx(file);let ok=false;
-   if(r&&r.payslip){const o=lbNorm(parsePayslip(r.payslip));if(o.bruto||o.net){importPayslips([{name:it.name,lines:r.payslip}],false);ok=true}}else if(r&&r.doc){const R=await importDocs([{name:it.name,lines:r.doc,file,kind:r.kind}]);ok=!!(R&&R[0]&&R[0].ok)}
-   else if(r&&r.tx&&r.tx.length){it.rdy=r.tx.length;ready++}else if(r&&/^(factuur|bux|loopbaan|individuele rekening|vakantieattest|bestelling|kassabon|e-factuur)/i.test(r.note||''))ok=true;
-   if(ok){done++;S.cfg.ntL=S.cfg.ntL.filter(x=>x.id!==it.id);ntDel(it.id)}}catch(e){console.warn(e)}}}finally{ntBusy=0;ntNoAi=0}
- if(done||ready)mark('cfg');if(!quiet||done||ready)toast(done||ready?`${done?`${nkN(done,'bestand','bestanden')} alsnog verwerkt`:''}${done&&ready?', ':''}${ready?`${nkN(ready,'uittreksel','uittreksels')} klaar om in te lezen`:''}`:'Nog steeds niet herkend');if(done||ready)renderAll();return{done,ready}}
+/* ---- na een update opnieuw proberen, zonder Claude: wat nu wel lukt staat klaar, jij bevestigt ---- */
+async function imRetry(quiet){const L=(S.cfg.ntL||[]).filter(x=>x.kept);let done=0,ready=0;if(!L.length||ntBusy||coIn)return{done,ready};ntBusy=1;ntNoAi=1;
+ try{const F=[];for(const it of L){const f0=await ntGet(it.id);if(f0)F.push({it,f:new File([f0],it.name,{type:it.type})})}
+  if(quiet){for(const{it,f}of F){const p=(await coPlan([f],coMulti))[0];const n=p?p.ok?1:p.tx:0;if(n){it.rdy=n;ready++}}}
+  else if(F.length){const o=await coFlow(F.map(x=>x.f),coMulti,async R=>{for(const f of R){const p=(await coPlan([f],coMulti))[0];if(p&&p.tx){F.find(x=>x.f===f).it.rdy=p.tx;ready++}}});for(const f of o.F||[]){const x=F.find(y=>y.f===f);done++;S.cfg.ntL=S.cfg.ntL.filter(y=>y.id!==x.it.id);ntDel(x.it.id)}if(o.no){if(done)mark('cfg');return{done,ready}}}}catch(e){console.warn(e)}finally{ntBusy=0;ntNoAi=0}
+ if(done||ready)mark('cfg');if(!quiet||ready)toast(done||ready?`${done?`${nkN(done,'bestand','bestanden')} alsnog verwerkt`:''}${done&&ready?', ':''}${ready?`${nkN(ready,'bestand','bestanden')} klaar om in te lezen, zie Importen`:''}`:'Nog steeds niet herkend');if(done||ready)renderAll();return{done,ready}}
 if(window.MF_APK)setTimeout(()=>{try{const v=String(AV().n||''),o=localStorage.getItem('mf-imv');if(!v||v===o)return;localStorage.setItem('mf-imv',v);if(!locked&&!document.body.classList.contains('shareMode'))imRetry(1)}catch(e){console.warn(e)}},20000);
 {const _c=ntCard;ntCard=function(){let h=_c.apply(this,arguments);if(!h)return h;(S.cfg.ntL||[]).forEach(x=>{if(x.rdy)h=h.replace(`data-ntre="${x.id}" style="min-height:36px">Opnieuw proberen`,`data-ntre="${x.id}" style="min-height:36px">Inlezen (${x.rdy})`).replace('btn sec" data-ntre="'+x.id,'btn" data-ntre="'+x.id)});return h.replace(/min-height:36px/g,'min-height:44px')}}
 /* ---- wat ontbreekt per bron, laatste 12 maanden ---- */
@@ -10312,7 +10313,8 @@ window.__mf&&Object.assign(window.__mf,{fmList,fmCard,fmText,fmNote,x10Go:(...a)
 /* ---------- documenten: Claude leest eerst, de app controleert ----------
    Claude krijgt de pdf zelf (opmaak en scans inbegrepen). De app rekent na en vergelijkt met haar eigen regels en je bankrekening.
    Alleen wat klopt, wordt vanzelf bewaard; bij twijfel beslis jij. Bankuittreksels blijven bij de vaste regels: die zijn met het saldo na te kijken. */
-const CF={done:new WeakSet(),n:0,ask:Promise.resolve(),msgs:[]};
+const CO={it:null,back:null,pre:'',q:Promise.resolve()};
+const CF={R:new WeakMap(),err:''};
 const cfOn=()=>{try{return S.cfg.cfOff!==1&&!S.demo&&x31Can()&&!ntNoAi&&(!window.MF_PROV||window.MF_PROV()==='claude')}catch(e){return false}};
 const cfPdf=f=>/\.pdf$/i.test(f&&f.name||'')||f&&f.type==='application/pdf';
 /* uittreksels herkent de app zelf: er staan verrichtingen in én het heet ook zo */
@@ -10320,7 +10322,7 @@ function cfStmt(L){try{if(isRevolutPdf(L)||(typeof rvIs==='function'&&rvIs(L)))r
 /* wat je eerder verbeterde, gaat mee als voorbeeld */
 const CF_F={lev:'leverancier',a:'bedrag',d:'datum',due:'vervaldag',nr:'factuurnummer'};
 function cfLearn(){return plOf('inv').filter(x=>x.ai0).map(x=>{const D=Object.keys(CF_F).filter(k=>String(x.ai0[k]??'')!==String(x[k]??'')&&!(k==='due'&&!x.ai0.due));return D.length?`- ${x.ai0.lev||x.lev} (${x.d}): ${D.map(k=>`${CF_F[k]} was "${x.ai0[k]??''}", juist is "${x[k]??''}"`).join('; ')}`:''}).filter(Boolean).slice(-8)}
-function cfPrompt(name){const L=cfLearn();return`Lees dit document volledig, ook tabellen en kleine druk${name?` (bestand: ${name})`:''}. Het komt in een persoonlijke Belgische budgetapp.
+function cfPrompt(name){const L=cfLearn();return`Lees dit document volledig, ook tabellen en kleine druk${name?` (bestand: ${name})`:''}${(k=>k?`. De gebruiker zei eerder dat zulke bestanden dit zijn: ${k}`:'')((S.cfg.ntKind||{})[ntKey(name)])}. Het komt in een persoonlijke Belgische budgetapp.
 Antwoord met alleen JSON in deze vorm. Vul enkel het deel in dat bij de soort hoort en laat de andere delen weg.
 {"soort":"factuur | creditnota | ontvangstbewijs | kassabon | energieafrekening | loonbrief | aanslagbiljet | fiscale_fiche | attest | polis | contract | terugbetaling | werkloosheid | pensioen | huur | afbetalingsplan | bankuittreksel | effecten | loopbaan | individuele_rekening | vakantieattest | bestelling | anders",
 "titel":"korte titel","afzender":"organisatie","datum":"JJJJ-MM-DD","jaar":"jaar waarover het gaat","samenvatting":"1 of 2 zinnen",
@@ -10349,11 +10351,8 @@ function cfPaid(o){const nm=normN(o.lev).split(' ')[0]||'#',og=String(o.ogm||'')
 function cfInv(j){const f=j.factuur||{},o={lev:String(f.leverancier||j.afzender||'').trim().slice(0,60),nr:String(f.factuurnummer||'').trim().slice(0,40),kn:String(f.klantnummer||'').trim().slice(0,24),d:cfD(f.datum)||cfD(j.datum),due:cfD(f.vervaldag),a:Math.abs(cfN(f.bedrag)),credit:j.soort==='creditnota'||f.terug===true||cfN(f.bedrag)<0,dom:f.domiciliering===true,ib:ibanOk(ibanN(f.iban||''))&&!findAcc(ibanFmt(ibanN(f.iban)))?ibanFmt(ibanN(f.iban)):'',bic:String(f.bic||'').slice(0,11),ogm:cfOgm(f.ogm),btw:String(f.btw_nummer||'').slice(0,16),om:String(f.omschrijving||'').slice(0,60),cur:String(f.munt||'EUR').toUpperCase().slice(0,3),paid:f.betaald===true};
  o.items=(Array.isArray(f.lijnen)?f.lijnen:[]).map(x=>({n:String(x.naam||'').slice(0,80),id:String(x.nummer||'').slice(0,20),a:cfN(x.bedrag)})).filter(x=>x.n&&x.a);const tot=Math.abs(cfN(f.totaal_te_betalen));if(tot>o.a+.004&&Math.abs(cfN(f.vorig_saldo))>0){o.tot=tot;o.pnr=String(f.vorige_referentie||'').slice(0,40)}
  if(S.cats.some(c=>c.id===f.categorie))o.kc=f.categorie;const s=sum(o.items,x=>x.a)+(f.lijnen_zonder_btw?cfN(f.btw):0);o._sum=o.items.length>0&&cfEq(s,o.a,.03);return o}
-/* ---- vragen bij twijfel: één venster met beide lezingen, alles aanpasbaar ---- */
-function cfAsk(title,why,F,file){const run=()=>new Promise(ok=>{let done=false;const bt='min-height:44px';x32Sheet(title,`<p style="margin:0 0 10px">${esc(why)}</p>${F.map((x,i)=>`<label style="display:grid;gap:4px;margin:0 0 12px"><span>${esc(x.l)}</span><input data-cf="${i}" ${x.t==='date'?'type="date"':x.t==='num'?'inputmode="decimal"':''} value="${esc(x.t==='num'?String(x.v||'').replace('.',','):x.v||'')}" style="min-height:44px">${x.alt&&String(x.alt)!==String(x.v)?`<button type="button" class="lnk" data-cfalt="${i}" style="${bt};text-align:left">App las: ${esc(x.t==='num'?f2(x.alt):x.t==='date'?dLbl(x.alt)+' '+String(x.alt).slice(0,4):x.alt)}. Neem dit</button>`:''}</label>`).join('')}`,[['cfOk','Bewaren',''],['cfNo','Later','ghost']]);
- const w=$('x32W');if(file&&typeof pvFile==='function'&&tbIs())pvFile(file);w.querySelector('#x32B').onclick=e=>{const b=e.target.closest('[data-cfalt]');if(!b)return;const x=F[+b.dataset.cfalt],i=w.querySelector(`[data-cf="${b.dataset.cfalt}"]`);i.value=x.t==='num'?String(x.alt).replace('.',','):x.alt;b.remove()};
- $('cfOk').onclick=()=>{const r={};F.forEach((x,i)=>{const v=w.querySelector(`[data-cf="${i}"]`).value.trim();r[x.k]=x.t==='num'?cfN(v):x.t==='date'?cfD(v):v});done=true;x32Close();ok(r)};$('cfNo').onclick=()=>x32Close();const ob=new MutationObserver(()=>{if(!w.isConnected){ob.disconnect();if(!done)ok(null)}});ob.observe(document.body,{childList:true})});
- /* een ander venster eerst laten sluiten */const wait=async()=>{for(let i=0;i<600&&$('x32W');i++)await new Promise(r=>setTimeout(r,500));return run()};return CF.ask=CF.ask.then(wait,wait)}
+/* ---- twijfel: komt met beide lezingen in het overzicht, daar pas je het aan ---- */
+async function cfAsk(title,why,F){const it=CO.it||{},q={};it.ask=1;it.why=why;it.F=F;F.forEach(x=>{const v=it.ed&&x.k in it.ed?it.ed[x.k]:x.v;q[x.k]=x.t==='num'?cfN(v):x.t==='date'?cfD(v):String(v||'').trim()});return q}
 /* ---- bewaren per soort ---- */
 async function cfUp(file,x){try{if(file&&assetsNs&&x&&!x.r){const u=await assetsNs.upload(file);x.r=u.id;mark('pl')}}catch(e){}}
 async function cfSaveInv(j,L,N,file){const o=cfInv(j),R=L.length?parseInvoice(L):{},scan=!N.size;if(!o.a&&!R.a)return{ok:false,msg:'Er staat geen bedrag op dit document.'};if(!o.d)o.d=R.d||'';
@@ -10379,7 +10378,7 @@ async function cfSaveFis(j,L,N,file){const t=j.fiche||{},R=x3Is281(L)?x3Parse281
  if(!ok){const q=await cfAsk(`Klopt deze fiche ${o.t}?`,rv&&!cfEq(v,rv)?'Claude en de app lezen een ander bedrag.':'De app kan deze bedragen nergens mee vergelijken.',[{k:'y',l:'Inkomstenjaar',v:o.y,alt:R.y},{k:'v',l:'Belastbaar bedrag',t:'num',v,alt:rv},{k:'bv',l:'Bedrijfsvoorheffing',t:'num',v:o.bv,alt:R.bv}],file);if(!q||!/^\d{4}$/.test(q.y))return{later:1};o.y=q.y;if(o.t==='281.10')o.bel=q.v;else o.uit=q.v;o.bv=q.bv}
  const r=x3Save281(o);return r?{ok:true,go:'belasting',msg:`Fiscale fiche ${o.t} van ${o.y}${r.dup?' stond er al':`: ${f2(o.bel||o.uit)}`}`}:{ok:false,msg:'Er stonden geen bedragen op deze fiche.'}}
 async function cfSaveAtt(j,L,N,file){const t=j.attest||{},k=/pensioen/i.test(t.soort||'')?'ps':/langetermijn/i.test(t.soort||'')?'lt':/gift/i.test(t.soort||'')?'gift':/syndic|vakbond/i.test(t.soort||'')?'vak':'';if(!k)return cfArch(j,file);let a=Math.abs(cfN(t.bedrag)),y=(String(t.jaar||j.jaar||'').match(/(?:19|20)\d{2}/)||[])[0]||'';
- if(!a||!y||N.size&&!cfIn(N,a)||!N.size){const q=await cfAsk('Klopt dit attest?',X5AK[k]+': kijk het bedrag en het jaar na.',[{k:'y',l:'Jaar',v:y},{k:'a',l:'Bedrag',t:'num',v:a}],file);if(!q||!/^\d{4}$/.test(q.y)||!q.a)return{later:1};a=q.a;y=q.y}
+ {const F=[{k:'y',l:'Jaar',v:y},{k:'a',l:'Bedrag',t:'num',v:a}],q=!a||!y||!cfIn(N,a)?await cfAsk('Klopt dit attest?',X5AK[k]+': kijk het bedrag en het jaar na.',F):coFld(F)||{y,a};if(!q||!/^\d{4}$/.test(q.y)||!q.a)return{later:1};a=q.a;y=q.y}
  const org=String(t.organisatie||j.afzender||'').slice(0,50),A=(S.cfg.att=S.cfg.att||{})[y]=(S.cfg.att||{})[y]||{};A[k]=A[k]||[];const dup=A[k].some(x=>cfEq(x.a,a)&&(normN(x.o)===normN(org)||!x.o||!org));if(!dup)A[k].push({a,o:org,d:today()});mark('cfg');return{ok:true,go:'belasting',msg:`Attest ${X5AK[k].toLowerCase()} ${y}${dup?' stond er al':': '+f2(a)}`}}
 function cfArch(j,file){const x=j.archief||{},r=x38Save({soort:j.soort,samenvatting:j.samenvatting,archief:{...x,titel:j.titel||j.samenvatting||file.name,afzender:j.afzender,datum:cfD(j.datum),jaar:String(j.jaar||''),samenvatting:j.samenvatting}},file.name);return{ok:true,go:'archief',msg:r.dup?`${r.o.titel} stond er al bij Documenten`:`Bewaard bij Documenten: ${r.o.titel}${r.o.act?'. 👉 '+r.o.act:''}`}}
 /* bestaande lezer gebruiken, maar dan voor de soort die Claude herkende */
@@ -10392,21 +10391,123 @@ async function cfSave(j,L,N,file){const s=j.soort;
  if(s==='terugbetaling'||s==='afbetalingsplan'){const k=L.length?docKind(L):'';if(/^(rfd|mut|gvh|apl)$/.test(k)){const _b=ntNoAi;ntNoAi=1;let R;try{R=await importDocs([{name:file.name,lines:L,kind:k,file}])}finally{ntNoAi=_b}if(R&&R[0]&&R[0].ok)return{ok:true,go:'planner',msg:R[0].lbl||'Document verwerkt'}}return cfArch(j,file)}
  if(s==='contract'||s==='anders')return cfArch(j,file);return null}
 const CF_K={factuur:'inv',creditnota:'inv',ontvangstbewijs:'inv',energieafrekening:'inv',kassabon:'bonnetje',loonbrief:'loonbrief',aanslagbiljet:'tax',fiscale_fiche:'f281'};
-/* ---- één bestand; null = laat het aan de vaste regels over ---- */
-async function cfRead(file){if(!cfOn()||!cfPdf(file)||CF.done.has(file))return null;let L=[],pages=0;try{const b=await file.arrayBuffer();L=await pdfLines(b.slice(0));pages=L.filter(l=>l==='<<pagina>>').length+1}catch(e){return null}CF.done.add(file);const T=L.filter(l=>l!=='<<pagina>>');if(T.length&&cfStmt(L))return null;const scan=x31Txt(T).length<30;
- const t0=Date.now(),m=$('impMsg'),pre=/^Bestand \d+ van/.test(m.textContent)?m.textContent.replace(/Claude leest.*$/s,'').trim()+' ':'',say=()=>{const s=Math.round((Date.now()-t0)/1000);m.textContent=`${pre}Claude leest het document…${s>=8?` ${s} seconden`:''}`};say();const tm=setInterval(say,4000);let j=null,err='';
+/* ---- één bestand lezen (één keer, het antwoord blijft bewaard); null = laat het aan de vaste regels over ---- */
+function cfFetch(file){if(!cfOn()||!cfPdf(file))return Promise.resolve(null);if(!CF.R.has(file))CF.R.set(file,cfFetch1(file));return CF.R.get(file)}
+async function cfFetch1(file){let L=[],pages=0;try{const b=await file.arrayBuffer();L=await pdfLines(b.slice(0));pages=L.filter(l=>l==='<<pagina>>').length||1}catch(e){return null}const T=L.filter(l=>l!=='<<pagina>>');if(T.length&&cfStmt(L))return null;const scan=x31Txt(T).length<30;
+ const t0=Date.now(),m=$('impMsg'),say=()=>{const s=Math.round((Date.now()-t0)/1000);m.textContent=`${CO.pre||''}Claude leest het document…${s>=8?` ${s} seconden`:''}`};say();const tm=setInterval(say,4000);let j=null,err='';
  try{/* grote documenten: alleen de tekst, anders wordt het traag en duur */const asDoc=scan||(file.size<=12e6&&pages<=15),P=cfPrompt(file.name);let q=sampleFn.json(asDoc?P:P+'\n---\n'+x31Txt(T).slice(0,60000),{docs:asDoc?[file]:[],maxTokens:16000,model:'claude-sonnet-5-6',onlyClaude:1,cache:false});j=await Promise.race([q,new Promise((_,no)=>setTimeout(()=>no({message:'geen antwoord binnen 3 minuten'}),180000))])}catch(e){err=e&&(e.message||e.code)||'onbekende fout'}finally{clearInterval(tm)}
  if(Array.isArray(j))j=j[0];if(!j||typeof j!=='object'||!j.soort){CF.err=err||'geen bruikbaar antwoord';toast(`Claude kon niet lezen (${CF.err}). De app leest het zelf.`);return null}
- j.soort=String(j.soort).toLowerCase().trim().replace(/\s+/g,'_');let r=null;try{r=await cfSave(j,T,cfNums(T),file)}catch(e){console.warn(e);r=null}if(!r)return null;
- if(r.later){const nm=file.name||'bestand';for(let i=0;i<20&&ntBusy;i++)await new Promise(r=>setTimeout(r,500));try{await ntAdd(file,'je koos om dit later na te kijken')}catch(e){}imLog(nm,2,'Later na te kijken');return{ok:false,later:1,msg:`${nm} staat bij Importen om later na te kijken`}}
+ j.soort=String(j.soort).toLowerCase().trim().replace(/\s+/g,'_');return{j,T}}
+async function cfRead(file){const c=await cfFetch(file);if(!c)return null;const j=structuredClone(c.j);let r=null;try{r=await cfSave(j,c.T,cfNums(c.T),file)}catch(e){console.warn(e);r=null}if(!r)return null;if(CO.it){CO.it.cf=1;if(r.go)CO.it.go=r.go;if(r.later)CO.it.later=1}
+ if(r.later){const nm=file.name||'bestand';await ntAdd(file,'er ontbreekt nog een bedrag of datum');return{ok:false,later:1,msg:`${nm}: er ontbreekt nog een bedrag of datum`}}
  imLog(file.name||'Document',r.ok?1:2,r.msg);if(r.ok){const fe=x12Files().slice().reverse().find(f=>f.name===file.name);if(fe&&CF_K[j.soort]){fe.kind=CF_K[j.soort];mark('cfg')}}return r}
-{const _op=onPdf;onPdf=async function(file){const r=await cfRead(file);if(!r)return _op.apply(this,arguments);csv=null;impRows=[];try{$('csvFile').value='';$('impMap').hidden=true;$('impMsg').textContent=r.msg;impEnd()}catch(e){}renderAll();toast(r.msg);if(r.ok&&r.go&&!r.dup){if(r.per){const l=S.lb.find(x=>x.per===r.per);if(l)lbSel=l.id}location.hash=r.go}}}
-{const _ft=fileToTx;fileToTx=async function(file){const r=await cfRead(file);if(!r)return _ft.apply(this,arguments);CF.msgs.push(r);return{tx:[],cf:1,note:'door Claude gelezen'}}}
-{const _om=onMulti;onMulti=async function(){CF.msgs=[];const r=await _om.apply(this,arguments);const M=CF.msgs;CF.msgs=[];if(M.length){const ok=M.filter(x=>x.ok).length,lt=M.filter(x=>x.later).length,t=M.length===1?M[0].msg:`${nkN(ok,'document','documenten')} verwerkt${lt?`, ${lt} later na te kijken`:''}${M.length-ok-lt?`, ${M.length-ok-lt} zonder bruikbare gegevens`:''}`;if(!mfRes.length){try{$('csvFile').value='';$('impMsg').textContent=t;impEnd()}catch(e){}}renderAll();toast(t)}return r}}
+{const _op=onPdf;onPdf=async function(file){const r=await cfRead(file);if(!r)return _op.apply(this,arguments);csv=null;impRows=[];$('impMap').hidden=true;toast(r.msg)}}
+{const _ft=fileToTx;fileToTx=async function(file){const r=await cfRead(file);if(!r)return _ft.apply(this,arguments);toast(r.msg);return{tx:[],cf:1,note:'door Claude gelezen'}}}
 /* ---- instelling ---- */
 x3W('instellingen',()=>{const k=$('apiKey');if(!k||$('cfSet')||!window.MF_APK)return;const d=document.createElement('div');d.innerHTML='<label class="chk" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cfSet" style="width:20px;height:20px;min-height:20px;accent-color:var(--sky)"> Claude leest documenten eerst</label><p class="mut" style="font-size:14px;margin:0 0 8px">Het volledige document gaat naar Anthropic, ook loonbrieven en aanslagbiljetten. De app rekent na en vraagt je mening bij twijfel. Bankuittreksels leest de app zelf.</p>';(($('x29W')||k.closest('.form'))).after(d);$('cfSet').checked=S.cfg.cfOff!==1});
 document.addEventListener('change',e=>{if(e.target.id==='cfSet'){S.cfg.cfOff=e.target.checked?0:1;mark('cfg');toast(e.target.checked?'Claude leest documenten eerst':'De app leest documenten weer zelf')}});
-window.__mf&&Object.assign(window.__mf,{cfRead,cfOn,cfPrompt,cfLearn,cfNums,cfInv,cfStmt,CF,onPdfT:f=>onPdf(f),onMultiT:f=>onMulti(f),setSample:(f,i)=>{sampleFn=f;sampleImg=!!i}});
+window.__mf&&Object.assign(window.__mf,{cfRead,cfOn,cfPrompt,cfLearn,cfNums,cfInv,cfStmt,CF,onPdfT:f=>onPdf(f),onMultiT:f=>onMulti(f),CO,coFlow,coPlan,setSample:(f,i)=>{sampleFn=f;sampleImg=!!i}});
+/* ---------- documenten importeren: eerst een overzicht, dan pas bewaren ----------
+   Elk document loopt eerst als proef op een kopie van je gegevens. Zo is precies te zien wat het zou veranderen, voor elke soort en zonder iets te bewaren.
+   Pas na Bevestigen gebeurt hetzelfde op je echte gegevens, met je aanpassingen. Annuleren gooit alleen de proef weg. Je blijft op je scherm. */
+const CO_N={att:'Attesten',ajb:'Gegevens van je aanslagbiljet',fis:'Fiscale fiches',adocs:'Documenten',wwm:'Werkloosheidsuitkeringen',bux:'BUX-overzicht'},CO_SKIP=/^(files|ntL|ntKind|bonH|docH|docIds|xmlSeen|mseen|lacc|imp.*|lbNo|bxMail|nrs?|pn|seen.*)$/;
+/* ---- wat verandert er? ---- */
+function coSig(){const M={};['tx','pl','lb','sub','acc','docs','goal','debt'].forEach(k=>{M[k]=new Map((S[k]||[]).map(x=>[x.id,JSON.stringify(x)]))});M.cfg={};Object.keys(S.cfg).forEach(k=>{if(!CO_SKIP.test(k))M.cfg[k]=JSON.stringify(S.cfg[k])});return M}
+const coTx=t=>`${titleOf(t)}, ${dLbl(t.d)}, ${f2(t.a)}`;
+function coDiff(A){const B=coSig(),D=[],add=(t,go,main)=>D.push({t,go,main});const ch=k=>(S[k]||[]).map(x=>{const a=A[k].get(x.id),b=B[k].get(x.id);return a===b?null:{x,o:a&&JSON.parse(a)}}).filter(Boolean);
+ ch('pl').forEach(({x,o})=>{const n={inv:'factuur',tax:'aanslagbiljet',rfd:'terugbetaling',gvh:'getuigschrift'}[x.k]||'planning',nm=x.lev||x.n||x.soort||'';const t=x.t&&S.tx.find(t=>t.id===x.t);
+  if(!o)add(`Nieuw: ${n}${nm?' van '+nm:''}${t?`, gekoppeld aan je betaling van ${dLbl(t.d)}`:x.st==='paid'?', staat op betaald':''}`,x.k==='tax'?'belasting':'planner',1);else add(`Bijgewerkt: ${n}${nm?' van '+nm:''}${o.st!==x.st&&x.st==='paid'?', nu betaald':t&&o.t!==x.t?`, gekoppeld aan je betaling van ${dLbl(t.d)}`:''}`,'planner')});
+ ch('lb').forEach(({x,o})=>add(`${o?'Bijgewerkt':'Nieuw'}: loonbrief ${mLbl(x.per)}`,'loon',!o));
+ ch('sub').forEach(({x,o})=>add(o?`Vaste kost ${x.n}${Math.abs(+o.a-+x.a)>.004?`: ${f2(o.a)} wordt ${f2(x.a)}`:' bijgewerkt'}`:`Nieuwe vaste kost: ${x.n}, ${f2(x.a)}`,'abonnementen'));
+ ch('acc').forEach(({x,o})=>add(o?`Rekening ${x.n} bijgewerkt`:`Nieuwe rekening: ${x.n}`,'vermogen'));
+ const T=ch('tx'),nw=T.filter(y=>!y.o),up=T.filter(y=>y.o);nw.slice(0,4).forEach(y=>add('Nieuwe verrichting: '+coTx(y.x),'verrichtingen',1));if(nw.length>4)add(`En nog ${nkN(nw.length-4,'nieuwe verrichting','nieuwe verrichtingen')}`,'verrichtingen');
+ up.slice(0,3).forEach(y=>add('Aangevuld: '+coTx(y.x),'verrichtingen'));if(up.length>3)add(`En nog ${nkN(up.length-3,'verrichting','verrichtingen')} aangevuld`,'verrichtingen');
+ ['docs','goal','debt'].forEach(k=>ch(k).forEach(({x})=>add(`${{docs:'Document',goal:'Spaardoel',debt:'Schuld'}[k]}: ${x.n||x.t||''}`,k==='docs'?'archief':'vermogen')));
+ const other=Object.keys(B.cfg).filter(k=>A.cfg[k]!==B.cfg[k]);other.forEach(k=>{if(CO_N[k])add(CO_N[k]+' bijgewerkt',k==='adocs'?'archief':k==='wwm'?'loon':'belasting')});return{D,cfg:other.length}}
+/* ---- velden die je in het overzicht kunt aanpassen: genomen waar de app ze bewaart, dus voor elke weg hetzelfde ---- */
+function coFld(F){const it=CO.it;if(!it||it.ask)return null;if(!it.F)it.F=F;return it.ed?Object.fromEntries(F.map(x=>[x.k,x.k in it.ed?it.ed[x.k]:x.v])):null}
+{const _f=invSave;invSave=function(o){if(coIn&&o&&o.a){const a0=+o.a,q=coFld([{k:'lev',l:'Leverancier',v:o.lev||''},{k:'a',l:'Bedrag',t:'num',v:o.a},{k:'d',l:'Datum',t:'date',v:o.d||''},{k:'due',l:'Vervaldag',t:'date',v:o.due||''},{k:'nr',l:'Factuurnummer',v:o.nr||''}]);if(q){Object.assign(o,q);if(!cfEq(o.a,a0)){o.items=[];delete o.tot;delete o.pnr}}}return _f.apply(this,arguments)}}
+{const _f=taxSave;taxSave=function(o){if(coIn&&o&&o.a!=null){const q=coFld([{k:'aj',l:'Aanslagjaar',v:String(o.aj||'')},{k:'bet',l:'Te betalen',t:'num',v:o.a<0?-o.a:0},{k:'ter',l:'Terug te krijgen',t:'num',v:o.a>0?o.a:0},{k:'due',l:'Te betalen vóór',t:'date',v:o.due||''}]);if(q){if(/^\d{4}$/.test(q.aj)&&q.aj!==String(o.aj)){o.aj=q.aj;o.inc=String(+q.aj-1)}o.a=q.ter?Math.abs(q.ter):-Math.abs(q.bet||0)||0;o.due=q.due}}return _f.apply(this,arguments)}}
+{const _f=x3Save281;x3Save281=function(o){if(coIn&&o&&o.y){const b=!!o.bel,q=coFld([{k:'y',l:'Inkomstenjaar',v:String(o.y)},{k:'v',l:'Belastbaar bedrag',t:'num',v:o.bel||o.uit||0},{k:'bv',l:'Bedrijfsvoorheffing',t:'num',v:o.bv||0}]);if(q){if(/^\d{4}$/.test(q.y))o.y=q.y;o[b?'bel':'uit']=q.v;o.bv=q.bv}}return _f.apply(this,arguments)}}
+{const _f=lbSave;lbSave=function(L){if(coIn&&L&&L.length===1&&L[0]&&!L[0].fout){const o=L[0],n=lbNorm(o),q=coFld([{k:'per',l:'Maand (JJJJ-MM)',v:n.per||''},{k:'bruto',l:'Brutoloon',t:'num',v:n.bruto||0},{k:'net',l:'Netto',t:'num',v:n.net||0},{k:'fnet',l:'Uitbetaald',t:'num',v:n.fnet||0}]);
+ if(q){if(!cfEq(q.bruto,n.bruto)||!cfEq(q.net,n.net)||!cfEq(q.fnet,n.fnet))o.totalen={...(o.totalen||{}),bruto:q.bruto,netto:q.net,finaal_netto:q.fnet};if(q.per!==n.per&&/^\d{4}-\d{2}$/.test(q.per)){o.periode_van=q.per+'-01';o.periode_tot=q.per+'-28'}}}return _f.apply(this,arguments)}}
+{const _f=rcSave;rcSave=function(j){if(coIn&&j){const q=coFld([{k:'winkel',l:'Winkel',v:j.winkel||''},{k:'totaal',l:'Totaal',t:'num',v:cfN(j.totaal)},{k:'datum',l:'Datum',t:'date',v:cfD(j.datum)}]);if(q)j={...j,...q}}return _f.call(this,j)}}
+/* ---- tijdens een proef blijft alles buiten de kopie stil; tijdens het bewaren komt er één melding op het einde ---- */
+{const _f=toast;toast=function(m){if(coIn){if(CO.it&&m)CO.it.T.push(String(m));return}return _f.apply(this,arguments)}}
+{const _f=mark;mark=function(){if(coRun){SC.clear();txVer++;return}return _f.apply(this,arguments)}}
+{const _f=renderAll;renderAll=function(){if(!coIn)return _f.apply(this,arguments)}}
+Object.keys(R).forEach(k=>{const _f=R[k];R[k]=function(){if(!coRun)return _f.apply(this,arguments)}});
+{const _f=imLog;imLog=function(){if(!coRun)return _f.apply(this,arguments)}}
+{const _f=ntAdd;ntAdd=async function(){if(!coRun)return _f.apply(this,arguments)}}
+{const _f=flush;flush=function(){if(!coRun)return _f.apply(this,arguments)}}
+['put','del'].forEach(k=>{const _f=x12DB[k];x12DB[k]=function(){return coRun?Promise.resolve(null):_f.apply(this,arguments)}});
+/* komt er net dan een mail of bankmelding binnen, dan wacht die even */
+{const _f=pullNotifs;pullNotifs=function(){if(coRun){setTimeout(pullNotifs,1500);return}return _f.apply(this,arguments)}}
+{const _f=window.__mailB;if(_f)window.__mailB=function(j){if(coRun){setTimeout(()=>window.__mailB(j),1000);return}return _f.apply(this,arguments)}}
+{const _f=importDocs;importDocs=function(){const p=_f.apply(this,arguments);if(coIn)coW.push(p);return p}}
+/* hetzelfde bestand maar één keer uitlezen: elke lezer vraagt het opnieuw, en een proef doet alles twee keer */
+function coHash(b){const u=b instanceof Uint8Array?b:new Uint8Array(b);let h=2166136261,g=5381;for(let i=0;i<u.length;i++){h=Math.imul(h^u[i],16777619);g=(Math.imul(g,33)+u[i])|0}return u.length+'.'+(h>>>0)+'.'+(g>>>0)}
+{const C=new Map(),_f=pdfLines;pdfLines=async function(buf){const k=coHash(buf);if(!C.has(k)){C.set(k,_f.call(this,buf));if(C.size>40)C.delete(C.keys().next().value)}let L;try{L=await C.get(k)}catch(e){C.delete(k);throw e}const o=L.slice();o.cols=L.cols;return o}}
+const coMem=f=>{const C=new Map();return async function(file){const k=coIn?await x26Hash(file):'';if(!k)return f.apply(this,arguments);if(!C.has(k)){C.set(k,f.apply(this,arguments));if(C.size>12)C.delete(C.keys().next().value)}try{const r=await C.get(k);return r&&typeof r==='object'?structuredClone(r):r}catch(e){C.delete(k);throw e}}};
+ocrText=coMem(ocrText);ocrReceipt=coMem(ocrReceipt);
+function coAi(){const o=sampleFn;if(!o||o.co)return o;const C=new Map(),key=(p,op)=>JSON.stringify(p)+((op&&[].concat(op.images||[],op.docs||[]))||[]).map(f=>f&&f.size).join(),hit=(k,fn)=>{if(!C.has(k))C.set(k,fn());return C.get(k).then(r=>r&&typeof r==='object'?structuredClone(r):r)};
+ const w=(p,op)=>hit('t'+key(p,op),()=>Promise.resolve(o(p,op)));Object.assign(w,o);w.co=1;if(o.json)w.json=(p,op)=>hit('j'+key(p,op),()=>Promise.resolve(o.json(p,op)));return w}
+/* ---- één document uitvoeren, tot en met alles waar het nog op wacht ---- */
+async function coRunOne(it,exec){CO.it=it;it.T=[];coW=[];it.cf=0;it.later=0;it.err='';$('impMsg').textContent='';csv=null;impRows=[];mfRes=[];try{await exec(it.f);while(coW.length)await Promise.allSettled(coW.splice(0))}catch(e){console.warn(e);it.err=String(e&&e.message||e).slice(0,140)}
+ it.tx=Math.max(impRows.length,sum(mfRes,r=>r.tx.length),$('rvAcc')?1:0);const m=it.T.filter(t=>!/^Claude kon niet lezen/.test(t)).pop()||String($('impMsg').textContent||'').trim();it.msg=m;$('impMsg').textContent='';
+ $('rvAcc')?.remove();$('mfBox')?.remove();$('impMap').hidden=true;$('mAcc').closest('.form').hidden=false;csv=null;impRows=[];mfRes=[]}
+/* ---- de proef ---- */
+async function coPlan(files,exec,stop){const I=files.map(f=>({f}));const real=S,sel=lbSel,ai=sampleFn,as=assetsNs,w=CO.ai||coAi();CO.real=real;const kopie=structuredClone(real);S=kopie;assetsNs=null;sampleFn=w;coRun=1;coIn=1;SC.clear();txVer++;
+ try{for(const it of I){if(stop&&stop())break;const A=coSig();await coRunOne(it,exec);const{D,cfg}=coDiff(A);it.D=D;const no=/niet herkend|kon (?:dit |de )?\S* ?niet|geen (?:verrichtingen|leesbare|bruikbare|bedrag|tekst)|daar maakt de app niets van/i.test(it.msg);
+  it.dup=!D.length&&!it.later&&/stond(?:en)? er al|staat er al|al ingelezen/i.test(it.msg);it.ok=!it.err&&!it.tx&&(D.length>0||it.dup||!!it.later||(!no&&!!it.msg&&(cfg>0||!!it.cf&&!!it.F)))}}
+ finally{if(S===kopie)S=real;lbSel=sel;assetsNs=as;if(sampleFn===w)sampleFn=ai;coRun=0;coIn=0;CO.it=null;SC.clear();txVer++}return I}
+/* ---- echt bewaren ---- */
+async function coDoe(I,exec){const ai=sampleFn,w=CO.ai||coAi();sampleFn=w;coIn=1;try{for(const it of I){const A=coSig();await coRunOne(it,exec);it.D=coDiff(A).D;it.klaar=!it.err&&!it.later}}finally{if(sampleFn===w)sampleFn=ai;coIn=0;CO.it=null}}
+/* niet bewaard: ook het bestand dat bij het kiezen al klaargezet was, gaat weg. Kwam het uit je map of Doccle, dan blijft het bij Nog te verwerken staan */
+async function coWeg(f){for(let i=0;i<20&&x12Pend.some(r=>r.name===f.name&&!r.id);i++)await new Promise(r=>setTimeout(r,100));const P=x12Pend.filter(r=>r.name===f.name&&r.id);P.forEach(p=>{x12DB.del('files',p.id);S.cfg.files=x12Files().filter(x=>x.id!==p.id)});x12Pend=x12Pend.filter(r=>r.name!==f.name);if(P.length)mark('cfg');if(fdBusy)await ntAdd(f,'je bewaarde dit niet bij het ophalen')}
+/* ---- het overzicht ---- */
+function coSheet(I,O){return new Promise(ok=>{let uit=null;const one=I.length===1,nw=I.filter(x=>!x.dup);const fld=(x,i,k)=>{const v=x.t==='num'?(x.v?cfN(x.v).toFixed(2).replace('.',','):''):x.v||'';const alt=x.alt&&String(x.alt)!==String(x.v)&&!(x.t==='num'&&cfEq(x.alt,x.v));
+   return`<label style="display:grid;gap:4px;margin:0 0 12px"><span>${esc(x.l)}</span><input data-cof="${i}:${k}" ${x.t==='date'?'type="date"':x.t==='num'?'inputmode="decimal"':''} value="${esc(v)}" style="min-height:44px">${alt?`<button type="button" class="lnk" data-coalt="${i}:${k}" style="min-height:44px;text-align:left">App las: ${esc(x.t==='num'?f2(x.alt):x.t==='date'?dLbl(x.alt)+' '+String(x.alt).slice(0,4):x.alt)}. Neem dit</button>`:''}</label>`};
+  const html=I.map((it,i)=>`<div style="${i?'border-top:1px solid var(--line);padding-top:12px;':''}margin-bottom:12px"><label style="display:flex;gap:10px;align-items:flex-start;min-height:44px"><input type="checkbox" data-co="${i}" ${it.dup?'disabled':'checked'} ${one?'hidden':''} style="width:22px;height:22px;min-height:22px;margin-top:2px;flex:none;accent-color:var(--sky)"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(it.msg||'Document')}</b><br><span class="mut" style="font-size:14px">${esc(it.f.name||'')}</span></span></label>
+   ${it.why?`<p class="neg" style="margin:6px 0">Kijk dit na: ${esc(it.why)}</p>`:''}${it.D.length?`<ul style="margin:6px 0 8px 18px;padding:0">${it.D.slice(0,6).map(d=>`<li style="overflow-wrap:anywhere">${esc(d.t)}</li>`).join('')}</ul>`:''}
+   ${it.F&&!it.dup?`<details ${one||it.why?'open':''}><summary style="padding:11px 0;cursor:pointer">Gegevens aanpassen</summary><div style="margin-top:6px">${it.F.map((x,k)=>fld(x,i,k)).join('')}</div></details>`:''}</div>`).join('')+(O.length?`<p class="mut" style="margin:0">${nkN(O.length,'ander bestand komt','andere bestanden komen')} hierna aan de beurt.</p>`:'');
+  x32Sheet(one?(nw.length?'Dit document bewaren?':'Dit document stond er al'):nw.length?`${nkN(I.length,'document','documenten')} bewaren?`:'Deze documenten stonden er al',html,nw.length?[['coOk','Bevestigen',''],['coNo','Annuleren','ghost']]:[['coNo','Sluiten','']]);
+  /* de knoppen blijven in beeld, ook bij een lange lijst */{const c=$('x32W').firstElementChild,b=c.querySelector(':scope>.btns'),g=getComputedStyle(c);b.style.cssText+=`;position:sticky;bottom:-${g.paddingBottom};background:${g.backgroundColor};padding:10px 0 ${g.paddingBottom};margin-bottom:-${g.paddingBottom};border-top:1px solid var(--line)`}
+  const w=$('x32W'),lab=()=>{const n=w.querySelectorAll('[data-co]:checked').length,b=$('coOk');if(!b)return;b.disabled=!n;b.textContent=one?'Bevestigen':`Bevestigen (${n})`};lab();
+  w.onchange=e=>{if(e.target.dataset.co!=null)lab()};w.querySelector('#x32B').onclick=e=>{const b=e.target.closest('[data-coalt]');if(!b)return;const[i,k]=b.dataset.coalt.split(':'),x=I[i].F[k];w.querySelector(`[data-cof="${b.dataset.coalt}"]`).value=x.t==='num'?cfN(x.alt).toFixed(2).replace('.',','):x.alt;b.remove()};
+  if(nw.length)$('coOk').onclick=()=>{uit=I.filter((it,i)=>w.querySelector(`[data-co="${i}"]`).checked);uit.forEach(it=>{const i=I.indexOf(it);if(!it.F)return;const ed={};it.F.forEach((x,k)=>{const v=w.querySelector(`[data-cof="${i}:${k}"]`).value.trim(),n=x.t==='num'?cfN(v):x.t==='date'?cfD(v):v,o=x.t==='num'?cfN(x.v):x.v||'';if(n!==o)ed[x.k]=n});it.ed=Object.keys(ed).length?ed:null});x32Close()};
+  $('coNo').onclick=()=>x32Close();const ob=new MutationObserver(()=>{if($('x32W')===w)return;ob.disconnect();ok(uit)});ob.observe(document.body,{childList:true});if(window.__coAuto)setTimeout(()=>($('coOk')||$('coNo')).click(),0)})}
+/* een tik naast het overzicht sluit het niet: zo raak je niets kwijt */
+document.addEventListener('click',e=>{if(e.target.id==='x32W'&&($('coNo')||$('coStop'))){e.stopPropagation();e.preventDefault()}},true);
+/* ---- de hele weg: lezen, proef, overzicht, bewaren. rest krijgt wat geen document is ---- */
+const coDocKan=f=>cfPdf(f)||ublIs(f)||/^image\//.test(f.type||'')||/\.(jpe?g|png|webp)$/i.test(f.name||'');
+function coFlow(files,exec,rest){const p=CO.q.then(()=>coFlow1([...files],exec,rest));CO.q=p.catch(()=>{});return p}
+async function coFlow1(files,exec,rest){const C=[],O=[],res={ok:0,no:0,F:[]};for(const f of files){let st=!coDocKan(f);if(!st&&cfPdf(f)){try{const L=await pdfLines(await f.arrayBuffer());st=cfStmt(L)&&!bxIs(L)}catch(e){}}(st?O:C).push(f)}
+ let I=[];if(C.length){if(!coVrij())await coWacht();for(let i=0;i<C.length;i++){CO.pre=files.length>1?`Bestand ${files.indexOf(C[i])+1} van ${files.length}: `:'';await cfFetch(C[i])}CO.pre='';await coWacht();CO.ai=coAi();
+  try{x32Sheet(C.length>1?'Documenten lezen':'Document lezen','<p class="mut">Even geduld…</p>',[['coStop','Annuleren','ghost']]);$('coStop').onclick=()=>x32Close();I=await coPlan(C,exec,()=>!$('x32W'));
+   if(!$('x32W')){res.no=C.length;await coEinde(res,files,'Niets bewaard');return res}
+   const D=I.filter(x=>x.ok);res.dup=D.filter(x=>x.dup).length;I.filter(x=>!x.ok).forEach(x=>(x.tx||!D.length?O:res.x=res.x||[]).push(x.f));O.sort((a,b)=>files.indexOf(a)-files.indexOf(b));
+   if(D.length&&(D.some(x=>!x.dup)||!fdBusy)){const nw=D.filter(x=>!x.dup),y0=scrollY;const sel=await coSheet(D,[...O,...(res.x||[])]);
+    if(!sel&&nw.length){for(const x of D)await coWeg(x.f);res.no=nw.length;await coEinde(res,files,'Geannuleerd, er is niets bewaard');return res}
+    if(sel&&sel.length){await coDoe(sel,exec);const g=sel.filter(x=>x.klaar);res.ok=g.length;res.F=g.map(x=>x.f);res.no=D.filter(x=>!x.dup).length-g.length;for(const x of D)if(!x.klaar&&!x.later)await coWeg(x.f);renderAll();if(Math.abs(scrollY-y0)>2)window.scrollTo(0,y0);
+     const go=(sel.length===1&&sel[0].go)||(g[0]&&(g[0].D.find(d=>d.main)||g[0].D[0]||{}).go)||'',lb=go==='loon'&&g[0]?S.lb[S.lb.length-1]:null,mis=sel.length-g.length;res.msg=g.length===1&&!mis?g[0].msg:`${nkN(g.length,'document','documenten')} bewaard${mis?`, ${mis} niet gelukt`:''}`;res.go=go;res.lb=lb&&lb.id}}
+   else{if($('x32W'))x32Close();if(D.length)res.msg=D.length===1?D[0].msg:`${D.length} documenten stonden er al`;for(const x of D)await coWeg2(x.f)}
+   for(const f of res.x||[])await ntAdd(f,'geen document of verrichtingen herkend')}
+  finally{CO.pre=''}}
+ if(O.length&&rest){/* wat Claude al las, niet nog eens vragen */const ai=sampleFn,w=CO.ai;if(w)sampleFn=w;try{await rest(O)}finally{if(w&&sampleFn===w)sampleFn=ai;CO.ai=null}if(res.msg)toast(res.msg);CO.back=null}else{CO.ai=null;await coEinde(res,files,res.msg||'')}return res}
+/* een dubbel uit je map of Doccle hoeft nergens te blijven staan */
+async function coWeg2(f){const b=fdBusy;fdBusy=false;try{await coWeg(f)}finally{fdBusy=b}}
+const coVrij=()=>!$('x32W');
+async function coWacht(){for(let i=0;i<1200&&!coVrij();i++)await new Promise(r=>setTimeout(r,500))}
+/* klaar: terug naar waar je was */
+async function coEinde(res,files,msg){if($('x32W')&&$('coStop'))x32Close();csv=null;impRows=[];mfRes=[];try{$('csvFile').value='';$('impMap').hidden=true;$('impMsg').textContent=msg||'';impEnd()}catch(e){}
+ /* gedeeld vanuit een andere app: terug, tenzij je intussen zelf al ergens heen ging */const B=CO.back;CO.back=null;if(B&&files.some(f=>f.name===B.f)&&location.hash==='#verrichtingen')location.hash=B.h||'#overzicht';
+ if(msg){if(res.ok&&res.go)toast(msg,()=>{if(res.lb&&S.lb.some(l=>l.id===res.lb))lbSel=res.lb;location.hash=res.go},'Bekijk');else toast(msg)}}
+const coM0=onMulti,coP0=onPdf;
+function coMulti(f){return coM0([f])}
+onMulti=function(files){return coIn?coM0(files):coFlow(files,coMulti,L=>coM0(L))};
+onPdf=function(file){return coIn?coP0(file):coFlow([file],coP0,L=>coP0(L[0]))};
+window.__mf&&Object.assign(window.__mf,{coSig,coDiff,coM0,coP0,routeShare,x12DBk:()=>x12DB.keys('files'),x32Close:()=>x32Close()});
 /* --- kop altijd zichtbaar op de gsm --- */
 {const hd=document.querySelector('header.wrap');const setH=()=>{document.documentElement.style.setProperty('--hh',(matchMedia('(max-width:760px)').matches?hd.offsetHeight:0)+'px')};let lastC=null;
  const onS=()=>{const room=document.documentElement.scrollHeight-innerHeight;const c=lastC?scrollY>8:(scrollY>40&&room>160);if(c!==lastC){lastC=c;hd.classList.toggle('compact',c);setH()}};addEventListener('scroll',onS,{passive:true});addEventListener('resize',setH);try{new ResizeObserver(setH).observe(hd,{box:'border-box'})}catch(e){}setH();onS();

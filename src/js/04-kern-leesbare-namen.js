@@ -192,7 +192,7 @@ $('paySug').addEventListener('click',e=>{const i=e.target.dataset.psa;if(i==null
 $('bApply').onclick=()=>{let n=0;const ms=new Set();S.tx.forEach(t=>{if(!t.c||(!cat(t.c)&&t.c!=='inc')){const c=categorize(t.n,t.a);if(c){t.c=c;n++;ms.add('tx-'+t.d.slice(0,7))}}});mark(...ms);toast(`${n} verrichtingen ingedeeld`)};
 
 /* ---------- back-up ---------- */
-const backup=()=>{const j=JSON.stringify({...S,demo:false,app:'mijn-financien',v:2});try{if(typeof x6BakAfter==='function')x6BakAfter(j)}catch(e){}return j};
+const backup=()=>{const j=JSON.stringify({...(coRun?CO.real:S),demo:false,app:'mijn-financien',v:2});try{if(typeof x6BakAfter==='function')x6BakAfter(j)}catch(e){}return j};
 async function dl(name,data,fallback){try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:name,data});toast('Bestand klaar')}catch(e){$('io').value=fallback??data;toast('Downloaden lukt hier niet — de inhoud staat in het tekstvak, kopieer ze zelf')}}
 $('bJson').onclick=()=>{dl(`financien-backup-${today()}.json`,backup());S.cfg.mbd=today();mark('cfg')};
 function bkShare(){try{const b64=btoa(unescape(encodeURIComponent(backup())));if(window.Android&&window.Android.shareFile&&window.Android.shareFile(`mijn-financien-backup-${today()}.json`,'application/json',b64)){S.cfg.mbd=today();mark('cfg');return true}}catch(e){console.warn(e)}toast('Delen kan alleen in de app op je telefoon');return false}
