@@ -580,3 +580,27 @@ Documenten importeren: eerst overzicht, dan pas bewaren
 - [ ] Facturen uit mail in hetzelfde overzicht (samen met "Facturen uit mail ook eerst door Claude")
 - [ ] Map: een bankuittreksel uit je gevolgde map wordt nog zonder vragen ingelezen
 - [x] **Kassaticket naar Voorraad** — knop Naar Voorraad bij een verrichting met artikelen; stuurt alleen winkel, datum en artikelen naar de app Voorraad (1.1 of nieuwer). Module `99-s99zk-naar-voorraad.js` (nv).
+
+## Unreal-stijl: 3D-beelden (voorstel 1 januari 2027, nog niet gebouwd)
+
+Zoals in de app ChargerCheck Local: een donkere 3D-ruimte met mist, glas, gloed en een natte vloer, live getekend met
+WebGL 2 in de WebView. De shaders en modellen staan in `davyjoos-cmyk/ChargerCheck-Local`, map `app/src/main/java/be/chargercheck/local/scene`.
+
+Afspraken
+- Schakelaar "Stijl: Gewoon / Unreal" in Instellingen; Gewoon blijft standaard, donker en licht thema blijven zoals ze zijn
+- Alleen lezen wat al op het scherm staat: geen wijziging aan gegevens of opslag, geen herinstallatie
+- Cijfers en lijsten blijven scherp en vlak; op werkschermen (Verrichtingen, Documenten, Instellingen) alleen glas en een rustige achtergrond
+- Zuinig: bewegen bij aanraken of wijzigen, daarna stil; lagere scherpte als het toestel niet volgt, en vanzelf terug naar Gewoon als 3D niet start
+- Alles in een eigen bestand in `src/js`, om botsingen met ander werk te vermijden
+- Nakijken op de gsm en op de tablet (Teclast), want de app is al groot
+
+Stap 1, daarna een APK om te beoordelen
+- [ ] Basisstijl: 3D-ruimte, glazen kaarten, gloed en de schakelaar
+- [ ] Overzicht: glazen kluis met vloeistof op "veilig te besteden", van groen naar rood als het budget opraakt
+- [ ] Vermogen: stad van lichtgevende torens, één per rekening of belegging; tik op een toren voor het saldo
+
+Stap 2, na goedkeuring van stap 1
+- [ ] Budget: glazen buis per categorie die zich vult, en rood overloopt boven budget
+- [ ] Doelen: raket of munttoren die groeit met het spaarbedrag
+- [ ] Cashflow: lichtspoor door de komende maanden, met een rode dip bij een tekort
+- [ ] Beleggingen: draaiende munten en staven, groter bij een grotere waarde
