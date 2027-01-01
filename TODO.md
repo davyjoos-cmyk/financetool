@@ -568,3 +568,12 @@ Documenten via Claude
   - [ ] Twijfel niet met een venster tijdens het ophalen, maar verzameld op een lijst om na te kijken
   - [ ] Geen dubbels: dezelfde factuur uit mail en uit een gekozen pdf hoort één factuur te zijn
   - [ ] Maximum aantal mails per keer en de geschatte kost tonen; elke mail maar één keer laten lezen
+
+Documenten importeren: eerst overzicht, dan pas bewaren
+- [ ] Altijd een overzicht tonen vóór er iets bewaard wordt, met "Bevestigen" en "Annuleren", ook als alles klopt (nu bewaart de app zekere documenten, loonbrieven en aanslagbiljetten meteen)
+  - [ ] Per document: soort, leverancier, bedrag, datum, vervaldag en wat er verandert (nieuw, stond er al, gekoppeld aan een betaling, abonnement bijgewerkt); alles aanpasbaar
+  - [ ] Meerdere bestanden: één lijst met een vinkje per document, niet per bestand een apart venster
+  - [ ] Eén overzicht voor alles: pdf, foto, delen vanuit een andere app, map, mail en bankuittreksels
+- [ ] Annuleren laat echt niets achter: geen factuur, loonbrief, koppeling, bijgewerkt abonnement, opgeslagen bestand of melding; opnieuw inlezen blijft mogelijk
+- [ ] Niet verspringen van scherm: na Bevestigen en na Annuleren op hetzelfde scherm en dezelfde plaats blijven, met een knop "Bekijk" in de melding om er zelf naartoe te gaan (nu springt de app na het bewaren naar Planner, Loon, Belasting of Documenten)
+- [ ] Nakijken met tests: bevestigen, annuleren, terugknop, tik naast het venster en delen vanuit een andere app, voor elke soort, telkens met controle van scherm, schuifpositie en gegevens
