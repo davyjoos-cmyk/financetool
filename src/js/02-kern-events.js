@@ -333,7 +333,7 @@ function impEnd(){document.body.classList.remove('shareMode');$('impBox').classL
 function routeShare(file){if(locked){shareQ=file;return}
  const files=Array.isArray(file)?file:[file];const isImg=f=>/^image\//.test(f.type)&&!/svg/.test(f.type);const docs=files.filter(f=>!isImg(f)),imgs=files.filter(isImg);
  if(docs.length){document.body.classList.add('shareMode');impLoading(docs.length>1?`${docs.length} bestanden worden gelezen…`:`${docs[0].name} wordt gelezen…`)}
- location.hash='verrichtingen';setTimeout(()=>{if(docs.length){const dt=new DataTransfer();docs.forEach(f=>dt.items.add(f));$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));window.scrollTo(0,0)}
+ if(docs.length)CO.back={h:location.hash,f:docs[0].name};location.hash='verrichtingen';setTimeout(()=>{if(docs.length){const dt=new DataTransfer();docs.forEach(f=>dt.items.add(f));$('impBox').open=true;$('csvFile').files=dt.files;$('csvFile').dispatchEvent(new Event('change'));window.scrollTo(0,0)}
   else if(imgs.length>1){x3Bulk(imgs)}else if(imgs.length){const dt=new DataTransfer();dt.items.add(imgs[0]);resetForm();$('rcPick').files=dt.files;$('rcPick').dispatchEvent(new Event('change'));toast('Bonnetje ontvangen')}},120)}
 window.__shared=()=>{let j='';try{j=window.Android.takeShare()}catch(e){}if(!j)return;try{const o=JSON.parse(j);const mk=o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name||'gedeeld',{type:o.mime||''})};routeShare(Array.isArray(o)?o.map(mk):mk(o))}catch(e){toast('Gedeeld bestand kon niet gelezen worden')}};
 if(window.MF_APK&&window.Android){setTimeout(()=>window.__shared(),700);$('upd').hidden=false;$('updCard').hidden=false;const v=AV();$('verTxt').textContent=`Geïnstalleerd: ${v.n||'?'}`;setTimeout(()=>checkUpd(false),1500)}
@@ -422,10 +422,11 @@ $('fdStop').onclick=()=>{try{window.Android.clearFolder()}catch(e){}rAuto();toas
 let fdBusy=false;
 async function folderFiles(){let j='';try{j=window.Android.takeFolder()}catch(e){}let L=[];try{L=JSON.parse(j||'[]')}catch(e){}if(!L.length)return;
  const files=L.map(o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name,{type:o.mime||''})});
- fdBusy=true;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;await onMulti(files);
+ fdBusy=true;const h0=location.hash;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;const D=await onMulti(files)||{};
  const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else if(mfRes.length){csv=null;$('impMap').hidden=true}
- const seen=mfRes.filter(r=>r.seen).length,B=(typeof x26Last!=='undefined'&&x26Last)||{n:0,dup:0,link:0};
- const bits=[mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',B.n?`${B.n} kassabon${B.n===1?'':'nen'} verwerkt${B.link?` (${B.link} aan een betaling gekoppeld)`:''}`:'',B.dup?`${B.dup} kassabon${B.dup===1?' stond':'nen stonden'} er al`:''].filter(Boolean);
+ const seen=mfRes.filter(r=>r.seen).length;
+ if(location.hash!==h0)location.hash=h0;
+ const bits=[D.ok?nkN(D.ok,'document','documenten')+' bewaard':'',D.no?`${D.no} niet bewaard, te vinden bij Nog te verwerken`:'',mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',D.dup?`${nkN(D.dup,'document stond','documenten stonden')} er al`:''].filter(Boolean);
  toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${bits.join(', ')||'niets nieuws'}`);fdBusy=false}
 window.__fold=folderFiles;
 const EX=[['kucoin','KuCoin',true],['bitvavo','Bitvavo',false],['kraken','Kraken',false],['revolutx','Revolut X',false]];

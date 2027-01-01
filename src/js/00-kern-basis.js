@@ -150,7 +150,9 @@ if(!S||!S.cats){
 }
 function norm(){S.cfg={...CFG0,...(S.cfg||{})};if(!Array.isArray(S.cfg.ign))S.cfg.ign=[];['pl','docs','scen','rules','pay','imp','lb','hist','sub','goal','debt','acc','inc','tx','dca'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.px)S.px={};if(!S.sp||Array.isArray(S.sp))S.sp={};if(!S.proj)S.proj={s:'',m:'',r:6,i:2,y:20}}
 norm();
-const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}};
+/* coRun: proefrun van een import op een kopie, daarvan wordt niets bewaard. coIn: import bezig. coW: waarop ze nog moet wachten */
+let coRun=0,coIn=0,coW=[];
+const saveLocal=()=>{if(coRun)return;try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- sync ---------- */
 let db=null,uidU=null,dirty=new Set(),syncT=null,writing=false,remoteReady=false;
