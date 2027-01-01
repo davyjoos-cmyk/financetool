@@ -579,3 +579,4 @@ Documenten importeren: eerst overzicht, dan pas bewaren
 - [x] Nakijken met tests: bevestigen, annuleren, terugknop, tik naast het venster en delen vanuit een andere app, voor elke soort, telkens met controle van scherm, schuifpositie en gegevens
 - [ ] Facturen uit mail in hetzelfde overzicht (samen met "Facturen uit mail ook eerst door Claude")
 - [ ] Map: een bankuittreksel uit je gevolgde map wordt nog zonder vragen ingelezen
+- [x] **Kassaticket naar Voorraad** — knop Naar Voorraad bij een verrichting met artikelen; stuurt alleen winkel, datum en artikelen naar de app Voorraad (1.1 of nieuwer). Module `99-s99zk-naar-voorraad.js` (nv).

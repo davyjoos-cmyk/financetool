@@ -1115,6 +1115,20 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Stuurt een kassaticket (winkel, datum, artikelen) rechtstreeks naar de app Voorraad, zonder tussenbestand. */
+        @JavascriptInterface
+        public boolean naarVoorraad(String json) {
+            if (json == null || json.isEmpty() || json.length() > 100000) return false;
+            try {
+                startActivity(new Intent(Intent.ACTION_SEND)
+                        .setType("application/vnd.voorraad.ticket+json")
+                        .setPackage("be.voorraad.app")
+                        .putExtra(Intent.EXTRA_TEXT, json)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
         @JavascriptInterface
         public boolean calAllowed() {
             return android.os.Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED;
