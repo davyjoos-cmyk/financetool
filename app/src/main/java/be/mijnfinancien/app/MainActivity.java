@@ -1426,6 +1426,17 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /* één factuurmail met bijlagen ophalen, op het moment dat je ze nakijkt */
+        @JavascriptInterface
+        public void mailDoc(String id) {
+            new Thread(() -> {
+                String js;
+                try { js = "window.__mailD&&window.__mailD(true," + JSONObject.quote(Mail.doc(MainActivity.this, id).toString()) + "," + JSONObject.quote(id) + ")"; }
+                catch (Exception e) { js = "window.__mailD&&window.__mailD(false," + JSONObject.quote(mailErr(e)) + "," + JSONObject.quote(id) + ")"; }
+                run(js);
+            }).start();
+        }
+
         @JavascriptInterface
         public String mailTake() {
             SharedPreferences sp = getSharedPreferences("mail", MODE_PRIVATE);

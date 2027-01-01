@@ -423,10 +423,10 @@ let fdBusy=false;
 async function folderFiles(){let j='';try{j=window.Android.takeFolder()}catch(e){}let L=[];try{L=JSON.parse(j||'[]')}catch(e){}if(!L.length)return;
  const files=L.map(o=>{const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],o.name,{type:o.mime||''})});
  fdBusy=true;const h0=location.hash;location.hash='verrichtingen';await new Promise(r=>setTimeout(r,150));$('impBox').open=true;const D=await onMulti(files)||{};
- const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(n)$('impGo').click();else if(mfRes.length){csv=null;$('impMap').hidden=true}
+ const n=await coUit(files,'je map');
  const seen=mfRes.filter(r=>r.seen).length;
  if(location.hash!==h0)location.hash=h0;
- const bits=[D.ok?nkN(D.ok,'document','documenten')+' bewaard':'',D.no?`${D.no} niet bewaard, te vinden bij Nog te verwerken`:'',mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',D.dup?`${nkN(D.dup,'document stond','documenten stonden')} er al`:''].filter(Boolean);
+ const bits=[D.ok?nkN(D.ok,'document','documenten')+' bewaard':'',D.no?`${D.no} niet bewaard, te vinden bij Nog te verwerken`:'',n<0?'uittreksels staan klaar bij Nog te verwerken':mfRes.length?`${n} verrichtingen toegevoegd`:'',seen?`${seen} uittreksel${seen===1?' was':'s waren'} al ingelezen`:'',D.dup?`${nkN(D.dup,'document stond','documenten stonden')} er al`:''].filter(Boolean);
  toast(`${files.length} nieuw${files.length===1?' bestand':'e bestanden'} uit je map: ${bits.join(', ')||'niets nieuws'}`);fdBusy=false}
 window.__fold=folderFiles;
 const EX=[['kucoin','KuCoin',true],['bitvavo','Bitvavo',false],['kraken','Kraken',false],['revolutx','Revolut X',false]];

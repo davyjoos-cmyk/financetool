@@ -59,12 +59,54 @@ public class Mail extends BroadcastReceiver {
         java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
         byte[] buf = new byte[16384];
         int n;
-        while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 3_000_000) { in.close(); return; } }
+        while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 6_000_000) { in.close(); return; } }
         in.close();
         JSONObject o = new JSONObject();
         o.put("n", fn.isEmpty() ? "bijlage.pdf" : fn);
         o.put("b", android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP));
         out.put(o);
+    }
+
+    /** Alleen de namen van pdf- en xml-bijlagen; de inhoud wordt pas opgehaald als je de mail nakijkt. */
+    static void names(Part p, JSONArray out, int depth) throws Exception {
+        if (depth > 5 || out.length() >= 6) return;
+        if (p.isMimeType("multipart/*")) {
+            Multipart mp = (Multipart) p.getContent();
+            for (int i = 0; i < mp.getCount() && out.length() < 6; i++) names(mp.getBodyPart(i), out, depth + 1);
+            return;
+        }
+        String fn = p.getFileName() == null ? "" : p.getFileName();
+        try { fn = javax.mail.internet.MimeUtility.decodeText(fn); } catch (Exception ignored) { }
+        String lo = fn.toLowerCase(java.util.Locale.ROOT);
+        if (lo.endsWith(".pdf") || lo.endsWith(".xml") || p.isMimeType("application/pdf")) out.put(fn.isEmpty() ? "bijlage.pdf" : fn);
+    }
+
+    /** Eén mail met tekst en bijlagen, gezocht op zijn Message-ID. Alleen lezen; wordt nergens bewaard. */
+    static JSONObject doc(Context c, String id) throws Exception {
+        Store st = open(c);
+        Folder f = null;
+        try {
+            f = all(st);
+            f.open(Folder.READ_ONLY);
+            Message[] ms = f.search(new javax.mail.search.MessageIDTerm(id));
+            if (ms.length == 0 && !"INBOX".equalsIgnoreCase(f.getFullName())) {
+                f.close(false);
+                f = st.getFolder("INBOX");
+                f.open(Folder.READ_ONLY);
+                ms = f.search(new javax.mail.search.MessageIDTerm(id));
+            }
+            if (ms.length == 0) throw new Exception("deze mail staat niet meer in je mailbox");
+            Message m = ms[ms.length - 1];
+            String b = text(m, 0);
+            JSONObject o = head(m).put("b", b == null ? "" : clip(b, 0, 30000));
+            JSONArray xa = new JSONArray(), pa = new JSONArray();
+            xmls(m, xa, 0);
+            pdfs(m, pa, 0);
+            return o.put("xml", xa).put("pdf", pa);
+        } finally {
+            try { if (f != null && f.isOpen()) f.close(false); } catch (Exception ignored) { }
+            try { st.close(); } catch (Exception ignored) { }
+        }
     }
 
     /** Elektronische facturen (UBL) als bijlage. */
@@ -342,6 +384,7 @@ public class Mail extends BroadcastReceiver {
                         o.put("subj", subj);
                         o.put("date", d != null ? new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(d) : "");
                         o.put("text", body);
+                        try { JSONArray na = new JSONArray(); names(m, na, 0); if (na.length() > 0) o.put("pn", na); } catch (Exception e) { if (isConn(e)) throw e; }
                         try { JSONArray xa = new JSONArray(); xmls(m, xa, 0); if (xa.length() > 0) o.put("xml", xa); } catch (Exception e) { if (isConn(e)) throw e; }
                         if (PDFS.matcher(subj + " " + fr).find()) {
                             try { JSONArray pa = new JSONArray(); pdfs(m, pa, 0); if (pa.length() > 0) o.put("pdf", pa); } catch (Exception e) { if (isConn(e)) throw e; }
