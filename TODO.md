@@ -560,14 +560,14 @@ Nieuw
 
 Documenten via Claude
 - [x] Claude leest elke pdf eerst, de app rekent na en vraagt bij twijfel (v1.0.298)
-- [ ] Facturen uit mail ook eerst door Claude laten lezen, want die zijn het minst voorspelbaar
-  - [ ] Pdf-bijlagen van factuurmails ophalen (nu alleen bij BUX en transactieoverzichten) en langs dezelfde weg sturen als een gekozen pdf
-  - [ ] Zonder pdf: de mailtekst zelf laten lezen, vóór de vaste regels in plaats van erna
-  - [ ] Eerst reclame en gewone mails lokaal wegfilteren, zodat alleen kanshebbers naar Anthropic gaan
-  - [ ] Zelfde controle als bij pdf's: bedrag in de tekst, som, datum, IBAN, gestructureerde mededeling en de verrichtingen
-  - [ ] Twijfel niet met een venster tijdens het ophalen, maar verzameld op een lijst om na te kijken
-  - [ ] Geen dubbels: dezelfde factuur uit mail en uit een gekozen pdf hoort één factuur te zijn
-  - [ ] Maximum aantal mails per keer en de geschatte kost tonen; elke mail maar één keer laten lezen
+- [x] Facturen uit mail ook eerst door Claude laten lezen, want die zijn het minst voorspelbaar
+  - [x] Pdf-bijlagen van factuurmails ophalen (nu alleen bij BUX en transactieoverzichten) en langs dezelfde weg sturen als een gekozen pdf
+  - [x] Zonder pdf: de mailtekst zelf laten lezen, vóór de vaste regels in plaats van erna
+  - [x] Eerst reclame en gewone mails lokaal wegfilteren, zodat alleen kanshebbers naar Anthropic gaan
+  - [x] Zelfde controle als bij pdf's: bedrag in de tekst, som, datum, IBAN, gestructureerde mededeling en de verrichtingen
+  - [x] Twijfel niet met een venster tijdens het ophalen, maar verzameld op een lijst om na te kijken
+  - [x] Geen dubbels: dezelfde factuur uit mail en uit een gekozen pdf hoort één factuur te zijn
+  - [x] Maximum aantal mails per keer en de geschatte kost tonen; elke mail maar één keer laten lezen
 
 Documenten importeren: eerst overzicht, dan pas bewaren
 - [x] Altijd een overzicht tonen vóór er iets bewaard wordt, met "Bevestigen" en "Annuleren", ook als alles klopt (nu bewaart de app zekere documenten, loonbrieven en aanslagbiljetten meteen)
@@ -577,8 +577,8 @@ Documenten importeren: eerst overzicht, dan pas bewaren
 - [x] Annuleren laat echt niets achter: geen factuur, loonbrief, koppeling, bijgewerkt abonnement, opgeslagen bestand of melding; opnieuw inlezen blijft mogelijk
 - [x] Niet verspringen van scherm: na Bevestigen en na Annuleren op hetzelfde scherm en dezelfde plaats blijven, met een knop "Bekijk" in de melding om er zelf naartoe te gaan (nu springt de app na het bewaren naar Planner, Loon, Belasting of Documenten)
 - [x] Nakijken met tests: bevestigen, annuleren, terugknop, tik naast het venster en delen vanuit een andere app, voor elke soort, telkens met controle van scherm, schuifpositie en gegevens
-- [ ] Facturen uit mail in hetzelfde overzicht (samen met "Facturen uit mail ook eerst door Claude")
-- [ ] Map: een bankuittreksel uit je gevolgde map wordt nog zonder vragen ingelezen
+- [x] Facturen uit mail in hetzelfde overzicht (samen met "Facturen uit mail ook eerst door Claude")
+- [x] Map: een bankuittreksel uit je gevolgde map wordt nog zonder vragen ingelezen
 - [x] **Kassaticket naar Voorraad** — knop Naar Voorraad bij een verrichting met artikelen; stuurt alleen winkel, datum en artikelen naar de app Voorraad (1.1 of nieuwer). Module `99-s99zk-naar-voorraad.js` (nv).
 
 ## Unreal-stijl: 3D-beelden (voorstel 1 januari 2027, nog niet gebouwd)

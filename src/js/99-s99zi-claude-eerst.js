@@ -42,7 +42,7 @@ function cfInv(j){const f=j.factuur||{},o={lev:String(f.leverancier||j.afzender|
 /* ---- twijfel: komt met beide lezingen in het overzicht, daar pas je het aan ---- */
 async function cfAsk(title,why,F){const it=CO.it||{},q={};it.ask=1;it.why=why;it.F=F;F.forEach(x=>{const v=it.ed&&x.k in it.ed?it.ed[x.k]:x.v;q[x.k]=x.t==='num'?cfN(v):x.t==='date'?cfD(v):String(v||'').trim()});return q}
 /* ---- bewaren per soort ---- */
-async function cfUp(file,x){try{if(file&&assetsNs&&x&&!x.r){const u=await assetsNs.upload(file);x.r=u.id;mark('pl')}}catch(e){}}
+async function cfUp(file,x){try{if(file&&!file.txt&&assetsNs&&x&&!x.r){const u=await assetsNs.upload(file);x.r=u.id;mark('pl')}}catch(e){}}
 async function cfSaveInv(j,L,N,file){const o=cfInv(j),R=L.length?parseInvoice(L):{},scan=!N.size;if(!o.a&&!R.a)return{ok:false,msg:'Er staat geen bedrag op dit document.'};if(!o.d)o.d=R.d||'';
  /* bekende leverancier: altijd dezelfde naam en categorie als vroeger */const kn=INV_KNOWN.find(k=>k[0].test(o.lev));if(kn){o.lev=kn[1];if(R.kc)o.kc=R.kc}if(!o.ogm&&R.ogm&&cfOgm(R.ogm))o.ogm=cfOgm(R.ogm);if(!o.ib&&R.ib)o.ib=R.ib;if(!o.nr&&R.nr)o.nr=R.nr;
  const ai0={lev:o.lev,a:o.a,d:o.d,due:o.due,nr:o.nr},txt=scan||cfIn(N,o.a),dOk=!!o.d&&o.d<=xAddD(today(),45)&&(!o.due||o.due>=xAddD(o.d,-5)),same=!!R.a&&cfEq(R.a,o.a),bank=cfPaid(o),sure=!!o.lev&&o.a>0&&txt&&dOk&&(same||o._sum||bank);
@@ -80,7 +80,7 @@ async function cfSave(j,L,N,file){const s=j.soort;
  if(s==='contract'||s==='anders')return cfArch(j,file);return null}
 const CF_K={factuur:'inv',creditnota:'inv',ontvangstbewijs:'inv',energieafrekening:'inv',kassabon:'bonnetje',loonbrief:'loonbrief',aanslagbiljet:'tax',fiscale_fiche:'f281'};
 /* ---- één bestand lezen (één keer, het antwoord blijft bewaard); null = laat het aan de vaste regels over ---- */
-function cfFetch(file){if(!cfOn()||!cfPdf(file))return Promise.resolve(null);if(!CF.R.has(file))CF.R.set(file,cfFetch1(file));return CF.R.get(file)}
+function cfFetch(file){if(CF.R.has(file)&&(file.mail||cfOn()))return CF.R.get(file);if(!cfOn()||!cfPdf(file))return Promise.resolve(null);if(!CF.R.has(file))CF.R.set(file,cfFetch1(file));return CF.R.get(file)}
 async function cfFetch1(file){let L=[],pages=0;try{const b=await file.arrayBuffer();L=await pdfLines(b.slice(0));pages=L.filter(l=>l==='<<pagina>>').length||1}catch(e){return null}const T=L.filter(l=>l!=='<<pagina>>');if(T.length&&cfStmt(L))return null;const scan=x31Txt(T).length<30;
  const t0=Date.now(),m=$('impMsg'),say=()=>{const s=Math.round((Date.now()-t0)/1000);m.textContent=`${CO.pre||''}Claude leest het document…${s>=8?` ${s} seconden`:''}`};say();const tm=setInterval(say,4000);let j=null,err='';
  try{/* grote documenten: alleen de tekst, anders wordt het traag en duur */const asDoc=scan||(file.size<=12e6&&pages<=15),P=cfPrompt(file.name);let q=sampleFn.json(asDoc?P:P+'\n---\n'+x31Txt(T).slice(0,60000),{docs:asDoc?[file]:[],maxTokens:16000,model:'claude-sonnet-5-6',onlyClaude:1,cache:false});j=await Promise.race([q,new Promise((_,no)=>setTimeout(()=>no({message:'geen antwoord binnen 3 minuten'}),180000))])}catch(e){err=e&&(e.message||e.code)||'onbekende fout'}finally{clearInterval(tm)}

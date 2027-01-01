@@ -1,7 +1,7 @@
 /* ---------- documenten importeren: eerst een overzicht, dan pas bewaren ----------
    Elk document loopt eerst als proef op een kopie van je gegevens. Zo is precies te zien wat het zou veranderen, voor elke soort en zonder iets te bewaren.
    Pas na Bevestigen gebeurt hetzelfde op je echte gegevens, met je aanpassingen. Annuleren gooit alleen de proef weg. Je blijft op je scherm. */
-const CO_N={att:'Attesten',ajb:'Gegevens van je aanslagbiljet',fis:'Fiscale fiches',adocs:'Documenten',wwm:'Werkloosheidsuitkeringen',bux:'BUX-overzicht'},CO_SKIP=/^(files|ntL|ntKind|bonH|docH|docIds|xmlSeen|mseen|lacc|imp.*|lbNo|bxMail|nrs?|pn|seen.*)$/;
+const CO_N={att:'Attesten',ajb:'Gegevens van je aanslagbiljet',fis:'Fiscale fiches',adocs:'Documenten',wwm:'Werkloosheidsuitkeringen',bux:'BUX-overzicht'},CO_SKIP=/^(files|ntL|ntKind|bonH|docH|docIds|xmlSeen|mseen|lacc|mq|mqD|imp.*|lbNo|bxMail|nrs?|pn|seen.*)$/;
 /* ---- wat verandert er? ---- */
 function coSig(){const M={};['tx','pl','lb','sub','acc','docs','goal','debt'].forEach(k=>{M[k]=new Map((S[k]||[]).map(x=>[x.id,JSON.stringify(x)]))});M.cfg={};Object.keys(S.cfg).forEach(k=>{if(!CO_SKIP.test(k))M.cfg[k]=JSON.stringify(S.cfg[k])});return M}
 const coTx=t=>`${titleOf(t)}, ${dLbl(t.d)}, ${f2(t.a)}`;
@@ -71,23 +71,28 @@ function coSheet(I,O){return new Promise(ok=>{let uit=null;const one=I.length===
 /* een tik naast het overzicht sluit het niet: zo raak je niets kwijt */
 document.addEventListener('click',e=>{if(e.target.id==='x32W'&&($('coNo')||$('coStop'))){e.stopPropagation();e.preventDefault()}},true);
 /* ---- de hele weg: lezen, proef, overzicht, bewaren. rest krijgt wat geen document is ---- */
-const coDocKan=f=>cfPdf(f)||ublIs(f)||/^image\//.test(f.type||'')||/\.(jpe?g|png|webp)$/i.test(f.name||'');
+const coDocKan=f=>!!f.mail||cfPdf(f)||ublIs(f)||/^image\//.test(f.type||'')||/\.(jpe?g|png|webp)$/i.test(f.name||'');
 function coFlow(files,exec,rest){const p=CO.q.then(()=>coFlow1([...files],exec,rest));CO.q=p.catch(()=>{});return p}
 async function coFlow1(files,exec,rest){const C=[],O=[],res={ok:0,no:0,F:[]};for(const f of files){let st=!coDocKan(f);if(!st&&cfPdf(f)){try{const L=await pdfLines(await f.arrayBuffer());st=cfStmt(L)&&!bxIs(L)}catch(e){}}(st?O:C).push(f)}
  let I=[];if(C.length){if(!coVrij())await coWacht();for(let i=0;i<C.length;i++){CO.pre=files.length>1?`Bestand ${files.indexOf(C[i])+1} van ${files.length}: `:'';await cfFetch(C[i])}CO.pre='';await coWacht();CO.ai=coAi();
   try{x32Sheet(C.length>1?'Documenten lezen':'Document lezen','<p class="mut">Even geduld…</p>',[['coStop','Annuleren','ghost']]);$('coStop').onclick=()=>x32Close();I=await coPlan(C,exec,()=>!$('x32W'));
-   if(!$('x32W')){res.no=C.length;await coEinde(res,files,'Niets bewaard');return res}
+   if(!$('x32W')){res.no=C.length;res.stop=1;await coEinde(res,files,'Niets bewaard');return res}
    const D=I.filter(x=>x.ok);res.dup=D.filter(x=>x.dup).length;I.filter(x=>!x.ok).forEach(x=>(x.tx||!D.length?O:res.x=res.x||[]).push(x.f));O.sort((a,b)=>files.indexOf(a)-files.indexOf(b));
    if(D.length&&(D.some(x=>!x.dup)||!fdBusy)){const nw=D.filter(x=>!x.dup),y0=scrollY;const sel=await coSheet(D,[...O,...(res.x||[])]);
-    if(!sel&&nw.length){for(const x of D)await coWeg(x.f);res.no=nw.length;await coEinde(res,files,'Geannuleerd, er is niets bewaard');return res}
+    if(!sel&&nw.length){res.stop=1;for(const x of D)await coWeg(x.f);res.no=nw.length;await coEinde(res,files,'Geannuleerd, er is niets bewaard');return res}
     if(sel&&sel.length){await coDoe(sel,exec);const g=sel.filter(x=>x.klaar);res.ok=g.length;res.F=g.map(x=>x.f);res.no=D.filter(x=>!x.dup).length-g.length;for(const x of D)if(!x.klaar&&!x.later)await coWeg(x.f);renderAll();if(Math.abs(scrollY-y0)>2)window.scrollTo(0,y0);
      const go=(sel.length===1&&sel[0].go)||(g[0]&&(g[0].D.find(d=>d.main)||g[0].D[0]||{}).go)||'',lb=go==='loon'&&g[0]?S.lb[S.lb.length-1]:null,mis=sel.length-g.length;res.msg=g.length===1&&!mis?g[0].msg:`${nkN(g.length,'document','documenten')} bewaard${mis?`, ${mis} niet gelukt`:''}`;res.go=go;res.lb=lb&&lb.id}}
    else{if($('x32W'))x32Close();if(D.length)res.msg=D.length===1?D[0].msg:`${D.length} documenten stonden er al`;for(const x of D)await coWeg2(x.f)}
-   for(const f of res.x||[])await ntAdd(f,'geen document of verrichtingen herkend')}
+   for(const f of res.x||[])if(!f.mail)await ntAdd(f,'geen document of verrichtingen herkend')}
   finally{CO.pre=''}}
  if(O.length&&rest){/* wat Claude al las, niet nog eens vragen */const ai=sampleFn,w=CO.ai;if(w)sampleFn=w;try{await rest(O)}finally{if(w&&sampleFn===w)sampleFn=ai;CO.ai=null}if(res.msg)toast(res.msg);CO.back=null}else{CO.ai=null;await coEinde(res,files,res.msg||'')}return res}
 /* een dubbel uit je map of Doccle hoeft nergens te blijven staan */
 async function coWeg2(f){const b=fdBusy;fdBusy=false;try{await coWeg(f)}finally{fdBusy=b}}
+/* uittreksels uit je map of Doccle: ook eerst bevestigen. Annuleren laat ze bij Nog te verwerken staan */
+async function coUit(files,sn){const n=mfRes.length&&impRows.length?impRows.filter(x=>x.st==='new'||x.st==='merge').length:0;if(!n){if(mfRes.length){csv=null;$('impMap').hidden=true}return 0}
+ const L=mfRes.filter(r=>r.tx&&r.tx.length);await coWacht();const ja=await new Promise(ok=>{let uit=false;x32Sheet(`${nkN(L.length,'uittreksel','uittreksels')} inlezen?`,`<p style="margin:0 0 10px"><b>${nkN(n,'nieuwe verrichting','nieuwe verrichtingen')}</b> uit ${esc(sn)}</p>`+L.slice(0,30).map(r=>{const d=r.tx.map(t=>t.d).filter(Boolean).sort(),a=S.acc.find(x=>x.id===r.ac);return`<div style="border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere"><b>${esc(r.name||r.n||r.f&&r.f.name||'Uittreksel')}</b><br><span class="mut" style="font-size:14px">${a?esc(a.n):r.ib?'Nieuwe rekening '+esc(ibanFmt(r.ib)):'Rekening niet herkend'}${d.length?`, ${esc(dLbl(d[0]))} tot ${esc(dLbl(d[d.length-1]))}`:''}, ${nkN(r.tx.length,'verrichting','verrichtingen')}</span></div>`}).join(''),[['coOk','Bevestigen',''],['coNo','Annuleren','ghost']]);
+  const w=$('x32W');$('coOk').onclick=()=>{uit=true;x32Close()};$('coNo').onclick=()=>x32Close();const ob=new MutationObserver(()=>{if($('x32W')===w)return;ob.disconnect();ok(uit)});ob.observe(document.body,{childList:true});if(window.__coAuto)setTimeout(()=>$('coOk').click(),0)});
+ if(ja){$('impGo').click();return n}const N=new Set(L.map(r=>r.name||r.n||r.f&&r.f.name));csv=null;impRows=[];mfRes=[];$('mfBox')?.remove();$('impMap').hidden=true;for(const f of files)if(N.has(f.name))await ntAdd(f,'je las dit uittreksel nog niet in');return-1}
 const coVrij=()=>!$('x32W');
 async function coWacht(){for(let i=0;i<1200&&!coVrij();i++)await new Promise(r=>setTimeout(r,500))}
 /* klaar: terug naar waar je was */
