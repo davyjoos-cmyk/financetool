@@ -608,4 +608,6 @@ Stap 2, na goedkeuring van stap 1
 Uitgebreid op vraag
 - [x] Schulden (gloeiende blokken), Abonnementen (zonnestelsel), Loon (lichtzuilen per maand), Analyse (ring per categorie) en Planner (stenen per openstaande factuur)
 - [x] Tik op een onderdeel voor naam en bedrag, met een sprong naar de regel eronder; draaien met de vinger
-- [ ] Nakijken op de gsm en de tablet: vlotheid, batterij en scherpte
+- [x] Nagekeken door de gebruiker: draait goed (2 januari 2027)
+- [x] Acht schermen erbij: Verrichtingen (landschap per dag), Inzichten (in en uit per maand), Bonnetjes (kisten per winkel), Belastingen (boven en onder de lijn), Gedeeld (weegschaal), Documenten (lagen per jaar), Opschonen (kristal) en Data Hub (kern met rekeningen)
+- [x] Volledig scherm met zoomen en kantelen, inklappen per scherm, elke dag aantikken op Cashflow, en een feestje bij een bereikt doel of afbetaalde lening
