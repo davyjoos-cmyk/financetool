@@ -259,7 +259,7 @@ with sync_playwright() as p:
     # navigatie en snel invoeren
     pg4.evaluate("location.hash='doelen'"); pg4.wait_for_timeout(200)
     nav = pg4.evaluate("()=>({main:[...document.querySelectorAll('#tabs [data-g]')].map(a=>a.dataset.g),cur:document.querySelector('#tabs [aria-current]')?.dataset.g,sub:[...document.querySelectorAll('#subTabs a')].map(a=>a.textContent)})")
-    check('vijf hoofdtabbladen met submenu', len(nav['main']) == 5 and nav['cur'] == 'budget' and 'Doelen' in nav['sub'] and 'Abonnementen' in nav['sub'], str(nav))
+    check('vijf hoofdtabbladen met submenu', len(nav['main']) == 5 and nav['cur'] == 'budget' and 'Doelen' in nav['sub'] and 'Vaste kosten' in nav['sub'], str(nav))
     n0 = pg4.evaluate("window.__mf.S.tx.length")
     pg4.click('#navAdd'); pg4.wait_for_timeout(200)
     check('invoervenster opent vanaf elk scherm', pg4.is_visible('#sheet') and pg4.evaluate("location.hash") == '#doelen')
@@ -3011,6 +3011,20 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
     pgU.reload(); pgU.wait_for_timeout(1500)
     r['vangnet'] = pgU.evaluate("()=>!window.__mf.U3.on&&localStorage.getItem('mf-stijl')===null")
     check('3D-stijl: aan en uit, elk scherm een beeld, aantikken, rust, gegevens ongemoeid en vangnet', all(v is True for v in r.values() if not isinstance(v, dict)) and not errU, str(r)+str(errU)[:500]); pgU.close()
+    # ---- vaste kosten en abonnementen ----
+    pgV, errV = fresh(b)
+    r = pgV.evaluate("""async()=>{const M=window.__mf,S=M.S,o={},w=n=>new Promise(r=>setTimeout(r,n)),$=i=>document.getElementById(i);S.demo=false;S.cfg.vkT=0;S.tx=[];S.pl=[];S.cfg.apl={};S.sub=[{id:'a',n:'Netflix',a:15,f:'m',nx:'2027-01-10'},{id:'b',n:'Zakgeld',a:40,f:'m',nx:'2027-01-05'},{id:'c',n:'Huur',a:700,f:'m',nx:'2027-01-02'},{id:'d',n:'Oude cursus',a:20,f:'m',nx:'2026-10-01',end:'2026-11-30'},{id:'e',n:'Cursus',a:30,f:'m',nx:'2027-01-03',end:'2027-01-20'}];
+      S.debt=[{id:'x',n:'Autolening',s:1000,r:0,m:250,dag:15}];S.cfg.apl={p1:{tot:600,d:'2026-10-01'}};[['2027-01-20',250],['2027-02-20',250],['2027-03-20',100]].forEach(([d,a],i)=>S.pl.push({id:'t'+i,k:'inv',apl:'p1',lev:'FOD',a,due:d,d:'2026-10-01',st:'open'}));M.mark('sub','pl','cfg');
+      location.hash='abonnementen';await w(500);const rij=()=>document.querySelectorAll('#L-sub .row').length,t=i=>($(i)||{}).innerText||'';
+      o.gok=M.vkAbo(S.sub[0])&&!M.vkAbo(S.sub[1])&&!M.vkAbo(S.sub[2]);o.alle=rij()===5&&/Alle vaste kosten \(7\)/.test(t('vkTabs'))&&/Abonnementen \(1\)/.test(t('vkTabs'))||t('vkTabs');
+      const L=M.vkLen();o.einde=L.length===2&&L[0].tot==='april 2027'&&L[1].tot==='maart 2027'&&L[1].slot===100&&/Laatste betaling in maart 2027/.test(t('vkLen'))||JSON.stringify(L);
+      o.totaal=Math.abs(M.vkTot()-(15+40+700+30+250+250))<.01||M.vkTot();o.gestopt=M.subM(S.sub[3])===0&&M.nextPay(S.sub[3])===null&&!M.payments(90).some(p=>p.s.id==='d')&&M.payments(90).filter(p=>p.s.id==='e').length===1&&/Gestopt op/.test(t('sn-d'));
+      o.kalender=/Afbetaling belastingen/.test(t('sCal'))&&/Autolening/.test(t('sCal'))||t('sCal');
+      document.querySelector('[data-vkt="1"]').click();await w(200);o.abo=rij()===1&&!t('vkLen')&&Math.abs(M.vkTot()-15)<.01&&!/Zakgeld|Autolening/.test(t('sCal')+t('sRank'));$('vkAdd').click();await w(200);o.nieuw=S.sub.length===6&&S.sub[5].ab===1&&rij()===2&&!Object.hasOwn(S.sub,'push');S.sub.pop();
+      document.querySelector('[data-vkt="0"]').click();await w(200);document.querySelector('[data-vkab="b"]').click();await w(200);o.vink=S.sub[1].ab===1&&/Abonnementen \(2\)/.test(t('vkTabs'));$('toastU').click();await w(200);o.terug=!('ab' in S.sub[1]);
+      /* lening ook zelf ingevuld: één keer */S.sub.push({id:'z',n:'Autolening',a:250,f:'m',nx:''});M.R&&0;location.hash='budget';await w(200);location.hash='abonnementen';await w(400);o.dubbel=/maar één keer mee/.test(t('vkLen'))&&Math.abs(M.vkTot()-1285)<.01||M.vkTot();o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""")
+    if os.environ.get('SHOT'): pgV.screenshot(path=os.environ['SHOT']+'vk.png', full_page=True)
+    check('vaste kosten en abonnementen: twee overlappende lijsten, afbetalingen met einddatum, niets dubbel', all(v is True for v in r.values()) and not errV, str(r)+str(errV)[:400]); pgV.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

@@ -34,7 +34,7 @@ document.addEventListener('click',e=>{
   if(k==='cats'){const K=S.cats.filter(c=>c.p===it.id);if(K.length&&!confirm(`${it.n} heeft ${K.length} subcategorieën. Die worden losse hoofdcategorieën. Doorgaan?`)){S.cats.splice(i,0,it);return}K.forEach(c=>{delete c.p;c.g=it.g||'var'});if(it.p){const ms=new Set();S.tx.forEach(t=>{if(t.c===it.id){t.c=it.p;ms.add('tx-'+t.d.slice(0,7))}(t.sp||[]).forEach(s=>{if(s.c===it.id){s.c=it.p;ms.add('tx-'+t.d.slice(0,7))}})});S.rules.forEach(r=>{if(r.c===it.id)r.c=it.p});if(ms.size)mark(...ms);mark('rules')}}
   mark(k);R[view]();toast(`${it.n||it.k||'Regel'} verwijderd`,()=>{S[k].splice(i,0,it);mark(k);R[view]()});return}
  const da=e.target.closest('[data-dadd]');
- if(da){const s=detectSubs().find(x=>x.k===da.dataset.dadd);if(s){S.sub.push({id:uid(),n:s.n,a:s.a,f:'m',nx:s.nx});mark('sub');rAbon();toast(`${s.n} toegevoegd aan je abonnementen`)}return}
+ if(da){const s=detectSubs().find(x=>x.k===da.dataset.dadd);if(s){S.sub.push({id:uid(),n:s.n,a:s.a,f:'m',nx:s.nx});mark('sub');rAbon();toast(`${s.n} toegevoegd aan je vaste kosten`)}return}
  const di=e.target.closest('[data-dign]');
  if(di){S.cfg.ign.push(di.dataset.dign);mark('cfg');rDetect();toast('Genegeerd',()=>{S.cfg.ign=S.cfg.ign.filter(k=>k!==di.dataset.dign);mark('cfg');rDetect()});return}
  const df=e.target.closest('[data-docf]');

@@ -11,7 +11,7 @@ const qNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 function qMatch(t,q){const W=qNorm(q).split(/\s+/).filter(Boolean);if(!W.length)return true;const a=(typeof S!=='undefined'&&S&&S.acc||[]).find(x=>x.id===t.ac);
  const H=qNorm([t.n,t.on,typeof titleOf==='function'?titleOf(t):'',t.nt,(t.tg||[]).map(g=>'#'+g).join(' '),t.x?Object.values(t.x).join(' '):'',(t.it||[]).map(i=>i.n+' '+(i.nt||'')).join(' '),typeof catName==='function'?catName(t.c):'',a?a.n:'',t.cp||''].join(' '));return W.every(w=>H.includes(w))}
 const NAVG=[['overzicht','Overzicht',['overzicht'],'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'],['verrichtingen','Verrichtingen',['verrichtingen'],'M4 6h16M4 12h16M4 18h10'],['budget','Budget',['budget','planner','abonnementen','doelen','schulden','cashflow'],'M4 20V10M10 20V4M16 20v-7M22 20H2'],['vermogen','Vermogen',['vermogen','beleggingen'],'M3 7h18v12H3zM3 11h18M7 15h3'],['meer','Meer',['analyse','inzichten','opschonen','bonnetjes','loon','belasting','gedeeld','archief','datahub','instellingen'],'M5 12h.01M12 12h.01M19 12h.01']];
-const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Vooruitblik'],['abonnementen','Abonnementen'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['beleggingen','Beleggingen'],['analyse','Analyse'],['bonnetjes','Bonnetjes'],['loon','Loon'],['belasting','Belasting'],['gedeeld','Gedeeld'],['archief','Documenten'],['planner','Planner'],['inzichten','Inzichten'],['opschonen','Opschonen'],['datahub','Data Hub'],['instellingen','Instellingen']];
+const VIEWS=[['overzicht','Overzicht'],['verrichtingen','Verrichtingen'],['budget','Budget'],['cashflow','Vooruitblik'],['abonnementen','Vaste kosten'],['doelen','Doelen'],['schulden','Schulden'],['vermogen','Vermogen'],['beleggingen','Beleggingen'],['analyse','Analyse'],['bonnetjes','Bonnetjes'],['loon','Loon'],['belasting','Belasting'],['gedeeld','Gedeeld'],['archief','Documenten'],['planner','Planner'],['inzichten','Inzichten'],['opschonen','Opschonen'],['datahub','Data Hub'],['instellingen','Instellingen']];
 const PAL=['#8fd3ff','#ff5c8a','#4f8fc0','#ffb3c8','#c9e9ff','#2f6aa0','#ffd27a','#7fe0c2','#b49cff','#ff8f6b','#6fb7e8','#e07fb0','#9db8d3'];
 const TYPES=['Zichtrekening','Spaarrekening','ETF / aandelen','Crypto','Pensioensparen','Pensioen (groepsverzekering)','Contant','Maaltijdcheques','Ecocheques','Ander bezit'];
 const TCOL={'Zichtrekening':'#c9e9ff','Spaarrekening':'#8fd3ff','ETF / aandelen':'#4f8fc0','Effectenrekening':'#4f8fc0','Cold wallet':'#b49cff','Kindrekening':'#7fe0c2','Gezamenlijke rekening':'#b49cff','Crypto-exchange':'#ff5c8a','Crypto':'#ff5c8a','Pensioensparen':'#ffb3c8','Pensioen (groepsverzekering)':'#ffb3c8','Contant':'#7fe0c2','Maaltijdcheques':'#ffd27a','Ecocheques':'#9be7a0','Ander bezit':'#2f6aa0'};
@@ -218,7 +218,9 @@ const kids=id=>S.cats.filter(c=>c.p===id);
 const catIn=(id,p)=>id===p||cat(id)?.p===p;
 const catName=id=>{if(id==='tr')return'Overboeking';if(id==='inc')return'Inkomen';if(id==='div')return'Dividend en rente';const c=cat(id);if(!c)return'Niet ingedeeld';const p=c.p&&cat(c.p),ic=(p||c).ic?(p||c).ic+' ':'';return p?`${ic}${p.n} › ${c.n}`:ic+c.n};
 const catCol=id=>{if(id==='inc')return'#8fd3ff';if(id==='div')return'#7fe0c2';if(id==='tr')return'#a9c3dd';const P=catP(id);if(P&&P.col)return P.col;const i=S.cats.filter(c=>!c.p).findIndex(c=>c.id===P?.id);return i<0?'#555':PAL[i%PAL.length]};
-const subM=s=>(+s.a||0)*(FR[s.f]||FR.m)[1];
+/* een vaste kost met een einddatum telt niet meer mee zodra die voorbij is */
+const subUit=s=>!!(s.end&&s.end<today());
+const subM=s=>subUit(s)?0:(+s.a||0)*(FR[s.f]||FR.m)[1];
 const subTot=()=>sum(S.sub,subM);
 const goalTot=()=>sum(S.goal,x=>x.m);
 const debtTot=()=>sum(S.debt,x=>x.s)+(typeof x20AplLeft==='function'?x20AplLeft():0);
@@ -275,9 +277,9 @@ const assets=()=>sum(S.acc.filter(own),accVal);
 const apartTot=()=>sum(S.acc.filter(a=>!own(a)),accVal);
 const netW=()=>assets()-debtTot();
 const plan=()=>{const inc=sum(S.inc,x=>x.a);const g={vast:0,var:0,spaar:0};S.cats.forEach(c=>g[c.g]=(g[c.g]||0)+budOf(c));return{inc,...g,free:inc-g.vast-g.var-g.spaar}};
-function nextPay(s){if(!s.nx)return null;let d=pd(s.nx);const t=pd(today());let g=0;while(d<t&&g++<600){const fr=FR[s.f]||FR.m;if(fr[2])d.setMonth(d.getMonth()+fr[2]);else d.setDate(d.getDate()+7)}return d}
+function nextPay(s){if(!s.nx)return null;let d=pd(s.nx);const t=pd(today());let g=0;while(d<t&&g++<600){const fr=FR[s.f]||FR.m;if(fr[2])d.setMonth(d.getMonth()+fr[2]);else d.setDate(d.getDate()+7)}return s.end&&ymd(d)>s.end?null:d}
 function payments(days){const out=[],t=pd(today()),end=new Date(t);end.setDate(end.getDate()+days);
- S.sub.forEach(s=>{let d=nextPay(s);let g=0;while(d&&d<=end&&g++<60){out.push({d:new Date(d),s});const fr=FR[s.f]||FR.m;if(fr[2])d.setMonth(d.getMonth()+fr[2]);else d.setDate(d.getDate()+7)}});
+ S.sub.forEach(s=>{let d=nextPay(s);let g=0;while(d&&d<=end&&!(s.end&&ymd(d)>s.end)&&g++<60){out.push({d:new Date(d),s});const fr=FR[s.f]||FR.m;if(fr[2])d.setMonth(d.getMonth()+fr[2]);else d.setDate(d.getDate()+7)}});
  return out.sort((a,b)=>a.d-b.d)}
 function payoff(x){const b0=+x.s||0,r=(+x.r||0)/1200,m=+x.m||0;if(b0<=0)return{n:0,int:0};if(m<=b0*r)return null;let b=b0,n=0,int=0;while(b>0.005&&n<1200){const i=b*r;int+=i;b=b+i-m;n++}return{n,int}}
 const inMonths=n=>{const d=new Date();d.setMonth(d.getMonth()+n);return d.toLocaleDateString('nl-BE',{month:'long',year:'numeric'})};

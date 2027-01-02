@@ -5,7 +5,7 @@ const x10Pre=k=>X10P.find(p=>String(k).startsWith(p))||'';
 const x10Tx=(k,p)=>{const id=String(k).slice(p.length);return S.tx.find(t=>t.id===id)};
 function x10Acts(x){const p=x10Pre(x.k);const A=[];
  if(p==='kb'||p==='odd'||p==='ret'){const t=x10Tx(x.k,p);if(t){A.push(['edit','✏️ Aanpassen']);if(p==='kb')A.push(['move','🔀 Andere rekening']);if(p==='odd')A.push(['ok','👍 Klopt'])}}
- else if(p==='ds'){A.push(['dadd','➕ Abonnement']);A.push(['dign','Negeren'])}
+ else if(p==='ds'){A.push(['dadd','➕ Vaste kost']);A.push(['dign','Negeren'])}
  else if(p==='apl7'||p==='soon'){const i=plOf('inv').find(v=>v.id===String(x.k).slice(p.length));if(i&&i.ogm)A.push(['ogm','📋 Mededeling'])}
  if(X10V[p])A.push(['go','Bekijken ›']);return A}
 function x10Go(view,kw){$('x6Inbox').hidden=true;const all=['overzicht','planner','abonnementen','budget','inzichten','vermogen','beleggingen','loon','belasting','bonnetjes','opschonen','instellingen'];const views=view&&$('v-'+view)?[view,...all.filter(v=>v!==view)]:all;
