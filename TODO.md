@@ -615,4 +615,18 @@ Uitgebreid op vraag
 Vaste kosten en abonnementen
 - [x] Twee lijsten die overlappen: alle vaste kosten, en daarvan de abonnementen (vinkje, de app schat zelf als je niets koos)
 - [x] Afbetalingen van leningen en belastingen in de lijst vaste kosten, met einddatum en zonder dubbel te tellen; einddatum ook bij andere vaste kosten
-- [ ] Ter goedkeuring: het budget van de categorie Abonnementen telt nu nog alle ingevulde vaste kosten, ook huur en zakgeld. Voorstel: alleen de abonnementen, en de rest bij hun eigen categorie
+- [x] Budget van de categorie Abonnementen telt alleen nog abonnementen; andere vaste kosten zonder genoeg budget staan in een kaart en blijven in het plan meetellen
+
+Rekenlogica
+- [x] Gestopte vaste kosten (Loopt tot) ook uit de prognose
+- [x] Eén lijst van wat er nog af moet (vaste kosten, leningen, afbetalingen, facturen) voor veilig te besteden, prognose, vooruitblik, planner en tekortmelding
+- [x] Geld naar kindrekeningen en aparte rekeningen als uitgave, pas na vergelijken van oude en nieuwe telling
+- [x] Openstaand bedrag van een lening daalt vanzelf met elke herkende betaling
+- [x] Jaarlijkse kosten gespreid in veilig te besteden en in Analyse
+- [x] Bereikte doelen vragen geen geld meer; doelen op dezelfde rekening tellen het saldo niet dubbel
+- [x] Eenmalig inkomen en afgeloste schuld apart, spaarpercentage daarop aangepast
+- [x] Eén berekening voor de noodbuffer, met daarnaast alleen het noodzakelijke
+
+3D
+- [x] Geldstad en rondleiding langs alle beelden
+- [x] Licht volgens het uur, deeltjes volgens het seizoen, camera die meebeweegt, meekantelen met het toestel

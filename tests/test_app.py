@@ -2775,7 +2775,7 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       const pm=(()=>{const d=new Date();d.setDate(0);return d.toISOString().slice(0,7)})();S.hist=[{m:pm,net:6100,as:6100,de:0,g:{zicht:1100,spaar:5000}}];M.mark('tx','acc','hist');location.hash='overzicht';M.renderAll();await w(700);
       o.nu=M.cyMiss('nu').length===0;o.net=M.cyMiss('net').some(x=>/Spaar B is van/.test(x[0]));o.uit=M.cyMiss('uitgaven').some(x=>/nog niet ingedeeld/.test(x[0]));
       const T=[...document.querySelectorAll('#ckp .cyT')].map(e=>e.textContent);o.merk=T.length===6&&/onvolledig/.test(T[0])&&/volledig/.test(T[1])&&/onvolledig|schatting/.test(T[2]);
-      document.querySelector('[data-cy="veilig"]').click();await w(100);o.veilig=/Vaste betalingen tot je loon/.test($('x32B').innerText)&&!!document.querySelector('.cyB');M.x32Close();document.querySelector('[data-kcopen]').click();await w(100);o.uitleg=/niet volledig/.test($('x32B').innerText);M.x32Close();
+      document.querySelector('[data-cy="veilig"]').click();await w(100);o.veilig=/Moet er nog af tot je loon/.test($('x32B').innerText)&&!!document.querySelector('.cyB');M.x32Close();document.querySelector('[data-kcopen]').click();await w(100);o.uitleg=/niet volledig/.test($('x32B').innerText);M.x32Close();
       const v=M.cyVm();const flow=S.tx.filter(t=>t.d>pm+'-31'&&t.c!=='tr').reduce((s,t)=>s+t.a,0);o.verm=v.h.net===6100&&Math.abs(v.now-6000)<.01&&Math.abs(v.flow-flow)<.01&&Math.abs(v.rest-(-100-flow))<.01;
       const L=(o,u,e,a,p)=>({omschrijving:o,soort:'bruto',uren:u,eenheid:e,bedrag:a,percentage:p}),lb=M.lbNorm({periode_van:'2026-11-01',periode_tot:'2026-11-30',basisloon:20,basisloon_per:'uur',lijnen:[L('Gepresteerde dagen en uren','80:30',20,1610),L('Feestdag','8:00',19,152),L('Ploeg Dag','16:00',20,32,10),L('Overuren','2:00',30,70)],totalen:{bruto:1900,netto:1400,finaal_netto:1400}});const k=M.lbRek(lb);
       o.reken=k.ok.length===3&&k.bad.length===1&&k.bad[0].x===60&&k.low.length===1&&!k.sum&&k.tot===1864;S.lb=[lb];M.mark('lb');location.hash='loon';await w(500);M.rLoonT(lb.id);await w(200);o.brief=/Nagerekend/.test($('lbDet').innerText)&&/60,00/.test($('lbDet').innerText);
@@ -2846,7 +2846,7 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       S.cfg.pbSt='';S.cfg.pbG='7';S.cfg.pbK=0;S.cfg.fis={'2025':[{t:'281.10',wg:'T',bel:30000,bv:7000}]};S.cfg.ajb={'2025':{a:-250,aj:'2026',c:{'1250':31000,'1286':7100,'1061':8},gav:0}};const td=M.txDiff('2025');o.belasting=!!td&&td.st.length===3&&near(td.est+td.st.reduce((s,x)=>s+x.x,0)+td.rest,-250,.05)&&td.st[0].x<0&&near(td.st[1].x,100)&&td.st[2].x<0;
       o.tienjaar=near(M.hbFv(100,0),12000)&&near(M.hbFv(100,5),15528.23,.5);const day=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};S.tx=[...Array(40)].map((_,i)=>({id:'kl'+i,d:day(i*8+1),a:-2.5,n:'Koffiehoek Zorblax',c:cg,ac:''}));M.mark('tx');const hs=M.hbSmall();o.klein=hs.length===1&&hs[0].c===40&&hs[0].yr>=100;
       S.debt=[{id:'d1',n:'Lening A',s:1000,r:0,m:100},{id:'d2',n:'Lening B',s:300,r:0,m:100}];const sd=M.sdList().filter(x=>/Lening/.test(x.n));o.aftellen=sd[0].k===3&&sd[1].k===10;location.hash='schulden';await w(500);o.kaartSchuld=/Aftellen/.test($('nwS').innerText);
-      S.debt=[];S.cfg.cs=500;S.cfg.cp=0;S.inc=[{id:'i',n:'Loon',a:2000,dag:25}];S.sub=[];S.goal=[];S.scen=[];S.cats.forEach(c=>{c.b=0});const H=S.cats.find(c=>c.g==='vast'&&!c.auto);H.b=1500;const B2=M.bdBase(),l0=M.bdLow(B2),be=M.bdBest(B2);o.betaaldag=!!be&&be.n===H.n&&be.v-l0.v>1000&&be.d>=25;
+      S.debt=[];S.cfg.cs=500;S.cfg.cp=0;S.inc=[{id:'i',n:'Loon',a:2000,dag:25}];S.tx=[];S.pl=[];M.mark('tx','pl');const H={id:'hu',n:'Huur',a:1500,f:'m',nx:'2027-01-01'};S.sub=[H];S.goal=[];S.scen=[];S.cats.forEach(c=>{c.b=0});const B2=M.bdBase(),l0=M.bdLow(B2),be=M.bdBest(B2);o.betaaldag=!!be&&be.n===H.n&&be.v-l0.v>1000&&be.d>=25;
       S.cfg.cpu=[{id:'cp1',nm:'Zorblax toestel',a:100,d:day(100),u:'n',n:4}];M.mark('cfg');location.hash='inzichten';await w(700);const bt=document.querySelector('[data-cpp="cp1"]');o.teller=!!bt;if(bt){bt.click();await w(300);o.teller=S.cfg.cpu[0].n===5&&S.cfg.cpu[0].lg.length===1&&/20,00/.test(document.querySelector('[data-x4cpx="cp1"]').closest('.hb').innerText)}
       for(const v of ['cashflow','bonnetjes','planner','belasting','loon']){location.hash=v;await w(500);if(document.documentElement.scrollWidth>innerWidth)o['breed '+v]=false}location.hash='cashflow';await w(400);o.kaartDag=/Beste betaaldag/.test($('nwC').innerText);return o}""")
     check('nieuw: loonsimulatie, decemberplan, belastingverschil, gewoontes, aftellen, betaaldag en teller', all(r.values()) and not errW, str(r)+str(errW)[:400])
@@ -3025,6 +3025,56 @@ function toon(id){window.kliks=(window.kliks||0)+1;m.hidden=false;m.innerHTML='<
       /* lening ook zelf ingevuld: één keer */S.sub.push({id:'z',n:'Autolening',a:250,f:'m',nx:''});M.R&&0;location.hash='budget';await w(200);location.hash='abonnementen';await w(400);o.dubbel=/maar één keer mee/.test(t('vkLen'))&&Math.abs(M.vkTot()-1285)<.01||M.vkTot();o.breed=document.documentElement.scrollWidth<=innerWidth;return o}""")
     if os.environ.get('SHOT'): pgV.screenshot(path=os.environ['SHOT']+'vk.png', full_page=True)
     check('vaste kosten en abonnementen: twee overlappende lijsten, afbetalingen met einddatum, niets dubbel', all(v is True for v in r.values()) and not errV, str(r)+str(errV)[:400]); pgV.close()
+    # --- rekenlogica: één lijst van wat er nog af moet, leningen die dalen, oude en nieuwe telling
+    rl, errs_rl = fresh(b)
+    r = rl.evaluate("""(async()=>{const M=window.__mf,S=M.S,o={},w=ms=>new Promise(r=>setTimeout(r,ms)),rd=v=>Math.round(v*100)/100;
+      const leeg=()=>{S.demo=false;S.acc=[{id:'z',n:'Zicht',t:'Zichtrekening',s:2000},{id:'sp',n:'Spaar',t:'Spaarrekening',s:900},{id:'k',n:'Kind',t:'Kindrekening',s:10},{id:'g',n:'Samen',t:'Gezamenlijke rekening',s:50,ap:true}];S.tx=[];S.sub=[];S.pl=[];S.debt=[];S.goal=[];S.inc=[];S.scen=[];S.lb=[];S.cfg.apl={};delete S.cfg.rl;S.cfg.cs='';S.cfg.cp='';M.mark('acc','tx','sub','pl','debt','goal','cfg')};leeg();
+      /* vandaag is 31 december 2026 */
+      S.sub=[{id:'s1',n:'Streamdienst',a:15,f:'m',nx:'2027-01-03',ab:1},{id:'s2',n:'Oude gym',a:30,f:'m',nx:'2027-01-02',end:'2026-12-15'},{id:'s3',n:'Huur',a:700,f:'m',nx:'2027-01-05',ab:0},{id:'s4',n:'Polis',a:600,f:'j',nx:'2027-06-01',ab:0}];
+      S.debt=[{id:'d',n:'Autolening',s:5000,r:6,m:200,dag:10}];
+      S.pl=[{id:'i1',k:'inv',lev:'Loodgieter',a:120,due:'2027-01-08',st:'open'},{id:'i2',k:'inv',lev:'Dakwerker',a:80,due:'2026-12-20',st:'open'},{id:'i3',k:'inv',lev:'Streamdienst NV',a:16,due:'2027-01-04',st:'open'},{id:'i4',k:'inv',lev:'Betaald',a:99,due:'2027-01-04',st:'paid'},{id:'i5',k:'inv',lev:'Domi',a:77,due:'2027-01-04',st:'open',dom:1}];M.mark('pl');
+      const D=M.rlDue('2027-01-01','2027-01-31');o.lijst=D.map(x=>x.n+' '+x.a).join('; ');
+      const F=M.fcRun(31);o.prog=D.every(x=>F.ev.some(e=>e.n===x.n&&e.a===x.a))&&!F.ev.some(e=>/Oude gym/.test(e.n));
+      const X=M.xSafe();o.jaar=X.jaar;o.veilig=rd(X.bal-X.fixed-X.res-X.jaar-X.safe)===0&&X.L.every(x=>x.d<X.end);
+      const C=M.cashRun(60),G=M.fcRun(60);let b=C.start;C.ev.forEach(e=>b+=e.a);o.een=rd(b-C.vd*60)===rd(G.P[60][2]);
+      const sub=S.cats.find(c=>c.id==='sub');o.bud=rd(M.budOf(sub));const T=M.rlTekort();o.tekort=T.reduce((a,x)=>a+x.t,0);o.plan=rd(M.plan().vast);
+      /* doelen */
+      S.goal=[{id:'g1',n:'Eerste',d:500,h:0,m:100,ac:'sp',by:'2027-03'},{id:'g2',n:'Tweede',d:1000,h:0,m:50,ac:'sp',by:'2027-09'},{id:'g3',n:'Bijna',d:100,h:90,m:40}];M.xGoals();o.doel=[S.goal[0].h,S.goal[1].h,M.goalTot()];S.goal=[];
+      /* lening daalt vanzelf */
+      S.debt=[{id:'d',n:'Autolening',s:5000,r:0,m:200,dag:10}];M.rlSync();o.a0=[S.debt[0].s,S.debt[0].sd];S.debt[0].sd='2026-10-01';
+      S.tx=[10,11,12].map(m=>({id:'l'+m,d:'2026-'+m+'-10',a:-200,n:'AUTOLENING TESTBANK',c:'',ac:'z'}));S.tx.push({id:'l9',d:'2026-09-10',a:-200,n:'AUTOLENING TESTBANK',c:'',ac:'z'});M.mark('tx');M.rlSync();o.a1=S.debt[0].s;M.rlSync();o.a2=S.debt[0].s;
+      S.debt[0].r=6;M.mark('debt');M.rlSync();o.rente=S.debt[0].s>4400&&S.debt[0].s<4480;S.debt[0].s=4000;M.rlSync();o.zelf=[S.debt[0].s,S.debt[0].sd];S.tx=S.tx.filter(t=>t.id!=='l12');M.mark('tx');M.rlSync();o.weg=S.debt[0].s;
+      S.debt[0].sd='2026-10-01';S.debt[0].r=0;S.debt[0].s0=5000;S.debt[0].sc=S.debt[0].s;M.rlSync();
+      /* oude en nieuwe telling */
+      for(let i=7;i<=11;i++){const m='2026-'+String(i).padStart(2,'0');S.tx.push({id:'in'+i,d:m+'-02',a:2000,n:'LOON',c:'inc',is:'Loon',ac:'z'},{id:'v'+i,d:m+'-03',a:400,n:'Vinted',c:'inc',is:'Verkoop van spullen',ac:'z'},{id:'zg'+i,d:m+'-04',a:-50,n:'zakgeld',c:'tr',fr:'z',to:'k',ac:'z'},{id:'zk'+i,d:m+'-04',a:50,n:'zakgeld',c:'tr',fr:'z',to:'k',ac:'k'},{id:'gz'+i,d:m+'-05',a:-300,n:'huishouden',c:'tr',fr:'z',to:'g',ac:'z'},{id:'es'+i,d:m+'-06',a:-200,n:'sparen',c:'tr',fr:'z',to:'sp',ac:'z'},{id:'b'+i,d:m+'-07',a:-500,n:'Winkel',c:'bood',ac:'z'})}M.mark('tx');
+      const st=()=>{const s=M.monthStats('2026-11');return[rd(s.exp),rd(s.inc),s.ev,s.afl]};o.oud=st();const V=M.rlVgl({uit:1,ink:1,len:1}).find(x=>x.m==='2026-11');o.v=[rd(V.a.exp),rd(V.b.exp),Math.round(V.a.r*1000),Math.round(V.b.r*1000)];o.blijft=JSON.stringify(st())===JSON.stringify(o.oud)&&!S.cfg.rl;
+      location.hash='overzicht';await w(700);o.kaart=document.querySelector('#rlO')?.innerText.includes('Nieuwe telling');document.querySelector('#rlO [data-rlgo]').click();await w(200);o.blad=document.querySelectorAll('#rlT tr').length;
+      const c=document.querySelector('[data-rlk="uit"]');c.click();await w(50);o.zonder=!document.querySelector('#rlT').innerText.replace(/\\s/g,'').includes('1.050');c.click();await w(50);o.met=document.querySelector('#rlT').innerText.replace(/\\s/g,'').includes('1.050');
+      document.querySelector('#rlOk').click();await w(500);o.nieuw=st();o.cat=S.cats.some(c=>c.n==='Naar aparte rekening');o.kweg=!document.querySelector('#rlO')?.innerText.trim();
+      document.querySelector('#toast button,.toast button')?.click();await w(400);o.terug=JSON.stringify(st())===JSON.stringify(o.oud);
+      location.hash='schulden';await w(500);o.nota=document.querySelector('#rn-d')?.innerText||'';location.hash='budget';await w(400);o.bk=document.querySelector('#rlB')?.innerText||'';
+      return o})()""")
+    check('rekenlogica: één lijst met vaste kosten, leningen en facturen, zonder gestopte kost of dubbels', r['lijst']=='Factuur Dakwerker -80; Factuur Streamdienst NV -16; Huur -700; Factuur Loodgieter -120; Autolening -200', str(r))
+    check('rekenlogica: prognose, vooruitblik en veilig te besteden rekenen met dezelfde lijst', r['prog'] and r['veilig'] and r['een'] and r['jaar']==50, str(r))
+    check('rekenlogica: budget Abonnementen telt alleen abonnementen, de rest blijft in het plan', r['bud']==15 and r['tekort']==200 and r['plan']>=965, str(r))
+    check('rekenlogica: bereikte doelen vragen niets meer en een gedeelde rekening telt één keer', r['doel']==[500,400,60], str(r))
+    check('rekenlogica: lening daalt met elke herkende betaling, rente eraf, eigen invoer wint', r['a0'][0]==5000 and r['a1']==4400 and r['a2']==4400 and r['rente'] and r['zelf']==[4000,'2026-12-31'] and r['weg']==4000, str(r))
+    check('rekenlogica: oude en nieuwe telling naast elkaar, pas actief na bevestigen', r['v']==[700,1050,83,200] and r['blijft'] and r['kaart'] and r['blad']>=5 and r['zonder'] and r['met'] and r['nieuw'][0]==1050 and r['cat'] and r['kweg'] and r['terug'], str(r))
+    check('rekenlogica: uitleg bij de lening en budgetkaart', 'afgelost' in r['nota'] and 'Autolening' in r['bk'], str(r))
+    check('rekenlogica: geen fouten', not errs_rl, str(errs_rl)[:300])
+    # --- 3D deel 3: rondleiding, geldstad, camera, licht en seizoen
+    pgR, errR = fresh(b)
+    r = pgR.evaluate("""async()=>{const M=window.__mf,S=M.S,U=M.U3,o={},w=n=>new Promise(r=>setTimeout(r,n)),$=i=>document.getElementById(i);S.debt=[{id:'dd',n:'Autolening',s:6000,r:3,m:250}];S.goal=[{id:'ga',n:'Vakantie',d:1000,h:600,m:50},{id:'gb',n:'Buffer',d:3000,h:3000,m:0}];
+      const voor=JSON.stringify([S.acc,S.sub,S.cats]);M.u3Aan();location.hash='overzicht';await w(900);o.aan=U.on;o.knop=!!$('u3Ro')&&!$('u3Ro').hidden;
+      o.sfeer=[['02-10T07:00','ochtend','winter'],['04-10T12:00','dag','lente'],['07-10T19:00','avond','zomer'],['10-10T23:30','nacht','herfst']].every(([d,u,s])=>{const t=new Date('2026-'+d);return M.u3Uur(t.getHours())===u&&M.u3Sei(t.getMonth()+1)===s});
+      const y=scrollY;$('u3Ro').click();await w(2200);o.start=!!U.vol&&U.thuis==='overzicht'&&U.view==='stad'&&document.querySelectorAll('.u3r button').length===4;o.stad=U.D.I.some(x=>x.so==='toren')&&U.D.I.some(x=>x.so==='huis')&&U.D.I.some(x=>x.so==='boom')&&U.D.I.some(x=>x.so==='schuld');for(let i=0;i<30&&U.inv<1;i++)await w(300);o.binnen=U.inv===1;window.__n=U.ro.L.length;
+      o.rond=true;const gezien=[];for(let i=0;i<U.ro.L.length;i++){gezien.push(U.view);document.querySelector('[data-u3s="1"]').click();await w(420);if(!U.sc||!U.hit)o.rond='fout bij '+U.view}o.alle=new Set(gezien).size===U.ro.L.length&&U.view==='stad';o.pauze=U.ro.auto===false;
+      o.scherm=view_()==='overzicht';function view_(){return location.hash.slice(1)}
+      o.terug=window.__back()==='ok'&&!U.vol&&!U.thuis;await w(400);o.thuis=U.view==='overzicht'&&$('u3Box').parentNode.id==='v-overzicht'&&!document.querySelector('.u3r');
+      $('u3Ro').click();await w(300);document.querySelector('[data-u3s="1"]').click();document.querySelector('[data-u3s="1"]').click();await w(200);const naar=U.view;document.querySelector('[data-u3o]').click();await w(900);o.open=view_()===naar&&!U.vol&&U.view===naar;
+      const e=new Event('deviceorientation');Object.assign(e,{});Object.defineProperty(e,'gamma',{value:0});Object.defineProperty(e,'beta',{value:40});M.U3.until=performance.now()+3000;dispatchEvent(e);o.rust=await(async()=>{U.until=0;U.vy=0;await w(600);return U.run===0&&!U.oor})();
+      o.niets=voor===JSON.stringify([S.acc,S.sub,S.cats]);M.u3Uit();return o}""")
+    check('3D: rondleiding langs alle beelden, geldstad, terug naar hetzelfde scherm, rust', all(v is True for v in r.values()) and not errR, str(r)+str(errR)[:400]); pgR.close()
     check('geen fouten tijdens tests', not errs, '; '.join(errs))
     b.close()
 

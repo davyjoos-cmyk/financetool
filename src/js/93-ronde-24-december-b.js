@@ -4,7 +4,8 @@ const x9Y=()=>x2Y();
 const x9Out=(from,to)=>S.tx.filter(t=>t.d>=from&&(!to||t.d<=to)&&+t.a<0&&t.c!=='tr'&&t.c!=='set'&&(!t.ac||own(S.acc.find(a=>a.id===t.ac)||{})));
 const x9Re=(t,re)=>re.test(x2Txt(t));
 const x9Bar=(v,max,col)=>`<span style="display:inline-block;height:8px;border-radius:4px;background:${col||'var(--sky)'};width:${Math.max(2,Math.round(v/Math.max(max,1e-9)*100))}%"></span>`;
-const x9Avg=(m)=>{const ms=x8Mo(m+1).slice(1);return sum(x9Out(ms[ms.length-1]+'-01',xAddD(today().slice(0,7)+'-01',-1)),t=>-+t.a)/Math.max(1,ms.length)};
+/* gemiddelde uitgaven per maand: zoals in de maandcijfers, dus zonder sparen en alleen jouw deel van gedeelde kosten; maanden van vóór je eerste verrichting tellen niet mee */
+const x9Avg=(m,ok)=>{let ms=x8Mo(m+1).slice(1);const e=S.tx.reduce((a,t)=>t.d<a?t.d:a,'9999').slice(0,7);ms=ms.filter(x=>x>=e);if(!ms.length)return 0;return sum(xSp(ms[ms.length-1]+'-01',xAddD(today().slice(0,7)+'-01',-1)),x=>!ok||ok(x)?x.a:0)/ms.length};
 
 /* --- verzekeringen: polissen en wat je per jaar betaalt --- */
 const X9INS=/verzekering|assurance|insurance|\bag insurance\b|\baxa\b|ethias|baloise|allianz|p&v|vivium|dvv|yuzzu|corona direct|fidea|federale verz|kbc verzek|belfius verz|dkv|hospitalisatie|polis/i;

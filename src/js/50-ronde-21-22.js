@@ -238,7 +238,7 @@ function x2AvgPx(){const R=[];S.acc.filter(a=>a.h&&a.h.length&&HOLD_T.includes(a
 
 /* --- kan ik dit betalen? --- */
 let x2CanA='';
-function x2Can(){const a=+String(x2CanA).replace(',','.')||0;let out='';if(a>0){const sf=xSafe();const liquid=sum(S.acc.filter(x=>own(x)&&(x.t==='Zichtrekening'||x.t==='Spaarrekening')),accVal);const mon=[1,2,3].map(i=>monthStats(addM(curPer(),-i)).exp).filter(v=>v>0);const me=mon.length?sum(mon,v=>v)/mon.length:0;const b0=me?liquid/me:0,b1=me?(liquid-a)/me:0;
+function x2Can(){const a=+String(x2CanA).replace(',','.')||0;let out='';if(a>0){const sf=xSafe();const liquid=kcBufVal(),me=Math.max(0,x9Avg(6));const b0=me?liquid/me:0,b1=me?(liquid-a)/me:0;
   const safe=sf?sf.safe:null;let v,cls;if(safe!=null&&a<=safe*0.5){v='Ja, dat past ruim binnen wat je tot je volgende loon veilig kunt uitgeven.';cls='pos2'}else if(safe!=null&&a<=safe){v='Het kan, maar dan blijft er weinig over tot je volgende loon.';cls=''}else if(b1>=3){v='Niet uit je lopende budget; wel uit je spaargeld, en je buffer blijft boven 3 maanden.';cls=''}else{v='Liever niet nu: je buffer zakt onder 3 maanden uitgaven.';cls='neg'}
   out=`<p class="${cls}" style="margin:8px 0"><b>${esc(v)}</b></p><div class="kpis">${xk([['Veilig te besteden',safe!=null?f(safe)+' → '+f(safe-a):'–',sf?'tot '+dLbl(sf.end):''],['Buffer',me?b0.toFixed(1).replace('.',',')+' → '+b1.toFixed(1).replace('.',',')+' mnd':'–',f(liquid)+' op zicht en spaar'],['Doelen',f(sum(S.goal||[],g=>Math.max(0,(+g.d||0)-(+g.h||0)))),'nog te sparen voor je doelen']])}</div>`}
  return x2Card('🤔 Kan ik dit betalen?',`<label>Bedrag<input inputmode="decimal" id="x2Can" value="${esc(x2CanA)}" placeholder="bv. 450"></label>${out}`)}
