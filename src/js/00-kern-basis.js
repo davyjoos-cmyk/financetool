@@ -222,10 +222,12 @@ const catCol=id=>{if(id==='inc')return'#8fd3ff';if(id==='div')return'#7fe0c2';if
 const subUit=s=>!!(s.end&&s.end<today());
 const subM=s=>subUit(s)?0:(+s.a||0)*(FR[s.f]||FR.m)[1];
 const subTot=()=>sum(S.sub,subM);
-const goalTot=()=>sum(S.goal,x=>x.m);
+/* een bereikt doel vraagt niets meer, en de laatste inleg is nooit meer dan wat nog ontbreekt */
+const goalM=(x,k=0)=>{const m=+x.m||0,d=+x.d||0;return d>0?Math.min(m,Math.max(0,d-(+x.h||0)-k*m)):m};
+const goalTot=()=>sum(S.goal,x=>goalM(x));
 const debtTot=()=>sum(S.debt,x=>x.s)+(typeof x20AplLeft==='function'?x20AplLeft():0);
 const debtPay=()=>sum(S.debt,x=>x.m);
-const budOf=c=>c.auto?(c.id==='sub'?subTot():c.id==='sav'?goalTot():0):(+c.b||0);
+const budOf=c=>c.auto?(c.id==='sub'?sum(S.sub.filter(vkAbo),subM):c.id==='sav'?goalTot():0):(+c.b||0);
 const mtx=m=>{const[s,e]=per(m);return S.tx.filter(t=>t.d>=s&&t.d<e)};
 function parts(t){if(t.c==='tr'||t.c==='set')return[];if(t.ac){const a=S.acc.find(x=>x.id===t.ac);if(a&&!own(a))return[]}const sg=Math.sign(+t.a)||-1;let ps=t.sp&&t.sp.length?t.sp.map(s=>({c:s.c,a:sg*Math.abs(+s.a||0)})):[{c:t.c,a:+t.a||0}];if(t.sh){const k=1-(+t.sh.p||0)/100;ps=ps.map(x=>({c:x.c,a:x.a*k}))}return ps}
 const SAVT=/^(Spaarrekening|ETF \/ aandelen|Effectenrekening|Crypto|Crypto-exchange|Cold wallet|Pensioensparen)$/;
@@ -238,7 +240,7 @@ function monthStats(m){
  const bd={...by};for(const k in bd){const c=cat(k);if(c&&c.p&&cat(c.p))by[c.p]=(by[c.p]||0)+bd[k]}
  let exp=0,sav=0;for(const k in bd){(catG(k)==='spaar')?sav+=bd[k]:exp+=bd[k]}
  const trs=trSav(tx);sav+=trs;
- const r={inc,exp,sav,trs,by,bd,div,n:tx.length};SC.set(m,r);return r;
+ const r={inc,exp,sav,trs,by,bd,div,n:tx.length,...rlExtra(tx)};SC.set(m,r);return r;
 }
 function avail(c,m){const b=budOf(c);if(!c.ro)return b;const first=S.tx.reduce((a,t)=>t.d<a?t.d:a,'9999');if(first==='9999')return b;let mm=perOf(first),carry=0,g=0;if(mm<addM(m,-12))mm=addM(m,-12);while(mm<m&&g++<13){carry+=b-(monthStats(mm).by[c.id]||0);mm=addM(mm,1)}return b+carry}
 const px=c=>c==='EUR'?1:(+S.px?.[c]?.p||0);
@@ -276,7 +278,7 @@ const accName=id=>S.acc.find(a=>a.id===id)?.n||'Andere rekening';
 const assets=()=>sum(S.acc.filter(own),accVal);
 const apartTot=()=>sum(S.acc.filter(a=>!own(a)),accVal);
 const netW=()=>assets()-debtTot();
-const plan=()=>{const inc=sum(S.inc,x=>x.a);const g={vast:0,var:0,spaar:0};S.cats.forEach(c=>g[c.g]=(g[c.g]||0)+budOf(c));return{inc,...g,free:inc-g.vast-g.var-g.spaar}};
+const plan=()=>{const inc=sum(S.inc,x=>x.a);const g={vast:0,var:0,spaar:0};S.cats.forEach(c=>g[c.g]=(g[c.g]||0)+budOf(c));/* vaste kosten waarvoor nog geen budget is: toch meetellen */const nb=sum(rlTekort(),x=>x.t);g.vast+=nb;return{inc,...g,free:inc-g.vast-g.var-g.spaar}};
 function nextPay(s){if(!s.nx)return null;let d=pd(s.nx);const t=pd(today());let g=0;while(d<t&&g++<600){const fr=FR[s.f]||FR.m;if(fr[2])d.setMonth(d.getMonth()+fr[2]);else d.setDate(d.getDate()+7)}return s.end&&ymd(d)>s.end?null:d}
 function payments(days){const out=[],t=pd(today()),end=new Date(t);end.setDate(end.getDate()+days);
  S.sub.forEach(s=>{let d=nextPay(s);let g=0;while(d&&d<=end&&!(s.end&&ymd(d)>s.end)&&g++<60){out.push({d:new Date(d),s});const fr=FR[s.f]||FR.m;if(fr[2])d.setMonth(d.getMonth()+fr[2]);else d.setDate(d.getDate()+7)}});
@@ -328,8 +330,8 @@ function rOverzicht(){autoSnap();try{rGaps($('oGaps'),5)}catch(e){}try{rRises($(
  const avgX=x9Avg(6),monthly=avgX>0?avgX:budExp+debtPay();const nf=monthly?liquid/monthly:0;
  const last=[...S.hist].sort((a,b)=>a.m<b.m?-1:1).filter(x=>x.m<ym(new Date())).pop();
  const dNet=last?netW()-last.net:null;
- const K=[['Inkomsten',f(st.inc),`gepland ${f(pl.inc)}`],['Uitgaven',f(st.exp),`budget ${f(budExp)}`],['Gespaard en belegd',f(st.sav),(st.inc?Math.round(st.sav/st.inc*100)+'% van je inkomen':'')+(st.trs?` · ${f(st.trs)} via overboekingen`:'')],
-  ['Nettovermogen',f(netW()),dNet==null?'':(dNet>=0?'+':'')+f(dNet)+' sinds '+mLbl(last.m,{month:'short'})],['Noodbuffer',nf?nf.toFixed(1).replace('.',',')+' mnd':'–',`${f(liquid)} op zicht en spaar${avgX>0?'':' (op basis van je budget)'}`]];
+ const K=[['Inkomsten',f(st.inc),`gepland ${f(pl.inc)}`],['Uitgaven',f(st.exp),`budget ${f(budExp)}`],['Gespaard en belegd',f(st.sav),rlPctT([st])+(st.trs?` · ${f(st.trs)} via overboekingen`:'')],
+  ['Nettovermogen',f(netW()),dNet==null?'':(dNet>=0?'+':'')+f(dNet)+' sinds '+mLbl(last.m,{month:'short'})],['Noodbuffer',nf?String(Math.floor(nf*10)/10).replace('.',',')+' mnd':'–',`${f(liquid)} op zicht en spaar${avgX>0?'':' (op basis van je budget)'}`]];
  $('oKpi').innerHTML=K.map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${esc(c)}</small></div>`).join('');
  const rows=S.cats.filter(c=>!c.p&&c.g!=='spaar').map(c=>({c,s:st.by[c.id]||0,b:budOf(c)})).filter(r=>r.s||r.b).sort((a,b)=>b.s-a.s);
  const mx=Math.max(1,...rows.map(r=>Math.max(r.s,r.b)));

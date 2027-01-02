@@ -257,34 +257,25 @@ let docTarget=null;
 $('docFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';const d=S.docs.find(x=>x.id===docTarget);if(!file||!d||!assetsNs)return;toast('Bestand opslaan…');try{const r=await assetsNs.upload(file);d.r=r.id;mark('docs');rDocs();toast('Bestand bewaard')}catch(err){toast(err?.code==='unsupported_type'?String(err.message||'Dit bestandstype kan niet'):'Opslaan mislukt')}});
 
 /* ---------- cashflow ---------- */
-function cashEvents(days){
- const t0=pd(today()),end=new Date(t0);end.setDate(end.getDate()+days);const ev=[];const k=1+(+S.cfg.cp||0)/100;
- const monthly=(day,a,n,kind)=>{if(!a)return;const d=new Date(t0.getFullYear(),t0.getMonth(),1);for(let g=0;g<8;g++){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();const x=new Date(d.getFullYear(),d.getMonth(),Math.min(day,last));if(x>t0&&x<=end)ev.push({d:x,a,n,k:kind});d.setMonth(d.getMonth()+1)}};
- S.inc.forEach(i=>monthly(parseInt(i.dag)||25,(+i.a||0)*k,i.n||'Inkomen','in'));
- S.debt.filter(x=>+x.s>0).forEach(x=>monthly(parseInt(x.dag)||1,-(+x.m||0),x.n||'Lening','debt'));
- monthly(sd(),-goalTot(),'Spaar- en beleggingsinleg','sav');
- S.cats.filter(c=>c.g==='vast'&&!c.auto).forEach(c=>monthly(1,-(+c.b||0),c.n,'vast'));
- payments(days).forEach(p=>{if(p.d>t0)ev.push({d:p.d,a:-(+p.s.a||0),n:p.s.n,k:'sub'})});
- S.scen.forEach(s=>{const d=s.d&&pd(s.d);if(d&&d>t0&&d<=end&&+s.a)ev.push({d,a:+s.a,n:s.n||'Scenario',k:'scen'})});
- return ev.sort((a,b)=>a.d-b.d)}
+/* dezelfde motor als de prognose (fcRun), met je eigen startsaldo, loonwijziging en geplande wijzigingen erbij */
+function cashRun(days){const R=fcRun(days),k=1+(+S.cfg.cp||0)/100,t0=pd(today()),end=new Date(t0);end.setDate(end.getDate()+days);const ev=R.ev.map(e=>({d:pd(e.d),a:k!==1&&e.k==='inkomen'?e.a*k:e.a,n:e.n,k:e.k}));
+ S.scen.forEach(s=>{const d=s.d&&pd(s.d);if(d&&d>t0&&d<=end&&+s.a)ev.push({d,a:+s.a,n:s.n||'Scenario',k:'scen'})});return{auto:R.bal,start:S.cfg.cs===''||S.cfg.cs==null?R.bal:+S.cfg.cs,ev:ev.sort((a,b)=>a.d-b.d),vd:R.per.norm}}
 function rCash(){$('L-scen').innerHTML=S.scen.map(x=>`<div class="row r-sc">${txt('scen',x,'n','Omschrijving','bv. Vakantie')}${nr('scen',x,'a','Bedrag','€ (min = uitgave)')}${dt('scen',x,'d','Datum')}${del('scen',x)}</div>`).join('');
  [['cfS','cs'],['cfP','cp']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=S.cfg[k]===''?'':String(S.cfg[k]).replace('.',',')});$('cfN').value=String(S.cfg.cn||90);uCash()}
 function uCash(){
- const auto=sum(S.acc.filter(a=>own(a)&&a.t==='Zichtrekening'),accVal);$('cfS').placeholder=String(Math.round(auto));
- const start=S.cfg.cs===''?auto:+S.cfg.cs,days=+S.cfg.cn||90,ev=cashEvents(days);
- const varDay=sum(S.cats.filter(c=>c.g==='var'),budOf)*12/365;
+ const days=+S.cfg.cn||90,C=cashRun(days),start=C.start,ev=C.ev,varDay=C.vd;$('cfS').placeholder=String(Math.round(C.auto));
  const t0=pd(today()),pts=[],lab=[];let bal=start,lo={v:start,d:t0},ei=0;
  for(let i=0;i<=days;i++){const d=new Date(t0);d.setDate(d.getDate()+i);if(i)bal-=varDay;while(ei<ev.length&&ev[ei].d<=d){bal+=ev[ei].a;ei++}pts.push([i,bal]);lab.push(d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'}));if(bal<lo.v)lo={v:bal,d}}
- $('cfK').innerHTML=[['Saldo nu',f(start),S.cfg.cs===''?'som van je zichtrekeningen':'zelf ingevuld'],['Laagste punt',f(lo.v),lo.d.toLocaleDateString('nl-BE',{day:'numeric',month:'long'})],['Na '+days+' dagen',f(bal),(bal-start>=0?'+':'')+f(bal-start)]].map(([a,b,c],i)=>`<div><span>${a}</span><b class="${i&&(i===1?lo.v:bal)<0?'neg':''}">${b}</b><small>${esc(c)}</small></div>`).join('');
+ $('cfK').innerHTML=[['Saldo nu',f(start),S.cfg.cs===''?'zichtrekeningen en contant':'zelf ingevuld'],['Laagste punt',f(lo.v),lo.d.toLocaleDateString('nl-BE',{day:'numeric',month:'long'})],['Na '+days+' dagen',f(bal),(bal-start>=0?'+':'')+f(bal-start)]].map(([a,b,c],i)=>`<div><span>${a}</span><b class="${i&&(i===1?lo.v:bal)<0?'neg':''}">${b}</b><small>${esc(c)}</small></div>`).join('');
  lineChart($('cfChart'),[{pts,c:lo.v<0?'#ff5c8a':'#8fd3ff',fill:1,dot:1}],{labels:lab});
- $('cfL').innerHTML=ev.slice(0,25).map(e=>`<li><span>${esc(e.d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'}))} · ${esc(e.n)}</span><b class="num ${e.a>0?'':'mut'}">${e.a>0?'+':''}${f(e.a)}</b></li>`).join('')+`<li class="mut" style="font-size:13px">Daarnaast ${f(varDay)} per dag aan variabele uitgaven.</li>`}
+ $('cfL').innerHTML=ev.slice(0,25).map(e=>`<li><span>${esc(e.d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'}))} · ${esc(e.n)}</span><b class="num ${e.a>0?'':'mut'}">${e.a>0?'+':''}${f(e.a)}</b></li>`).join('')+`<li class="mut" style="font-size:13px">Daarnaast ${f(varDay)} per dag aan gewone uitgaven, zoals je de laatste maanden uitgaf.</li>`}
 
 /* ---------- analyse ---------- */
 function anMonths(){const v=$('anP').value,c=curPer();if(v==='y'){const y=c.slice(0,4),out=[];for(let m=y+'-01';m<=c;m=addM(m,1))out.push(m);return out}return[...Array(+v)].map((_,i)=>addM(c,i-(+v)+1))}
 function rAnalyse(){
  const ms=anMonths(),st=ms.map(m=>({m,...monthStats(m)}));const by={},bs={};st.forEach(s=>{for(const k in s.by){if(catG(k)==='spaar')continue;if(cat(k)?.p&&cat(cat(k).p))bs[k]=(bs[k]||0)+s.by[k];else by[k]=(by[k]||0)+s.by[k]}});
  const tot=sum(Object.values(by),v=>Math.max(v,0)),inc=sum(st,s=>s.inc),exp=sum(st,s=>s.exp),sav=sum(st,s=>s.sav);
- $('anK').innerHTML=[['Uitgaven',f(exp),f(exp/ms.length)+' per maand'],['Inkomsten',f(inc),f(inc/ms.length)+' per maand'],['Gespaard en belegd',f(sav),inc?Math.round(sav/inc*100)+'% van je inkomen':''],['Over',f(inc-exp-sav),'']].map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${esc(c)}</small></div>`).join('');
+ $('anK').innerHTML=[['Uitgaven',f(exp),f(exp/ms.length)+' per maand'+rlAflT(st)],['Inkomsten',f(inc),f(inc/ms.length)+' per maand'+rlEvT(st)],['Gespaard en belegd',f(sav),rlPctT(st)],['Over',f(inc-exp-sav),'']].map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${esc(c)}</small></div>`).join('');
  const rows=Object.entries(by).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);let ang=-Math.PI/2,g='';
  rows.forEach(([k,v])=>{const a=v/tot*Math.PI*2;if(a>=Math.PI*2-1e-6){g+=`<circle cx="100" cy="100" r="70" fill="none" stroke="${catCol(k)}" stroke-width="34"/>`;return}const x1=100+70*Math.cos(ang),y1=100+70*Math.sin(ang);ang+=a;const x2=100+70*Math.cos(ang),y2=100+70*Math.sin(ang);g+=`<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A70 70 0 ${a>Math.PI?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${catCol(k)}" stroke-width="34"/>`});
  $('anD').innerHTML=(g||'<circle cx="100" cy="100" r="70" fill="none" stroke="#143a63" stroke-width="34"/>')+`<text x="100" y="96" text-anchor="middle" style="fill:#fff;font-size:20px">${esc(f(tot))}</text><text x="100" y="116" text-anchor="middle">totaal</text>`;

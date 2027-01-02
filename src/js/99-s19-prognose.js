@@ -28,24 +28,26 @@ function fcYearlyExp(){const sub=S.sub.map(s=>normN(s.n)).filter(Boolean);const 
  const out=[];Object.entries(G).forEach(([k,L])=>{if(L.length<2||L.length>3)return;L.sort((a,b)=>a.d<b.d?-1:1);const a=L[L.length-1],b=L[L.length-2];const gap=xDays(b.d,a.d);if(gap<330||gap>400)return;if(Math.abs(Math.abs(+a.a)-Math.abs(+b.a))>Math.max(5,Math.abs(+b.a)*0.25))return;out.push({k,n:titleOf(a),a:-Math.abs(+a.a),next:xAddMo(a.d,12)})});return out}
 /* dagelijkse uitgaven per maand (zonder vaste kosten en jaarlijkse posten) */
 function fcVarMonths(){const A=new Set(kcNowAcc().map(a=>a.id)),sub=S.sub.map(s=>normN(s.n)).filter(Boolean),yr=new Set(fcYearlyExp().map(y=>y.k));
- return fcMonths(6).map(m=>{const [f,t]=[m+'-01',xAddD(addM(m,1)+'-01',-1)];return sum(S.tx.filter(x=>x.d>=f&&x.d<=t&&x4Exp(x)&&(!x.ac||A.has(x.ac))&&!sub.some(s=>normN(titleOf(x)).includes(s))&&!yr.has(normN(titleOf(x)))),x=>-+x.a)}).filter(v=>v>0)}
+ return fcMonths(6).map(m=>{const [f,t]=[m+'-01',xAddD(addM(m,1)+'-01',-1)];return sum(S.tx.filter(x=>x.d>=f&&x.d<=t&&(x4Exp(x)||+x.a<0&&rlUit(x))&&!rlVast(x)&&(!x.ac||A.has(x.ac))&&!sub.some(s=>normN(titleOf(x)).includes(s))&&!yr.has(normN(titleOf(x)))),x=>-+x.a)}).filter(v=>v>0)}
 
 function fcRun(days){const td=today(),to=xAddD(td,days);const A=kcNowAcc();const bal=sum(A,a=>xBal(a));const ev=[];
  /* gekend */
- x4SubDates(xAddD(td,1),to).forEach(e=>ev.push({...e,k:'vast',lab:'gekend'}));
- const subN=S.sub.map(s=>normN(s.n)).filter(Boolean);
- xRecDue(xAddD(td,1),to).forEach(r=>{const n=r.r.n||r.r.lev||'Gepland';if(r.a<0&&subN.some(s=>normN(n).includes(s)||s.includes(normN(n))))return;ev.push({d:r.d,a:r.a,n,k:r.a<0?'vast':'inkomen',lab:'gekend'})});
- plOf('inv').filter(i=>i.st!=='paid'&&i.due&&i.due>td&&i.due<=to&&!i.dom).forEach(i=>ev.push({d:i.due,a:-Math.abs(+i.a),n:'Factuur '+(i.lev||''),k:'factuur',lab:'gekend'}));
+ rlDue(xAddD(td,1),to).forEach(e=>ev.push(e));
+ xRecDue(xAddD(td,1),to).forEach(r=>{if(r.a>0)ev.push({d:r.d,a:r.a,n:r.r.n||r.r.lev||'Gepland',k:'inkomen',lab:'gekend'})});
+ rlSpaar(xAddD(td,1),to).forEach(e=>ev.push(e));
  /* aanname: terugkerend inkomen */
  const IS=fcIncStreams();const recIn=new Set(ev.filter(e=>e.a>0).map(e=>normN(e.n)));
  IS.forEach(s=>{if(recIn.has(normN(s.n)))return;let m=td.slice(0,7);let d=fcDay(m,s.day);if(d<=td||S.tx.some(t=>t.c==='inc'&&normN(titleOf(t)).split(' ').slice(0,3).join(' ')===normN(s.n).split(' ').slice(0,3).join(' ')&&t.d.slice(0,7)===m&&Math.abs(+t.d.slice(8,10)-s.day)<=6)){m=addM(m,1);d=fcDay(m,s.day)}
   for(let i=0;i<4&&d<=to;i++){ev.push({d,a:s.a,n:s.n,k:'inkomen',lab:'aanname'});m=addM(m,1);d=fcDay(m,s.day)}});
+ /* nog geen loon herkend: wat je zelf bij je plan invulde */if(!IS.length&&!recIn.size)rlMaand(S.inc.map(i=>({n:i.n||'Inkomen',a:+i.a||0,dag:parseInt(i.dag)||25})),xAddD(td,1),to).forEach(e=>ev.push({...e,k:'inkomen',lab:'aanname'}));
  fcYearlyInc(xAddD(td,1),to).forEach(e=>ev.push(e));
  fcYearlyExp().forEach(y=>{if(y.next>td&&y.next<=to)ev.push({d:y.next,a:y.a,n:y.n+' (jaarlijks)',k:'jaarlijks',lab:'aanname'})});
  const shock=+String(S.cfg.fcShock||'').replace(',','.')||0;if(shock>0)ev.push({d:xAddD(td,1),a:-shock,n:'Onverwachte uitgave',k:'schok',lab:'scenario'});
  /* schatting: dagelijkse uitgaven */
  const VM=fcVarMonths();const fb=sum(S.tx.filter(t=>t.d>=xAddD(td,-90)&&t.d<=td&&x4Exp(t)&&(!t.ac||A.some(a=>a.id===t.ac))),t=>-+t.a)/3;
- const pm=VM.length>=3?{opt:FC_PCT(VM,0.25),norm:FC_PCT(VM,0.5),caut:FC_PCT(VM,0.75)}:{opt:fb,norm:fb,caut:fb*1.15};
+ /* nog geen uitgaven in je gegevens: dan je budgetten */const leeg=!VM.length&&!(fb>0);if(leeg)rlMaand(S.cats.filter(c=>c.g==='vast'&&!c.auto).map(c=>({n:c.n,a:-Math.max(0,(+c.b||0)-rlNodig(c.id)),dag:1})),xAddD(td,1),to).forEach(e=>ev.push({...e,k:'vast',lab:'aanname'}));
+ const bv=leeg?sum(S.cats.filter(c=>c.g==='var'&&!c.p),c=>Math.max(0,budOf(c)-rlNodig(c.id))):0;
+ const pm=leeg?{opt:bv,norm:bv,caut:bv}:VM.length>=3?{opt:FC_PCT(VM,0.25),norm:FC_PCT(VM,0.5),caut:FC_PCT(VM,0.75)}:{opt:fb,norm:fb,caut:fb*1.15};
  const per={opt:pm.opt/30.44,norm:pm.norm/30.44,caut:pm.caut/30.44};
  /* dag per dag; voorzichtig rekent zonder premies */
  const P=[];let b={opt:bal,norm:bal,caut:bal};const low={opt:{b:bal,d:td},norm:{b:bal,d:td},caut:{b:bal,d:td}};
@@ -71,15 +73,15 @@ function fcCard(){if(!kcNowAcc().length)return'';const h=+S.cfg.fcH||90;const R=
  <table style="width:100%;font-size:13px;margin-top:6px"><tr><th></th><th style="text-align:right;font-weight:400" class="mut">voorzichtig</th><th style="text-align:right">normaal</th><th style="text-align:right;font-weight:400" class="mut">optimistisch</th></tr>
  ${row('Nu',f(R.bal),f(R.bal),f(R.bal),'gemeten')}
  ${row('Inkomsten',f(S2.inc-sum(R.ev.filter(e=>e.k==='premie'&&e.d<=xAddD(today(),h)),e=>e.a)),f(S2.inc),f(S2.inc),'aanname')}
- ${row('Vaste kosten en facturen','−'+f(S2.fix),'−'+f(S2.fix),'−'+f(S2.fix),'gekend')}
+ ${row('Vaste kosten, facturen en sparen','−'+f(S2.fix),'−'+f(S2.fix),'−'+f(S2.fix),'gekend')}
  ${row('Dagelijkse uitgaven','−'+f(S2.vr.caut),'−'+f(S2.vr.norm),'−'+f(S2.vr.opt),'schatting')}
  ${row(`Over ${h} dagen`,f(S2.end[2]),f(S2.end[1]),f(S2.end[0]),'voorspelling')}
  ${row('Laagste punt (90 d)',lowRow('caut'),lowRow('norm'),lowRow('opt'),'')}</table>
  ${R.low.caut.b<0?`<p style="margin:8px 0 0">⚠️ In het voorzichtige scenario kom je rond <b>${esc(dLbl(R.low.caut.d))}</b> in het rood.</p>`:''}
  <div style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:14px"><label for="fcShock">Onverwachte uitgave</label><input id="fcShock" inputmode="decimal" placeholder="bv. 800" value="${esc(S.cfg.fcShock||'')}" style="width:100px;min-height:34px"><span class="mut">€</span></div>
- <p class="mut" style="font-size:12px;margin:6px 0 0">Gemeten = je saldo nu. Gekend = vaste kosten en facturen met een datum. Aanname = terugkerend inkomen en jaarlijkse posten zoals de vorige keren. Schatting = je dagelijkse uitgaven, uit je eigen goede, gewone en dure maanden. <button class="lnk" data-fcwhy="1">Hoe berekend?</button></p>`)}
+ <p class="mut" style="font-size:12px;margin:6px 0 0">Gemeten = je saldo nu. Gekend = vaste kosten, leningen, afbetalingen en facturen met een datum, en je spaarplan. Aanname = terugkerend inkomen en jaarlijkse posten zoals de vorige keren. Schatting = je dagelijkse uitgaven, uit je eigen goede, gewone en dure maanden. <button class="lnk" data-fcwhy="1">Hoe berekend?</button></p>`)}
 function fcSheet(){const R=fcRun(90);const lab={gekend:'gekend',aanname:'aanname',scenario:'scenario'};
- const yr=[...S.sub.filter(s=>+s.a).map(s=>({n:s.n,v:Math.abs(+s.a)*({m:12,k:4,j:1,w:52}[s.f]??12)})),...fcYearlyExp().map(y=>({n:y.n+' (herkend)',v:-y.a}))].sort((a,b)=>b.v-a.v);
+ const yr=[...S.sub.filter(s=>+s.a&&!subUit(s)).map(s=>({n:s.n,v:Math.abs(+s.a)*({m:12,k:4,j:1,w:52}[s.f]??12)})),...fcYearlyExp().map(y=>({n:y.n+' (herkend)',v:-y.a}))].sort((a,b)=>b.v-a.v);
  x32Sheet('Hoe de prognose berekend wordt',`<p class="mut" style="margin:0 0 6px;font-size:13px">Startpunt: ${f2(R.bal)} op ${R.acc.map(a=>esc(a.n)).join(', ')||'je zichtrekeningen'}.</p>
  <b>Terugkerend inkomen (aanname)</b>${R.IS.length?R.IS.map(s=>`<div style="font-size:14px;padding:2px 0 2px 10px">${esc(s.n)} · ${f2(s.a)} rond de ${s.day}e <small class="mut">(${s.mo} van de laatste 6 maanden)</small></div>`).join(''):'<p class="mut" style="margin:0 0 0 10px;font-size:14px">Nog geen terugkerend inkomen herkend.</p>'}
  <b style="display:block;margin-top:8px">Dagelijkse uitgaven (schatting)</b><div style="font-size:14px;padding:2px 0 2px 10px">Per maand: voorzichtig ${f2(R.pm.caut)} · normaal ${f2(R.pm.norm)} · optimistisch ${f2(R.pm.opt)}<br><small class="mut">${R.VM.length>=3?`Uit ${R.VM.length} maanden: de dure, gewone en goedkope maand (75e, 50e en 25e percentiel), zonder vaste kosten en jaarlijkse posten.`:'Nog te weinig maanden: gemiddelde van de laatste 90 dagen (voorzichtig +15%).'}</small></div>
