@@ -25,7 +25,7 @@ function aqTopic(q){const m=q.match(/(?:aan|voor|kost(?:en|te)?|mijn|de|het)\s+(
 const aqIn=(t,T)=>{if(T.ids.size)return T.ids.has(t.c);const txt=' '+aqN(titleOf(t)+' '+(t.x?Object.values(t.x).join(' '):''))+' ';return T.syn.some(s=>s.length>=3&&txt.includes(' '+s+' '))};
 const aqOut=(s,e)=>S.tx.filter(t=>t.d>=s&&t.d<=e&&+t.a<0&&t.c!=='tr'&&t.c!=='set'&&catG(t.c)!=='spaar');
 const aqRows=L=>L.slice(0,8).map(t=>`<div data-dtopen="${esc(t.id)}" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:1px 0"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(dLbl(t.d))} · ${esc(titleOf(t))}</span><span>${esc(f2(+t.a))}</span></div>`).join('');
-const aqMoSub=s=>Math.abs(+s.a||0)*({m:12,k:4,j:1,w:52}[s.f]??12)/12;
+const aqMoSub=s=>subUit(s)?0:Math.abs(+s.a||0)*({m:12,k:4,j:1,w:52}[s.f]??12)/12;
 
 const AQ=[
  /* waar meer uitgegeven */
@@ -33,8 +33,9 @@ const AQ=[
   const up=all.filter(x=>x.d>0).slice(0,5),dn=all.filter(x=>x.d<0).slice(-3).reverse();
   return{h:`Deze maand ${f(M.cur.exp)} uitgegeven, vorige maand tot dezelfde dag ${f(M.prev.exp)} (${M.cur.exp>=M.prev.exp?'+':'−'}${f(Math.abs(M.cur.exp-M.prev.exp))}).`,b:(up.length?`<b>Meer:</b>`+up.map(x=>`<div style="font-size:14px">${esc(catName(x.k))}: ${f(x.a)} <span style="color:var(--pink)">(+${f(x.d)})</span></div>`).join(''):'')+(dn.length?`<b>Minder:</b>`+dn.map(x=>`<div style="font-size:14px">${esc(catName(x.k))}: ${f(x.a)} <span style="color:var(--green,#3ecf8e)">(−${f(-x.d)})</span></div>`).join(''):''),how:'Vergeleken tot op dezelfde dag van de maand, zonder overboekingen en sparen.'}}},
  /* duurste vaste kosten */
- {re:/(duurste|grootste|hoogste).*(vaste|abonnement)|vaste kosten/,run(){const L=S.sub.filter(s=>+s.a).map(s=>({s,m:aqMoSub(s)})).sort((a,b)=>b.m-a.m);if(!L.length)return{h:'Je hebt nog geen vaste kosten bij Abonnementen.',b:''};const tot=sum(L,x=>x.m);
-  return{h:`Je vaste kosten zijn samen ${f(tot)} per maand (${f(tot*12)} per jaar).`,b:L.slice(0,8).map(x=>`<div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(x.s.n)}</span><span>${f2(x.m)}/maand · ${f(x.m*12)}/jaar</span></div>`).join(''),how:'Uit je abonnementen; jaarlijkse en kwartaalbetalingen zijn omgerekend per maand.'}}},
+ {re:/abonnement/,run(){const L=S.sub.filter(s=>+s.a&&vkAbo(s)&&!subUit(s)).map(s=>({s,m:aqMoSub(s)})).sort((a,b)=>b.m-a.m);if(!L.length)return{h:'Je hebt nog geen abonnementen aangeduid bij Vaste kosten.',b:''};const tot=sum(L,x=>x.m);return{h:`Je ${L.length} abonnementen kosten samen ${f(tot)} per maand (${f(tot*12)} per jaar).`,b:L.slice(0,8).map(x=>`<div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(x.s.n)}</span><span>${f2(x.m)}/maand</span></div>`).join(''),how:'Alleen wat bij Vaste kosten als abonnement is aangeduid.'}}},
+ {re:/(duurste|grootste|hoogste).*vaste|vaste kosten/,run(){const L=[...S.sub.filter(s=>+s.a&&!subUit(s)),...vkLen().filter(x=>!x.dub)].map(s=>({s,m:aqMoSub(s)})).sort((a,b)=>b.m-a.m);if(!L.length)return{h:'Je hebt nog geen vaste kosten ingevuld.',b:''};const tot=sum(L,x=>x.m);
+  return{h:`Je vaste kosten zijn samen ${f(tot)} per maand (${f(tot*12)} per jaar).`,b:L.slice(0,8).map(x=>`<div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(x.s.n)}</span><span>${f2(x.m)}/maand · ${f(x.m*12)}/jaar</span></div>`).join(''),how:'Je vaste kosten, met je afbetalingen erbij; jaarlijkse en kwartaalbetalingen zijn omgerekend per maand.'}}},
  /* hoeveel gespaard */
  {re:/hoeveel.*(gespaard|overgehouden|opzij gezet)/,run(q){const P=aqPeriod(q)||{s:`${+today().slice(0,4)-1}-01-01`,e:`${+today().slice(0,4)-1}-12-31`,lbl:String(+today().slice(0,4)-1)};
   const T=S.tx.filter(t=>t.d>=P.s&&t.d<=P.e);let inc=0,exp=0,sav=0;T.forEach(t=>parts(t).forEach(x=>{if(x.c==='inc'||x.c==='div')inc+=x.a;else if(x.c==='tr'||x.c==='set'){}else if(catG(x.c)==='spaar')sav-=x.a;else exp-=x.a}));

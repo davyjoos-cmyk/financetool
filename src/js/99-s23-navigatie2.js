@@ -4,7 +4,7 @@
    3. klik je in een kaart op iets dat naar een ander scherm gaat, dan zoekt de app de kaart die erbij hoort, klapt ze open en scrollt ernaartoe
    4. nvgGoTo(view, doel): één functie voor alle sprongen (kaarttitel, selector of 'tx:<id>') */
 
-const NV_NAMES={overzicht:'Overzicht',verrichtingen:'Verrichtingen',budget:'Budget',abonnementen:'Abonnementen',doelen:'Doelen',schulden:'Schulden',vermogen:'Vermogen',cashflow:'Vooruitblik',beleggingen:'Beleggingen',analyse:'Analyse',bonnetjes:'Bonnetjes',loon:'Werk en loon',belasting:'Belastingen',gedeeld:'Gedeeld',archief:'Documenten',planner:'Planner',opschonen:'Opschonen',inzichten:'Inzichten',instellingen:'Instellingen'};
+const NV_NAMES={overzicht:'Overzicht',verrichtingen:'Verrichtingen',budget:'Budget',abonnementen:'Vaste kosten',doelen:'Doelen',schulden:'Schulden',vermogen:'Vermogen',cashflow:'Vooruitblik',beleggingen:'Beleggingen',analyse:'Analyse',bonnetjes:'Bonnetjes',loon:'Werk en loon',belasting:'Belastingen',gedeeld:'Gedeeld',archief:'Documenten',planner:'Planner',opschonen:'Opschonen',inzichten:'Inzichten',instellingen:'Instellingen'};
 const nvName=v=>NV_NAMES[v]||(document.querySelector(`a[href="#${v}"]`)?.textContent.trim())||v;
 const NV={stack:[],cur:null,popping:0,lastClick:null,jumpAt:0};
 NV.cur=(location.hash||'#overzicht').slice(1)||'overzicht';

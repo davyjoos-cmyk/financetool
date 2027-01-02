@@ -611,3 +611,8 @@ Uitgebreid op vraag
 - [x] Nagekeken door de gebruiker: draait goed (2 januari 2027)
 - [x] Acht schermen erbij: Verrichtingen (landschap per dag), Inzichten (in en uit per maand), Bonnetjes (kisten per winkel), Belastingen (boven en onder de lijn), Gedeeld (weegschaal), Documenten (lagen per jaar), Opschonen (kristal) en Data Hub (kern met rekeningen)
 - [x] Volledig scherm met zoomen en kantelen, inklappen per scherm, elke dag aantikken op Cashflow, en een feestje bij een bereikt doel of afbetaalde lening
+
+Vaste kosten en abonnementen
+- [x] Twee lijsten die overlappen: alle vaste kosten, en daarvan de abonnementen (vinkje, de app schat zelf als je niets koos)
+- [x] Afbetalingen van leningen en belastingen in de lijst vaste kosten, met einddatum en zonder dubbel te tellen; einddatum ook bij andere vaste kosten
+- [ ] Ter goedkeuring: het budget van de categorie Abonnementen telt nu nog alle ingevulde vaste kosten, ook huur en zakgeld. Voorstel: alleen de abonnementen, en de rest bij hun eigen categorie

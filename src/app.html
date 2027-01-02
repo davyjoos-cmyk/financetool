@@ -145,7 +145,7 @@ svg text{fill:var(--mut);font:12px "Hanken Grotesk",sans-serif}
   <div class="card"><h3>Inkomsten en uitgaven, 6 maanden</h3><div class="cols6" id="o6"></div><div class="leg"><span style="--c:var(--sky)">Inkomsten</span><span style="--c:var(--pink)">Uitgaven</span></div></div>
   <div class="card"><h3>Nettovermogen <a href="#vermogen">Vermogen</a></h3><svg id="oNet" width="100%" height="190" role="img" aria-label="Verloop nettovermogen"></svg></div>
   <div class="card"><h3>Signalen</h3><div id="oAlerts"></div></div>
-  <div class="card"><h3>Komende betalingen <a href="#abonnementen">Abonnementen</a></h3><ul class="list" id="oUp"></ul></div>
+  <div class="card"><h3>Komende betalingen <a href="#abonnementen">Vaste kosten</a></h3><ul class="list" id="oUp"></ul></div>
   <div class="card"><h3>Doelen <a href="#doelen">Alle doelen</a></h3><div id="oGoals"></div></div>
  </div>
 </section>
@@ -382,14 +382,16 @@ button.lnk{background:none;border:0;color:var(--sky);font:inherit;font-size:14px
 </section>
 
 <section class="view" id="v-abonnementen" hidden>
- <div class="sh"><div><h2>Abonnementen en vaste lasten</h2><p>Met een betaaldatum zie je wat eraan komt. Jaar-, kwartaal- en weekbedragen worden omgerekend naar per maand.</p></div>
+ <div class="sh"><div><h2>Vaste kosten</h2><p>Alles wat regelmatig terugkomt: huur, zakgeld, afbetalingen en abonnementen. Duid aan wat een abonnement is, dan staat het ook in die lijst.</p></div>
   <div class="tot"><span id="sTot">–</span><small id="sTotY"></small></div></div>
+ <div id="vkTabs" class="btns" role="group" aria-label="Welke lijst" style="margin:0 0 14px"></div>
  <div class="row head r-sub"><span>Naam</span><span class="num">Bedrag</span><span>Frequentie</span><span>Volgende betaling</span><span></span></div>
- <div id="L-sub"></div><button class="add" data-add="sub">+ Abonnement</button>
+ <div id="L-sub"></div><button class="add" data-add="sub" id="vkAdd">+ Vaste kost</button>
+ <div id="vkLen"></div>
  <div class="grid">
   <div class="card"><h3>Duurste eerst, per jaar</h3><div id="sRank"></div></div>
   <div class="card"><h3>Kalender, komende 60 dagen</h3><ul class="list" id="sCal"></ul><div class="btns"><button class="btn ghost" id="bIcs">Zet in mijn agenda (.ics)</button></div><p class="mut" style="font-size:13px;margin-bottom:0">Het agendabestand maakt herhalende afspraken met een herinnering de dag vóór elke betaling.</p></div>
-  <div class="card"><h3>Mogelijke abonnementen</h3><p class="mut" style="margin-top:0;font-size:14px">Gevonden in je verrichtingen: betalingen die minstens drie maanden terugkomen met een vergelijkbaar bedrag.</p><div id="sDet"></div></div>
+  <div class="card"><h3>Mogelijke vaste kosten</h3><p class="mut" style="margin-top:0;font-size:14px">Gevonden in je verrichtingen: betalingen die minstens drie maanden terugkomen met een vergelijkbaar bedrag.</p><div id="sDet"></div></div>
  </div>
 </section>
 

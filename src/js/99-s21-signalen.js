@@ -23,14 +23,14 @@ function sgExplain(x){const k=String(x.k||''),p=(['subup','late','soon','fast','
  try{
   if(p==='odd'&&t){const L=S.tx.filter(x4Exp).map(u=>-+u.a).sort((a,b)=>a-b);const p90=L[Math.floor(L.length*0.9)]||0;why=`${titleOf(t)} kwam vóór de laatste 2 weken nooit voor in je verrichtingen, en ${f2(-+t.a)} is meer dan 90% van al je uitgaven (die liggen meestal onder ${f2(p90)}).`;ev=[t]}
   else if((p==='late'||p==='soon')){const i=plOf('inv').find(q=>k.endsWith(q.id));if(i){why=`Factuur van ${i.lev||'?'} voor ${f2(Math.abs(+i.a))}, vervaldag ${dLbl(i.due)}${p==='late'?', nog niet als betaald gezien.':'.'}`;const m=S.tx.find(u=>u.id===i.t);if(m)ev=[m]}}
-  else if(p==='ds'){const n=k.slice(2);const L=S.tx.filter(u=>normN(titleOf(u)).includes(n.slice(0,14))).sort((a,b)=>a.d<b.d?1:-1).slice(0,6);why=`Dezelfde tegenpartij kwam ${L.length} keer terug, telkens ongeveer een maand na elkaar, maar staat nog niet bij je abonnementen.`;ev=L}
+  else if(p==='ds'){const n=k.slice(2);const L=S.tx.filter(u=>normN(titleOf(u)).includes(n.slice(0,14))).sort((a,b)=>a.d<b.d?1:-1).slice(0,6);why=`Dezelfde tegenpartij kwam ${L.length} keer terug, telkens ongeveer een maand na elkaar, maar staat nog niet bij je vaste kosten.`;ev=L}
   else if(p==='yr'){const L=S.tx.filter(u=>k.includes(normN(titleOf(u)))&&normN(titleOf(u)).length>=4).sort((a,b)=>a.d<b.d?1:-1).slice(0,4);why='Deze betaling kwam vorig jaar rond dezelfde tijd. De app verwacht ze opnieuw.';ev=L}
   else if(p==='fast'){const c=S.cats.find(c=>k.endsWith(c.id));if(c)why=`Je uitgaven aan ${c.n} sinds 1 januari stijgen sneller dan je inkomen, vergeleken met dezelfde periode vorig jaar. ${x.b||''}`}
   else if(p==='b80'){why=x.b?`${x.b}. Het budget is per maand; de app vergelijkt met hoeveel van de maand al voorbij is.`:''}
   else if(p==='low'){const R=fcRun(45);why=`Volgens de prognose (normaal scenario) zak je tot ${f2(R.low.norm.b)} rond ${dLbl(R.low.norm.d)}: je saldo nu ${f2(R.bal)}, plus verwacht inkomen, min vaste kosten en je gewone dagelijkse uitgaven (${f2(R.per.norm)} per dag).`}
   else if(p==='inc'){why=x.b||''}
   else if(p==='nrg'&&t){const L=sgSame(t).filter(u=>+u.a<0).slice(0,6);const med=FC_PCT(L.map(u=>-+u.a),0.5);why=`Je betaalde ${f2(-+t.a)} aan ${titleOf(t)}. De vorige ${L.length} keer was dat gemiddeld (mediaan) ${f2(med)}. Een eindafrekening, een hoger voorschot of een fout zijn mogelijke oorzaken.`;ev=[t,...L.slice(0,4)]}
-  else if(p==='subup'&&t){why=x.b?x.b+'. Pas het bedrag bij Abonnementen aan als dit de nieuwe prijs is.':'';ev=[t]}
+  else if(p==='subup'&&t){why=x.b?x.b+'. Pas het bedrag bij Vaste kosten aan als dit de nieuwe prijs is.':'';ev=[t]}
   else if(t){ev=[t];const L=sgSame(t).slice(0,3);if(L.length)ev.push(...L)}
  }catch(err){console.warn(err)}
  return{why:why||x.b||'',ev}}
